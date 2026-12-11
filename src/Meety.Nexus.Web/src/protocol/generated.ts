@@ -30,7 +30,11 @@ export interface CallAnswer {
   onThisDevice: boolean;
   /** Why the call has the state `failed`. */
   failure: null | CallFailure;
+  /** Why the call has the state `ended`: what a client does with a conversation that goes on. `null` in every other state, and for calls from before version 0.4.0. */
+  endReason: null | CallEndReason;
 }
+
+export type CallEndReason = 'hungUp' | 'meetingOver' | 'timeLimit' | 'other';
 
 export type CallFailure = 'noFreeMeeting' | 'unavailable';
 
@@ -154,6 +158,8 @@ export interface PastCallAnswer {
   canCall: boolean;
   /** Why the call has the state `failed`. */
   failure: null | CallFailure;
+  /** Why the call has the state `ended`: what a client does with a conversation that goes on. `null` in every other state, and for calls from before version 0.4.0. */
+  endReason: null | CallEndReason;
 }
 
 /** A user as others may see it. */

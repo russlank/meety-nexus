@@ -218,6 +218,11 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deadline");
 
+                    b.Property<string>("EndReason")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("end_reason");
+
                     b.Property<DateTimeOffset?>("EndedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ended_at");
@@ -274,6 +279,8 @@ namespace Meety.Nexus.Server.Storage.Migrations
 
                     b.ToTable("calls", null, t =>
                         {
+                            t.HasCheckConstraint("ck_calls_end_reason", "end_reason IS NULL OR (state = 'ended' AND end_reason IN ('hungup', 'meetingover', 'timelimit', 'other'))");
+
                             t.HasCheckConstraint("ck_calls_failure", "failure IS NULL OR (state = 'failed' AND failure IN ('nofreemeeting', 'unavailable'))");
 
                             t.HasCheckConstraint("ck_calls_link_while_ready", "(state = 'ready') = (meeting_link IS NOT NULL)");

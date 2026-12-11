@@ -7,7 +7,7 @@ namespace Meety.Nexus.Server.Calls;
 /// called and did not get to answer; new, that they have not seen that yet.</summary>
 public sealed record PastCall(
     Guid Id, CallType Type, CallRole Role, CallState State, bool Missed, bool New, DateTimeOffset StartedAt,
-    PastPerson? Other, CallFailure? Failure);
+    PastPerson? Other, CallFailure? Failure, CallEndReason? EndReason);
 
 /// <summary>The other person, unless removed since. Whoever is disabled cannot be called.</summary>
 public sealed record PastPerson(Guid Id, string DisplayName, bool CanBeCalled);
@@ -66,7 +66,7 @@ internal static class CallHistory
         bool missed = call.RecipientId == user && IsMissed(call);
         return new PastCall(
             call.Id, call.Type, call.CallerId == user ? CallRole.Caller : CallRole.Recipient, call.State, missed, missed && !call.SeenByRecipient,
-            call.CreatedAt, other is null ? null : new PastPerson(other.Id, other.DisplayName, !other.Disabled), call.Failure);
+            call.CreatedAt, other is null ? null : new PastPerson(other.Id, other.DisplayName, !other.Disabled), call.Failure, call.EndReason);
     }
 
     private static bool IsMissed(Call call) =>

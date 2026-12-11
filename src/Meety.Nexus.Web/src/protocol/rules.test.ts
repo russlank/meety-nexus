@@ -13,6 +13,7 @@ const call = (id: string, state: CallState, version: number): Call => ({
   otherUser: { id: 'u', displayName: 'Bob' },
   onThisDevice: true,
   failure: null,
+  endReason: null,
   endsAt: null,
 });
 

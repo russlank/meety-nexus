@@ -8,6 +8,11 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- A call that has ended says why: `endReason` in the Client API is `hungUp`,
+  `meetingOver`, `timeLimit` or `other`. A client that shows the conversation itself
+  needs it, because after `timeLimit` the two may still be talking
+  ([guide](doc/client-api.md#when-a-call-ends)). The server adds a column
+  to its table of calls at the first start.
 - Example for Kubernetes with Kustomize: Nexus, PostgreSQL, both addresses and
   rules for the network ([guide](deploy/kubernetes/README.md)).
 - Nexus Admin can be opened to everybody at an address of its own, also with

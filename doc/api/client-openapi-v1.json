@@ -1764,7 +1764,8 @@
           "otherUser",
           "secondsLeft",
           "onThisDevice",
-          "failure"
+          "failure",
+          "endReason"
         ],
         "type": "object",
         "properties": {
@@ -1816,8 +1817,28 @@
                 "$ref": "#/components/schemas/CallFailure"
               }
             ]
+          },
+          "endReason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why the call has the state `ended`: what a client does with a conversation that goes on. `null` in every other state, and for calls from before version 0.4.0.",
+                "$ref": "#/components/schemas/CallEndReason"
+              }
+            ]
           }
         }
+      },
+      "CallEndReason": {
+        "enum": [
+          "hungUp",
+          "meetingOver",
+          "timeLimit",
+          "other"
+        ],
+        "type": "string"
       },
       "CallFailure": {
         "enum": [
@@ -2091,7 +2112,8 @@
           "startedAt",
           "otherUser",
           "canCall",
-          "failure"
+          "failure",
+          "endReason"
         ],
         "type": "object",
         "properties": {
@@ -2148,6 +2170,17 @@
               {
                 "description": "Why the call has the state `failed`.",
                 "$ref": "#/components/schemas/CallFailure"
+              }
+            ]
+          },
+          "endReason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why the call has the state `ended`: what a client does with a conversation that goes on. `null` in every other state, and for calls from before version 0.4.0.",
+                "$ref": "#/components/schemas/CallEndReason"
               }
             ]
           }

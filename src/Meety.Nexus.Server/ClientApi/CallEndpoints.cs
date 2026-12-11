@@ -30,9 +30,10 @@ public static class CallEndpoints
     /// over.</param>
     /// <param name="OnThisDevice">This device started or accepted the call. Only such a device can join.</param>
     /// <param name="Failure">Why the call has the state <c>failed</c>.</param>
+    /// <param name="EndReason">Why the call has the state <c>ended</c>: what a client does with a conversation that goes on. <c>null</c> in every other state, and for calls from before version 0.4.0.</param>
     public sealed record CallAnswer(
         Guid Id, int Version, CallType Type, CallRole Role, CallState State, OtherUser OtherUser, int? SecondsLeft, bool OnThisDevice,
-        CallFailure? Failure);
+        CallFailure? Failure, CallEndReason? EndReason);
 
     /// <param name="Revision">Grows with every change to the calls or settings of this user, also when the history is cleared.</param>
     /// <param name="SettingsVersion">If it is not the version of the settings you know, fetch them.</param>
@@ -73,9 +74,10 @@ public static class CallEndpoints
     /// <param name="OtherUser">The other person, or <c>null</c> if this user has been removed.</param>
     /// <param name="CanCall">The other person can be called with <c>POST /calls</c>. Not so if removed or disabled.</param>
     /// <param name="Failure">Why the call has the state <c>failed</c>.</param>
+    /// <param name="EndReason">Why the call has the state <c>ended</c>: what a client does with a conversation that goes on. <c>null</c> in every other state, and for calls from before version 0.4.0.</param>
     public sealed record PastCallAnswer(
         Guid Id, CallType Type, CallRole Role, CallState State, bool Missed, bool New, DateTimeOffset StartedAt, OtherUser? OtherUser, bool CanCall,
-        CallFailure? Failure);
+        CallFailure? Failure, CallEndReason? EndReason);
 
     /// <param name="Revision">As in <see cref="SituationAnswer"/>. Name it when the user has seen or clears this history.</param>
     /// <param name="Calls">At most 50, newest first.</param>
@@ -145,7 +147,7 @@ public static class CallEndpoints
             past.Revision,
             [.. past.Calls.Select(call => new PastCallAnswer(
                 call.Id, call.Type, call.Role, call.State, call.Missed, call.New, call.StartedAt,
-                call.Other is { } other ? new OtherUser(other.Id, other.DisplayName) : null, call.Other?.CanBeCalled ?? false, call.Failure))],
+                call.Other is { } other ? new OtherUser(other.Id, other.DisplayName) : null, call.Other?.CanBeCalled ?? false, call.Failure, call.EndReason))],
             past.More, past.NewMissed);
     }
 
@@ -197,5 +199,5 @@ public static class CallEndpoints
 
     private static CallAnswer? Answer(CallView? call, TimeProvider time) => call is null ? null : new CallAnswer(
         call.Id, call.Version, call.Type, call.Role, call.State, new OtherUser(call.OtherUserId, call.OtherDisplayName),
-        call.Deadline is { } deadline ? Math.Max(0, (int)(deadline - time.GetUtcNow()).TotalSeconds) : null, call.OnThisDevice, call.Failure);
+        call.Deadline is { } deadline ? Math.Max(0, (int)(deadline - time.GetUtcNow()).TotalSeconds) : null, call.OnThisDevice, call.Failure, call.EndReason);
 }

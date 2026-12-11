@@ -106,11 +106,13 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
                 table.HasCheckConstraint("ck_calls_open_until_deadline", $"({Open}) = (deadline IS NOT NULL) AND ({Open}) = (ended_at IS NULL)");
                 table.HasCheckConstraint("ck_calls_link_while_ready", "(state = 'ready') = (meeting_link IS NOT NULL)");
                 table.HasCheckConstraint("ck_calls_failure", "failure IS NULL OR (state = 'failed' AND failure IN ('nofreemeeting', 'unavailable'))");
+                table.HasCheckConstraint("ck_calls_end_reason", "end_reason IS NULL OR (state = 'ended' AND end_reason IN ('hungup', 'meetingover', 'timelimit', 'other'))");
             });
             call.Property(row => row.Id).ValueGeneratedNever();
             call.Property(row => row.State).HasConversion(Word<CallState>()).HasMaxLength(MaxWordLength);
             call.Property(row => row.Type).HasConversion(Word<CallType>()).HasMaxLength(MaxWordLength);
             call.Property(row => row.Failure).HasConversion(Word<CallFailure>()).HasMaxLength(MaxWordLength);
+            call.Property(row => row.EndReason).HasConversion(Word<CallEndReason>()).HasMaxLength(MaxWordLength);
             call.HasIndex(row => row.Deadline).HasFilter("deadline IS NOT NULL");
             call.HasOne<User>().WithMany().HasForeignKey(row => row.CallerId).OnDelete(DeleteBehavior.SetNull);
             call.HasOne<User>().WithMany().HasForeignKey(row => row.RecipientId).OnDelete(DeleteBehavior.SetNull);

@@ -47,6 +47,9 @@ public sealed record CallProgress(CallState State, int Version, DateTimeOffset? 
     /// <summary>Only for <see cref="CallState.Failed"/>.</summary>
     public CallFailure? Failure { get; init; }
 
+    /// <summary>Only for <see cref="CallState.Ended"/>.</summary>
+    public CallEndReason? EndReason { get; init; }
+
     public bool IsFinal => CallRules.IsFinal(State);
 }
 
@@ -75,7 +78,7 @@ public static class CallRules
                 CallState.Connecting => End(call, deadline, CallState.Unavailable),
                 CallState.Ringing => End(call, deadline, CallState.Missed),
                 CallState.Provisioning => End(call, deadline, CallState.Failed) with { Failure = CallFailure.Unavailable },
-                CallState.Ready => End(call, deadline, CallState.Ended),
+                CallState.Ready => End(call, deadline, CallState.Ended) with { EndReason = CallEndReason.TimeLimit },
                 _ => throw new InvalidOperationException($"{call.State} has no deadline."),
             }
             : call;
@@ -96,6 +99,18 @@ public static class CallRules
             (CallState.Provisioning, _) => (End(call, now, CallState.Failed) with { Failure = failure }, Verdict.Done),
             _ => (call, Verdict.Refused),
         };
+    }
+
+    /// <summary>Ends a call that is ready without any of the two having hung up. Every other call stays as it is.</summary>
+    /// <param name="call">The call after <see cref="AtTime"/>.</param>
+    /// <param name="reason">What has happened.</param>
+    /// <param name="now">When, taken after waiting for the locks.</param>
+    public static (CallProgress Call, Verdict Verdict) EndReady(CallProgress call, CallEndReason reason, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(call);
+        return call.State is CallState.Ready
+            ? (End(call, now, CallState.Ended) with { EndReason = reason }, Verdict.Done)
+            : (call, Verdict.Refused);
     }
 
     /// <param name="call">The call after <see cref="AtTime"/>.</param>
@@ -130,7 +145,7 @@ public static class CallRules
             (CallAction.Cancel, CallRole.Caller, CallState.Cancelled) => Same(),
 
             (CallAction.HangUp, _, CallState.Provisioning) => Done(End(call, now, CallState.Cancelled)),
-            (CallAction.HangUp, _, CallState.Ready) => Done(End(call, now, CallState.Ended)),
+            (CallAction.HangUp, _, CallState.Ready) => Done(End(call, now, CallState.Ended) with { EndReason = CallEndReason.HungUp }),
             (CallAction.HangUp, _, CallState.Cancelled or CallState.Ended) => Same(),
 
             _ => (call, Verdict.Refused),

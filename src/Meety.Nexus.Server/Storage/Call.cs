@@ -41,6 +41,23 @@ public enum CallFailure
     Unavailable,
 }
 
+/// <summary>Why a call that had a meeting is over. It says what a client does with a conversation that
+/// is still going on: after <see cref="TimeLimit"/> it stays.</summary>
+public enum CallEndReason
+{
+    /// <summary>One of the two has hung up.</summary>
+    HungUp,
+
+    /// <summary>Meety says that the meeting is over.</summary>
+    MeetingOver,
+
+    /// <summary>The call was ready as long as it may be. The two may still be talking.</summary>
+    TimeLimit,
+
+    /// <summary>The operator or the server has ended it.</summary>
+    Other,
+}
+
 /// <summary>One attempt to reach somebody. Once it is final, only the people, type, times and
 /// outcome are left.</summary>
 [SuppressMessage("Naming", "CA1716", Justification = "A keyword in Visual Basic only.")]
@@ -86,6 +103,9 @@ public sealed class Call
     public string? MeetingLink { get; set; }
 
     public CallFailure? Failure { get; set; }
+
+    /// <summary>Only for <see cref="CallState.Ended"/>, and not for calls from before it was recorded.</summary>
+    public CallEndReason? EndReason { get; set; }
 
     /// <summary>The caller does not want to see it in the history any more. Once both have cleared
     /// it, nothing says any more whose call it was.</summary>

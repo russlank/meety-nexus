@@ -126,6 +126,39 @@ public sealed class CallRulesTests
         }
     }
 
+    [Fact]
+    public void EndedCall_SaysWhy()
+    {
+        CallProgress ready = In(CallState.Ready);
+        Assert.Equal(CallEndReason.TimeLimit, CallRules.AtTime(ready, ready.Deadline!.Value).EndReason);
+        foreach (CallRole role in Enum.GetValues<CallRole>())
+        {
+            CallProgress hungUp = CallRules.Apply(ready, CallAction.HangUp, role, Device, Now, Times).Call;
+            Assert.Equal(CallEndReason.HungUp, hungUp.EndReason);
+
+            // The first reason stays.
+            Assert.Equal((hungUp, Verdict.Refused), CallRules.EndReady(hungUp, CallEndReason.MeetingOver, Now));
+        }
+    }
+
+    [Fact]
+    public void EndReady_ChangesOnlyACallWithAMeeting()
+    {
+        foreach (CallState state in Enum.GetValues<CallState>())
+        {
+            CallProgress before = In(state);
+            (CallProgress after, Verdict verdict) = CallRules.EndReady(before, CallEndReason.Other, Now);
+            if (state is not CallState.Ready)
+            {
+                Assert.Equal((before, Verdict.Refused), (after, verdict));
+                continue;
+            }
+
+            Assert.Equal((Verdict.Done, CallState.Ended, CallEndReason.Other, Now, 4), (verdict, after.State, after.EndReason, after.EndedAt, after.Version));
+            AssertConsistent(after);
+        }
+    }
+
     [Theory]
     [InlineData(CallState.Provisioning)]
     [InlineData(CallState.Ready)]
@@ -155,6 +188,7 @@ public sealed class CallRulesTests
             AcceptedAt = answered ? Now : null,
             EndedAt = final ? Now : null,
             Failure = state is CallState.Failed ? CallFailure.Unavailable : null,
+            EndReason = state is CallState.Ended ? CallEndReason.HungUp : null,
         };
     }
 
@@ -163,6 +197,7 @@ public sealed class CallRulesTests
         Assert.Equal(call.IsFinal, call.Deadline is null);
         Assert.Equal(call.IsFinal, call.EndedAt is not null);
         Assert.Equal(call.State is CallState.Failed, call.Failure is not null);
+        Assert.Equal(call.State is CallState.Ended, call.EndReason is not null);
         Assert.Equal(call.State is CallState.Provisioning or CallState.Ready, call.AcceptingDevice is not null);
     }
 }

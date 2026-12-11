@@ -107,6 +107,7 @@ export const past = (id: string, isNew = false, rest: Partial<PastCall> = {}): P
   otherUser: { id: 'u', displayName: 'Bob' },
   canCall: true,
   failure: null,
+  endReason: null,
   ...rest,
 });
 
@@ -127,4 +128,5 @@ export const call = (
   otherUser: { id: 'u', displayName: 'Bob' },
   onThisDevice: false,
   failure: null,
+  endReason: null,
 });

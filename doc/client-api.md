@@ -284,7 +284,8 @@ A call looks like this, wherever it appears:
   "otherUser": { "id": "4bf2f33e-e32f-4ead-b95d-ab0a4b9b5b2a", "displayName": "Alice Berg" },
   "secondsLeft": 44,
   "onThisDevice": false,
-  "failure": null
+  "failure": null,
+  "endReason": null
 }
 ```
 
@@ -299,6 +300,7 @@ A call looks like this, wherever it appears:
 | `secondsLeft` | Until the state ends by itself, counted from the request. `null` once the call is over |
 | `onThisDevice` | This device started or accepted the call, so it may join |
 | `failure` | Only with `failed`: `noFreeMeeting` or `unavailable` |
+| `endReason` | Only with `ended`: [why](#when-a-call-ends). `null` also for calls from before Nexus 0.4.0 |
 
 Rules that help to understand what happens:
 
@@ -308,6 +310,31 @@ Rules that help to understand what happens:
   call. The second start then answers with a call in the state `provisioning`.
 - **A forgotten call** in the state `ready` blocks the next one
   (`409 in-a-call`). Ask the user, then start again with its ID as `endCall`.
+
+### When a call ends
+
+The call in Nexus and the conversation in the meeting have separate lives. Ending
+the call closes no meeting, and takes nobody out of it. `endReason` says what
+to do if the conversation is still going on in your client:
+
+| `endReason` | What has happened | The conversation |
+|---|---|---|
+| `hungUp` | One of the two has hung up | Leave it |
+| `meetingOver` | The meeting is over | It has ended already |
+| `timeLimit` | The call was `ready` for as long as the server allows, 2 hours by default | **Stay.** The two are still talking |
+| `other` | The operator or the server has ended the call, for example because a user was disabled | Leave it |
+
+Treat an unknown value like `other`.
+
+After `timeLimit` both can be called again, and there is no way back into
+this meeting through Nexus. Say so in a few words, for example "Call again if you
+lose the connection".
+`secondsLeft` tells the moment in advance.
+
+What happens on the way has no influence on the call: it goes on when Nexus
+starts again, when a client loses its connection, and when one of the two leaves
+the meeting without hanging up. When both have left, it ends by itself after one
+to two minutes with `meetingOver`.
 
 ## Events
 
@@ -462,7 +489,7 @@ missing in `GET /calls/current`:
       "missed": true, "new": true,
       "startedAt": "2026-12-11T06:37:20.674+00:00",
       "otherUser": { "id": "4bf2f33e-e32f-4ead-b95d-ab0a4b9b5b2a", "displayName": "Alice Berg" },
-      "canCall": true, "failure": null
+      "canCall": true, "failure": null, "endReason": null
     }
   ],
   "more": false,
@@ -641,7 +668,7 @@ them:
 
 - fields that it does not know: ignore them
 - new types of problems: go by the status
-- new states of a call or reasons for a failure: show them in a neutral way
+- new states of a call, reasons for a failure or for its end: show them in a neutral way
 - new types of calls: treat an unknown one like `audio`
 - new events: ignore them
 
@@ -661,6 +688,7 @@ The [changelog](../CHANGELOG.md) names every change.
 - [ ] `ringing` is sent only when somebody can notice the call.
 - [ ] `409` shows what is true now, and no error.
 - [ ] `Retry-After` is respected.
+- [ ] After `ended` the conversation is left, except after `timeLimit`.
 - [ ] Unknown fields, states, types of calls and events do no harm.
 - [ ] `ring.sound` is respected.
 - [ ] Before signing out the last device, the person is told.

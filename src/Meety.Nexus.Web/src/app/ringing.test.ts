@@ -13,7 +13,12 @@ afterEach(() => void vi.useRealTimers());
 const on: Ringing = { sound: true, tone: 'chime' };
 const at = (state: Call['state'], role: Call['role'] = 'recipient', left = 20_000): Call => {
   const { id, version, type, otherUser } = call('1', state, 1);
-  const rest = { onThisDevice: false, failure: null, endsAt: performance.now() + left };
+  const rest = {
+    onThisDevice: false,
+    failure: null,
+    endReason: null,
+    endsAt: performance.now() + left,
+  };
   return { id, version, type, otherUser, state, role, ...rest };
 };
 

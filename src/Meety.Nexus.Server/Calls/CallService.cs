@@ -216,7 +216,7 @@ public sealed partial class CallService(
 
     /// <summary>The link cannot be decrypted, so the call is of no use any more.</summary>
     internal Task EndUnreadableAsync(Guid callId, CancellationToken cancellationToken) =>
-        ChangeAsync(callId, (call, progress, now) => CallRules.Apply(progress, CallAction.HangUp, CallRole.Caller, Guid.Empty, now, options.Value), cancellationToken);
+        ChangeAsync(callId, (_, progress, now) => CallRules.EndReady(progress, CallEndReason.Other, now), cancellationToken);
 
     /// <summary>Calls with a meeting, and their encrypted links. Not those that have just got it.</summary>
     internal Task<List<(Guid Call, string ProtectedLink)>> WithMeetingAsync(TimeSpan atLeast, CancellationToken cancellationToken)
@@ -230,15 +230,15 @@ public sealed partial class CallService(
             cancellationToken);
     }
 
-    /// <summary>The meeting is over, so the call is too, as if somebody had hung up.</summary>
+    /// <summary>The meeting is over, so the call is too.</summary>
     /// <param name="ownership">The one under which Meety was asked.</param>
     /// <param name="callId">The call. Each has one meeting only.</param>
     /// <param name="cancellationToken">Counts until the change begins.</param>
     internal Task MeetingOverAsync(Ownership ownership, Guid callId, CancellationToken cancellationToken) =>
-        ChangeAsync(callId, (_, progress, now) => CallRules.Apply(progress, CallAction.HangUp, CallRole.Caller, Guid.Empty, now, options.Value), cancellationToken, ownership);
+        ChangeAsync(callId, (_, progress, now) => CallRules.EndReady(progress, CallEndReason.MeetingOver, now), cancellationToken, ownership);
 
-    /// <summary>For somebody who may not call any more: ends their call as if they had cancelled, declined or
-    /// hung up, and does the rest in the same change.</summary>
+    /// <summary>For somebody who may not call any more: ends their call, before there is a meeting as if they had
+    /// cancelled, declined or hung up, and does the rest in the same change.</summary>
     /// <param name="user">Is locked, and so is the other person.</param>
     /// <param name="rest">Runs after the end of the call.</param>
     /// <param name="cancellationToken">Counts until the change begins.</param>
@@ -525,13 +525,20 @@ public sealed partial class CallService(
         AcceptedAt = call.AcceptedAt,
         EndedAt = call.EndedAt,
         Failure = call.Failure,
+        EndReason = call.EndReason,
     };
 
+    /// <summary>None of the two has wanted it, so a call that is ready says so.</summary>
     private Task EndAsync(Work work, Call call, CallRole role)
     {
+        if (call.State is CallState.Ready)
+        {
+            return SaveAsync(work, call, CallRules.EndReady(Progress(call), CallEndReason.Other, work.Change.Now).Call);
+        }
+
         CallAction action = (role, call.State) switch
         {
-            (_, CallState.Ready) or (CallRole.Recipient, CallState.Provisioning) => CallAction.HangUp,
+            (CallRole.Recipient, CallState.Provisioning) => CallAction.HangUp,
             (CallRole.Caller, _) => CallAction.Cancel,
             _ => CallAction.Decline,
         };
@@ -548,7 +555,7 @@ public sealed partial class CallService(
 
         (call.State, call.Version, call.Deadline) = (next.State, next.Version, next.Deadline);
         (call.AcceptingDeviceId, call.AcceptedAt, call.EndedAt) = (next.AcceptingDevice, next.AcceptedAt, next.EndedAt);
-        call.Failure = next.Failure;
+        (call.Failure, call.EndReason) = (next.Failure, next.EndReason);
         if (next.IsFinal)
         {
             (call.CallingDeviceId, call.MeetingLink, call.MeetingRequestedAt) = (null, null, null);

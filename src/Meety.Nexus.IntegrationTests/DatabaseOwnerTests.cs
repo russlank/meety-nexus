@@ -74,7 +74,8 @@ public sealed class DatabaseOwnerTests(PostgresServer postgres)
     public async Task Connection_Breaks_ChangesAreRefusedUntilItIsBack()
     {
         string connection = await postgres.CreateDatabaseAsync();
-        await using RunningServer server = await RunningServer.StartReadyAsync(connection);
+        await using RunningServer server = await RunningServer.StartReadyAsync(
+            connection, RunningServer.ShortTimes with { OtherInstance = TimeSpan.FromSeconds(15) }); // It stops if the lock is away for longer.
         Ownership before = server.Owner.Current!;
 
         // Somebody else keeps the lock for a moment, so the server cannot have it back at once.
@@ -269,8 +270,12 @@ public sealed class DatabaseOwnerTests(PostgresServer postgres)
     /// <summary>Ends the connection that holds the instance lock, as a broken network would.</summary>
     private static async Task FreeLockAsync(string connection)
     {
-        await PostgresServer.ExecuteAsync(connection, "SELECT pg_terminate_backend(pid) FROM pg_locks JOIN pg_database d ON d.oid = database WHERE locktype = 'advisory' AND datname = current_database()");
-        while (await PostgresServer.ReadAsync<long>(connection, "SELECT count(*) FROM pg_locks JOIN pg_database d ON d.oid = database WHERE locktype = 'advisory' AND datname = current_database()") > 0)
+        const string Holder = "FROM pg_locks JOIN pg_database d ON d.oid = database WHERE locktype = 'advisory' AND datname = current_database()";
+        int holder = await PostgresServer.ReadAsync<int>(connection, $"SELECT pid {Holder}");
+        await PostgresServer.ExecuteAsync(connection, $"SELECT pg_terminate_backend({holder})");
+
+        // Not until the lock is free: a server that checks may have it again at once.
+        while (await PostgresServer.ReadAsync<long>(connection, $"SELECT count(*) {Holder} AND pid = {holder}") > 0)
         {
             await Task.Delay(10, Cancelled);
         }

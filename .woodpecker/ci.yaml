@@ -63,10 +63,12 @@ steps:
     commands:
       - sh ci/kubernetes-check.sh
 
-  # Builds the image without publishing it.
+  # Builds the image without publishing it. Not after a push or for a tag: publish.yaml builds it then.
   image:
     image: woodpeckerci/plugin-docker-buildx:6.1.2
     depends_on: [dotnet, web, compose, kubernetes]
+    when:
+      - event: [pull_request, manual]
     settings:
       dry_run: true
       repo: registry.digixoil.se/meety-nexus

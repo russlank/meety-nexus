@@ -1,7 +1,12 @@
 using Npgsql;
 using Testcontainers.PostgreSql;
+using Xunit.Sdk;
+using Xunit.v3;
 
 [assembly: AssemblyFixture(typeof(Meety.Nexus.IntegrationTests.PostgresServer))]
+
+// Each test has a database and a server of its own. Otherwise the tests of one class wait for each other.
+[assembly: Parallelization(Mode = ParallelMode.All)]
 
 namespace Meety.Nexus.IntegrationTests;
 

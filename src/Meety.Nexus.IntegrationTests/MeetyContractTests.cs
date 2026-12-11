@@ -13,8 +13,6 @@ namespace Meety.Nexus.IntegrationTests;
 /// <see cref="FakeMeety"/>.</summary>
 public sealed class MeetyContractTests(PostgresServer postgres, MeetyServer meety) : IClassFixture<MeetyServer>
 {
-    private const string CredentialsPath = "/integration/v1/meetings/{key}/media-credentials";
-
     private static CancellationToken Cancelled => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -40,22 +38,13 @@ public sealed class MeetyContractTests(PostgresServer postgres, MeetyServer meet
         Assert.Equal(MeetingPresence.Over, (await client.LookForAsync($"{MeetyServer.PublicUrl}/conference/AAAAAAAAAAAAAAAAAAAAAA", Cancelled)).Presence);
         Assert.Equal((MeetingPresence.Unknown, "status 404"), await client.LookForAsync($"{MeetyServer.PublicUrl}/conference/no-key", Cancelled));
 
-        if (await GivesMediaCredentialsAsync())
+        foreach (CallRole role in (CallRole[])[CallRole.Caller, CallRole.Recipient, CallRole.Caller])
         {
-            foreach (CallRole role in (CallRole[])[CallRole.Caller, CallRole.Recipient, CallRole.Caller])
-            {
-                MediaCredentials? credentials = (await client.CredentialsAsync(link!, "Älva 👩‍👩‍👧 Öst", role, Cancelled)).Credentials;
-                Assert.Equal((MeetyServer.MediaUrl, 300), (credentials?.ServerUrl, credentials?.ExpiresInSeconds));
-            }
-
-            Assert.Equal(new MediaCredentialsAnswer(null), await client.CredentialsAsync($"{MeetyServer.PublicUrl}/conference/AAAAAAAAAAAAAAAAAAAAAA", "Bob", CallRole.Caller, Cancelled));
-        }
-        else
-        {
-            Assert.Equal(new MediaCredentialsAnswer(null), await client.CredentialsAsync(link!, "Bob", CallRole.Caller, Cancelled));
-            Assert.Contains(logs, line => line.StartsWith("Error Meety refuses media credentials (status 404): it is older than 0.4.0", StringComparison.Ordinal));
+            MediaCredentials? credentials = (await client.CredentialsAsync(link!, "Älva 👩‍👩‍👧 Öst", role, Cancelled)).Credentials;
+            Assert.Equal((MeetyServer.MediaUrl, 300), (credentials?.ServerUrl, credentials?.ExpiresInSeconds));
         }
 
+        Assert.Equal(new MediaCredentialsAnswer(null), await client.CredentialsAsync($"{MeetyServer.PublicUrl}/conference/AAAAAAAAAAAAAAAAAAAAAA", "Bob", CallRole.Caller, Cancelled));
         Assert.Equal(("failed", "noFreeMeeting", null), await CallAsync());
     }
 
@@ -85,9 +74,8 @@ public sealed class MeetyContractTests(PostgresServer postgres, MeetyServer meet
     [Fact]
     public async Task Description_NamesMediaCredentials()
     {
-        Assert.SkipUnless(await GivesMediaCredentialsAsync(), "This Meety is older than 0.4.0.");
         JsonElement description = await DescriptionAsync();
-        JsonElement give = description.GetProperty("paths").GetProperty(CredentialsPath).GetProperty("post");
+        JsonElement give = description.GetProperty("paths").GetProperty("/integration/v1/meetings/{key}/media-credentials").GetProperty("post");
         string schemas = description.GetProperty("components").GetProperty("schemas").ToString();
         Assert.All(
             (string[])["displayName", "participant", "serverUrl", "accessToken", "expiresInSeconds"],
@@ -115,9 +103,6 @@ public sealed class MeetyContractTests(PostgresServer postgres, MeetyServer meet
         Assert.Equal(HttpStatusCode.OK, response.StatusCode); // also without a key
         return await response.Content.ReadFromJsonAsync<JsonElement>(Cancelled);
     }
-
-    private async Task<bool> GivesMediaCredentialsAsync() =>
-        (await DescriptionAsync()).GetProperty("paths").TryGetProperty(CredentialsPath, out _);
 
     private async Task<(string State, string? Failure, string? Link)> CallAsync(string? key = null, ConcurrentQueue<string>? logs = null)
     {

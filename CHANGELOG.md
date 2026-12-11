@@ -6,13 +6,26 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
+Clients can show the conversation themselves, and Nexus can run on Kubernetes.
+
+**Take Nexus and Meety with the same first two numbers.** Nexus 0.4 belongs to
+Meety 0.4, and the versions 0.2 and 0.3 of Nexus do not exist
+([guide](doc/deployment.md#which-meety)). Tested with Meety 0.4.0 and PostgreSQL 18.
+
+Updating from 0.1.0: update Meety to 0.4.0 first, [back up](doc/operations.md#back-up),
+then set `NEXUS_VERSION=0.4.0`. With `compose.meety.yaml`, `git pull` brings
+Meety 0.4.0 as well. No setting has to change. The tables change at the first start:
+the way back to 0.1.0 needs the backup.
+
 ### Added
 
 - Clients can show the conversation themselves: `POST /calls/{id}/media-credentials`
   in the Client API gives the two devices of a call what LiveKit's SDKs need,
   instead of the link and under the same conditions
-  ([guide](doc/client-api.md#with-a-client-of-your-own)). This needs Meety 0.4.0 or newer;
-  with an older one everything else works as before.
+  ([guide](doc/client-api.md#with-a-client-of-your-own)). This needs Meety 0.4.0;
+  with 0.3.2 everything else works.
 - A call that has ended says why: `endReason` in the Client API is `hungUp`,
   `meetingOver`, `timeLimit` or `other`. A client that shows the conversation itself
   needs it, because after `timeLimit` the two may still be talking
@@ -24,6 +37,21 @@ All notable changes are recorded here. The format follows
   Docker Compose: `NEXUS_ADMIN_ALLOWED_NETWORKS=0.0.0.0/0,::/0`. `verify.sh` warns
   about it. What that risks, and what is safer, is in the
   [security guide](doc/security.md#nexus-admin-on-the-internet).
+
+### Known limitations
+
+- Calls ring only while Nexus is open in a browser, or in a client of your own
+  that is connected. There are no push messages.
+- Meety asks for a name when a browser joins its first meeting. It does not know
+  the name from Nexus yet. Clients of your own enter with the name from Nexus.
+- Media credentials cannot be withdrawn: they let one of the two into this one
+  meeting for about five minutes. Nexus takes nobody out of a running meeting.
+- Clients of your own are tested with LiveKit's package for Python, not on phones.
+- Until version 1.0.0 both APIs can still change. The changelog says so.
+- Administrators sign in with a password only; there is no second factor. Keep
+  Nexus Admin closed to the outside if you can.
+- The `arm64` image has not been tried on such a machine yet. It has the same
+  application files as the one for `amd64`.
 
 ## [0.1.0] - 2026-12-11
 
@@ -110,5 +138,6 @@ Tested with Meety 0.3.2 and PostgreSQL 18. How to begin:
 - The `arm64` image has not been tried on such a machine yet. It has the same
   application files as the one for `amd64`.
 
-[Unreleased]: https://github.com/russlank/meety-nexus/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/russlank/meety-nexus/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/russlank/meety-nexus/compare/v0.1.0...v0.4.0
 [0.1.0]: https://github.com/russlank/meety-nexus/releases/tag/v0.1.0

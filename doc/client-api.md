@@ -42,7 +42,8 @@ flowchart LR
 2. **The event stream** says that there is something to fetch. It never says
    what. So a lost event does no harm: the client asks again.
 3. **The meeting** takes place in Meety. Nexus gives the client a link, and
-   the client opens it in a browser or a web view.
+   the client opens it in a browser or a web view. A client can also
+   [show the conversation itself](#with-a-client-of-your-own).
 
 ## Try it in five minutes
 
@@ -58,8 +59,8 @@ two users and a code for each:
 
 ### With the example client
 
-[example-client.py](api/example-client.py) is a complete client in about 150
-lines of Python, without other packages. It follows the rules on this page.
+[example-client.py](api/example-client.py) is a complete client in one file of
+Python, without other packages. It follows the rules on this page.
 
 ```console
 $ export NEXUS_URL=http://127.0.0.1:8090
@@ -81,6 +82,22 @@ http://127.0.0.1:8080/conference/Sm4q…
 ```
 
 Both links lead into the same meeting.
+
+With `--talk 30` at the end, the client takes part itself for 30 seconds instead of showing
+the link. It plays a tone and says whom it hears. This needs LiveKit's package
+(`pip install livekit==1.3.0`), but no sound card, and shows how to use
+[media credentials](#with-a-client-of-your-own). The other side can be the example client or a browser:
+
+```console
+$ NEXUS_TOKEN=<token of Alice> python3 example-client.py call bob --talk 30
+connecting
+ringing
+provisioning
+ready
+inside
+hears Bob Lindqvist
+left
+```
 
 ### With curl
 
@@ -402,6 +419,53 @@ These times are part of the protocol, not settings of the server.
 - Nexus does not know who has opened the link. Hanging up in Nexus ends the
   call and makes both free for the next one; it does not end the meeting.
 
+### With a client of your own
+
+An app that shows the conversation itself does not open the link. It asks for
+**media credentials** and gives them to one of
+[LiveKit's SDKs](https://docs.livekit.io/reference/):
+
+```mermaid
+sequenceDiagram
+    participant A as Your client
+    participant N as Nexus
+    participant M as Media server
+    Note over A,N: The call is ready
+    A->>N: POST /calls/{id}/media-credentials
+    N-->>A: serverUrl, accessToken
+    A->>M: the SDK connects
+    Note over A,M: Both talk
+    A->>N: POST /calls/{id}/hang-up
+    A->>M: the SDK disconnects
+```
+
+```json
+{ "serverUrl": "wss://rtc.example.com", "accessToken": "eyJhbGciOi…", "expiresInSeconds": 300 }
+```
+
+It is another way into the same meeting, under the same conditions: the call is
+`ready`, and the device is one of its two. The other person may use the link or
+media credentials; neither notices a difference. Nothing else changes, so
+`accept`, `hang-up` and the events work as before.
+
+1. **Ask right before entering.** The credentials are for entering within
+   `expiresInSeconds`; a connection that exists goes on after that. Keep them
+   in memory only: whoever has them can enter the meeting as this user.
+2. **Begin one attempt at a time.** Each of the two has one place in the
+   meeting. Asking again does no harm, but a new connection replaces the earlier one.
+3. **After a short loss do nothing:** the SDK comes back by itself. After a final
+   loss look at the call. If it is still `ready`, ask again and enter again.
+4. **`DUPLICATE_IDENTITY` means that this user is now connected elsewhere,** for
+   example with the link. Say so, and enter again only when the person asks for
+   it. Otherwise two clients push each other out for ever.
+5. **When the call has ended, leave,** except after `timeLimit`: see
+   [When a call ends](#when-a-call-ends). Nexus cannot end your connection.
+6. **After `503` the call is still `ready`.** Ask again after `Retry-After`. If that does not
+   help either, open the link: Meety may be older than 0.4.0, which this needs.
+
+Turn the camera on only in a call of the type `video`. Expect nothing of the
+content of the token, or of the identities that LiveKit shows.
+
 ## All requests
 
 "Signed in" is needed everywhere except for signing in. `401`, `429` and `503`
@@ -451,6 +515,7 @@ are possible in many places and not repeated here; see [Problems](#problems).
 | `POST /calls/{id}/cancel` | → the situation. Only the caller, until it is `ready` | The same |
 | `POST /calls/{id}/hang-up` | → the situation. Both, from `provisioning` on | The same |
 | `POST /calls/{id}/join` | → `url`. See [The meeting](#the-meeting) | `on-another-device`, `call-moved-on`, `call-not-found` |
+| `POST /calls/{id}/media-credentials` | → `serverUrl`, `accessToken`, `expiresInSeconds`. See [With a client of your own](#with-a-client-of-your-own) | The same; `busy`, `unavailable` |
 
 **`ringing` is a promise** to the caller that somebody can notice the call: it
 is on a visible page, it can be heard, or the system shows it. Do not send it
@@ -617,6 +682,7 @@ of Nexus, and malformed JSON gets a plain `400`.
 | New codes | 10 a minute | User |
 | Searches | 60 a minute | User |
 | Calls started | 10 a minute | User |
+| Media credentials | 30 a minute, not adjustable | User |
 | Event streams | 10 at the same time | Device |
 
 ## Apps for phones
@@ -642,7 +708,7 @@ stateDiagram-v2
 | Several servers | Every organisation has a Nexus of its own. Keep address, token and user ID together, and open one stream for each server |
 | Signing in | Scan the QR code inside the app. The camera of the system opens the browser and signs in the browser |
 | Missed calls | After coming back, `GET /calls` says what is new in `newMissed` |
-| The meeting | Open the link in the browser of the system, or in a web view that may use microphone and camera. In a web view you notice through the stream when the call is over, and can close it |
+| The meeting | Open the link in the browser of the system, or in a web view that may use microphone and camera. In a web view you notice through the stream when the call is over, and can close it. Or [show the conversation in the app](#with-a-client-of-your-own) |
 | Apps made of web pages | A web view sends an `Origin` of its own, and Nexus answers changes with `403 foreign-origin`. Send the requests with native code |
 | A changing network | Open a new stream with the same stream ID at once, instead of waiting for 12 seconds of silence |
 
@@ -680,7 +746,7 @@ The [changelog](../CHANGELOG.md) names every change.
 ## Checklist for a client
 
 - [ ] The token is stored safely, and deleted only after `401` with `sign-in-required`.
-- [ ] Nothing secret is in a log: code, token, link.
+- [ ] Nothing secret is in a log: code, token, link, media credentials.
 - [ ] One `requestId` for each press of the button, the same when repeating.
 - [ ] The stream is opened again after 12 seconds of silence, with the same stream ID.
 - [ ] After `sync` the state is fetched, whatever was known before.
@@ -689,6 +755,7 @@ The [changelog](../CHANGELOG.md) names every change.
 - [ ] `409` shows what is true now, and no error.
 - [ ] `Retry-After` is respected.
 - [ ] After `ended` the conversation is left, except after `timeLimit`.
+- [ ] With media credentials: one attempt at a time, and no new one by itself after `DUPLICATE_IDENTITY`.
 - [ ] Unknown fields, states, types of calls and events do no harm.
 - [ ] `ring.sound` is respected.
 - [ ] Before signing out the last device, the person is told.

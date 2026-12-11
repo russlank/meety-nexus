@@ -43,6 +43,7 @@ flowchart LR
 | Guessed passwords of administrators | At least 12 characters, few attempts, the port closed to the outside unless you open it, and the password again before something dangerous, such as creating a code for a user |
 | Administrators who deny something | Every change leaves an audit record in the same step. Without a record, nothing changes |
 | Meety's links in wrong hands | They go only to the two devices of a call, appear in no log of Nexus, and are deleted when the call ends. Nexus asks Meety with the key of the meeting in the address, so let no proxy between them write addresses to a log |
+| Media credentials in wrong hands | They go to the same two devices under the same conditions, over the same connection, and are stored and logged nowhere. They let somebody into one meeting under one name, for about 5 minutes. They cannot be taken back, also not by signing out the device |
 | A hole in Nexus | The container runs without root, without additional rights and with a read-only file system. The database is in a network without a way out |
 
 Nexus gives up camera and microphone for its own pages. Only Meety uses them.
@@ -107,6 +108,8 @@ Close it again at once if something is strange, and then see [After an incident]
   and sign out lost ones.
 - **People with an account** can find and call everybody on the same server. There is no
   way to block a single person; an administrator can disable an account.
+- **Who is in a meeting stays in it.** Hanging up, signing out a device or disabling a user
+  takes nobody out; it only lets nobody in any more through Nexus.
 - **A link to a meeting** works for everybody who has it, as always in Meety.
 - **Sound and picture** are encrypted on their way to LiveKit and from there to
   the other person, but LiveKit itself could read them. This is about Meety: see

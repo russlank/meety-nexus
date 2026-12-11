@@ -236,6 +236,7 @@ Besides the metrics of ASP.NET Core, .NET and Npgsql there are these:
 | `nexus.calls.ended` | `type`, `outcome` | Calls that are over |
 | `nexus.calls.time_to_ringing` | | From the start of a call until the first device rings |
 | `nexus.meetings.request.duration` | `outcome` | How long Meety took |
+| `nexus.meetings.media_credentials` | `outcome` | Requests for [media credentials](client-api.md#with-a-client-of-your-own) |
 | `nexus.streams.open` | | Open event streams |
 | `nexus.streams.closed` | `reason` | Streams that were closed |
 | `nexus.sign_ins` | `who`, `outcome` | Attempts of devices and administrators |

@@ -164,14 +164,19 @@ ci/gates.sh web      # web applications
 |---|---|
 | `Meety.Nexus.UnitTests` | Rules without a database, and which folder may use which |
 | `Meety.Nexus.IntegrationTests` | The real server with a real PostgreSQL, also with broken connections and after a crash of either; a stand-in for Meety, and the released Meety for what Nexus expects of it |
-| `Meety.Nexus.E2E` | A browser signs in; two people call each other, meet, and hear and see each other with simulated devices; one loses the network and gets it back; three tabs ring once, also in Firefox and WebKit; an administrator lets somebody in and out again. Needs the development stack |
+| `Meety.Nexus.E2E` | A browser signs in; two people call each other, meet, and hear and see each other with simulated devices; one loses the network and gets it back; the [example client](api/example-client.py) talks with a browser and with another program; three tabs ring once, also in Firefox and WebKit; an administrator lets somebody in and out again. Needs the development stack |
 
 The integration tests start PostgreSQL, Meety and LiveKit with Docker. To use
 an existing PostgreSQL instead, put its connection string into
 `NEXUS_IT_POSTGRES`. **Use one that serves nothing else:** the tests kill its
 processes to see what happens after a crash, and leave their databases behind.
 The account must be a superuser. `NEXUS_IT_MEETY` does the same for Meety. It needs the settings in `.woodpecker/ci.yaml`, and no meeting
-may be running.
+may be running. To try a version of Meety before its release, name its image in
+`NEXUS_IT_MEETY_IMAGE`.
+
+All integration tests run in parallel, each with a server and a database of its own. Tests that
+need the whole machine say so (`DisableParallelization`). After 10 minutes the gate stops; the test that
+hangs is the one that is missing in the output.
 
 The versions of the three images are in `.woodpecker/ci.yaml`, in the test
 project and in the AppHost. A gate checks that they agree.
@@ -249,6 +254,10 @@ The versions of PostgreSQL, Meety, LiveKit, .NET and Node.js are in several
 files; `ci/gates.sh` checks that they agree.
 
 ## Publishing
+
+Every push, pull request and tag runs the gates. After a push to one of these
+branches, and for a tag, the image is then built once and published. For a pull request it is
+only built.
 
 | Event | Image tags | Where |
 |---|---|---|

@@ -13,6 +13,10 @@ internal static class ClientLimits
     public const string Codes = "codes";
     public const string Search = "search";
     public const string Calls = "calls";
+    public const string MediaCredentials = "media-credentials";
+
+    /// <summary>Each request asks Meety, so a client that repeats without a pause must not keep it busy.</summary>
+    private const int MediaCredentialsPerMinute = 30;
 
     public static void AddClientLimits(this IServiceCollection services) => services.Configure<RateLimiterOptions>(limiter =>
     {
@@ -22,6 +26,7 @@ internal static class ClientLimits
         limiter.AddPolicy(Search, context => RequestLimits.PerMinute(context.Device().User.Id, Settings(context).SearchesPerMinute));
         limiter.AddPolicy(Calls, context => RequestLimits.PerMinute(
             context.Device().User.Id, context.RequestServices.GetRequiredService<IOptions<CallOptions>>().Value.StartsPerMinute));
+        limiter.AddPolicy(MediaCredentials, context => RequestLimits.PerMinute(context.Device().User.Id, MediaCredentialsPerMinute));
     });
 
     private static AccountOptions Settings(HttpContext context) => context.RequestServices.GetRequiredService<IOptions<AccountOptions>>().Value;

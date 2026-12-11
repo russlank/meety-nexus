@@ -50,6 +50,12 @@ public static class CallEndpoints
     /// only in memory.</param>
     public sealed record JoinAnswer(string Url);
 
+    /// <summary>For clients that show the conversation themselves, with one of LiveKit's SDKs.</summary>
+    /// <param name="ServerUrl">Where the SDK connects to.</param>
+    /// <param name="AccessToken">Whoever has it can enter the meeting as this user, so it is kept only in memory.</param>
+    /// <param name="ExpiresInSeconds">The time to enter. A connection that exists goes on after it.</param>
+    public sealed record MediaCredentialsAnswer(string ServerUrl, string AccessToken, int ExpiresInSeconds);
+
     /// <summary>Something else was first. The problem says what is true now, like a success.</summary>
     /// <param name="Type">What was refused. It keeps its meaning; the texts may change.</param>
     /// <param name="Title">For developers.</param>
@@ -110,6 +116,13 @@ public static class CallEndpoints
         api.MapPost("/calls/{id:guid}/join", JoinAsync).WithName("JoinMeeting").WithSummary("The link to the meeting of a call that is ready")
             .Produces<JoinAnswer>().ProducesProblem(StatusCodes.Status404NotFound)
             .Produces<RefusedAnswer>(StatusCodes.Status409Conflict, Problem);
+        api.MapPost("/calls/{id:guid}/media-credentials", MediaCredentialsAsync).RequireRateLimiting(ClientLimits.MediaCredentials)
+            .WithName("MediaCredentials").WithSummary("Enter the meeting of a call that is ready with a client of your own")
+            .WithDescription("Instead of the link, under the same conditions. Ask right before entering. Asking again does no harm: each of the two has one place "
+                + "in the meeting, and a new connection replaces the earlier one. After `503` the call is still `ready`: ask again, or open the link.")
+            .Produces<MediaCredentialsAnswer>().ProducesProblem(StatusCodes.Status404NotFound)
+            .Produces<RefusedAnswer>(StatusCodes.Status409Conflict, Problem)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests).ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         foreach ((string path, CallAction action, string summary) in (ReadOnlySpan<(string, CallAction, string)>)
             [
                 ("ringing", CallAction.ReportRinging, "Say that this device has begun to present the call"),
@@ -168,6 +181,25 @@ public static class CallEndpoints
     {
         (CallResult result, string? link) = await joining.JoinAsync(context.Device(), id, context.RequestAborted).ConfigureAwait(false);
         return link is null ? Answer(result, time) : TypedResults.Ok(new JoinAnswer(link));
+    }
+
+    private static async Task<IResult> MediaCredentialsAsync(Guid id, MeetingJoining joining, TimeProvider time, HttpContext context)
+    {
+        (CallResult result, Meetings.MediaCredentialsAnswer? answer) = await joining.CredentialsAsync(context.Device(), id, context.RequestAborted).ConfigureAwait(false);
+        if (answer is null)
+        {
+            return Answer(result, time);
+        }
+
+        if (answer.Credentials is { } credentials)
+        {
+            return TypedResults.Ok(new MediaCredentialsAnswer(credentials.ServerUrl, credentials.AccessToken, credentials.ExpiresInSeconds));
+        }
+
+        context.Response.Headers.RetryAfter = "2";
+        return answer.Busy
+            ? Problems.Create(StatusCodes.Status503ServiceUnavailable, Problems.Busy, "Busy. Try again.")
+            : Problems.Create(StatusCodes.Status503ServiceUnavailable, Problems.Unavailable, "Not available at the moment. Try again, or open the link.");
     }
 
     private static IResult Answer(CallResult result, TimeProvider time)

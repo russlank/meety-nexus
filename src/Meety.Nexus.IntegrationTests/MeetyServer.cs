@@ -9,7 +9,8 @@ using Microsoft.Extensions.Configuration;
 namespace Meety.Nexus.IntegrationTests;
 
 /// <summary>The real Meety with a real LiveKit, with room for one meeting. Uses the server named by
-/// NEXUS_IT_MEETY (CI service), otherwise starts the pinned images with Docker.</summary>
+/// NEXUS_IT_MEETY (CI service), otherwise starts the pinned images with Docker. NEXUS_IT_MEETY_IMAGE names
+/// another image of Meety, to try a version before its release.</summary>
 public sealed class MeetyServer : IAsyncLifetime
 {
     /// <summary>Keep both equal to the CI services and the development stack.</summary>
@@ -18,6 +19,7 @@ public sealed class MeetyServer : IAsyncLifetime
 
     // The same values as in CI. They are of use only for these tests.
     public const string PublicUrl = "https://meet.example.test";
+    public const string MediaUrl = "wss://rtc.example.test";
     private const string Key = "it-integration-key-0123456789-0123456789";
     private const string LiveKitKey = "it-key";
     private const string LiveKitSecret = "it-secret-0123456789-0123456789-0123456";
@@ -84,12 +86,12 @@ public sealed class MeetyServer : IAsyncLifetime
                   auto_create: false
                 """)
             .Build();
-        IContainer meety = new ContainerBuilder(MeetyImage)
+        IContainer meety = new ContainerBuilder(Environment.GetEnvironmentVariable("NEXUS_IT_MEETY_IMAGE") is { Length: > 0 } image ? image : MeetyImage)
             .WithNetwork(network).WithPortBinding(MeetyPort, assignRandomHostPort: true)
             .WithEnvironment(new Dictionary<string, string>
             {
                 ["Meety__PublicBaseUrl"] = PublicUrl,
-                ["Meety__LiveKit__PublicUrl"] = "wss://rtc.example.test",
+                ["Meety__LiveKit__PublicUrl"] = MediaUrl,
                 ["Meety__LiveKit__ApiUrl"] = "http://livekit:7880",
                 ["Meety__LiveKit__ApiKey"] = LiveKitKey,
                 ["Meety__LiveKit__ApiSecret"] = LiveKitSecret,

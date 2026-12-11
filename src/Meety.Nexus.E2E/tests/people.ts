@@ -1,4 +1,10 @@
-import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContextOptions,
+  type Page,
+} from '@playwright/test';
 
 export const nexusUrl = process.env.NEXUS_E2E_URL ?? '';
 
@@ -59,7 +65,17 @@ export async function signedIn(
   const page = await context.newPage();
   await page.goto(url);
   await page.getByLabel('Code').fill(code);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  const tried = () => page.waitForResponse((answer) => answer.url().endsWith('/api/v1/devices'));
+  for (;;) {
+    const [answer] = await Promise.all([
+      tried(),
+      page.getByRole('button', { name: 'Sign in' }).click(),
+    ]);
+    if (answer.status() !== 429) break;
+    // All tests together sign in more often than one address may within a minute.
+    test.setTimeout(test.info().timeout + 10_000);
+    await page.waitForTimeout(10_000);
+  }
   await expect(page.getByText('Connected', { exact: true })).toBeVisible();
   return page;
 }

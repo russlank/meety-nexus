@@ -102,6 +102,16 @@ export interface JoinAnswer {
   url: string;
 }
 
+/** For clients that show the conversation themselves, with one of LiveKit's SDKs. */
+export interface MediaCredentialsAnswer {
+  /** Where the SDK connects to. */
+  serverUrl: string;
+  /** Whoever has it can enter the meeting as this user, so it is kept only in memory. */
+  accessToken: string;
+  /** The time to enter. A connection that exists goes on after it. */
+  expiresInSeconds: number;
+}
+
 /** It has no revision, because it says nothing about the current call. */
 export interface OneCallAnswer {
   call: CallAnswer;

@@ -1256,6 +1256,94 @@
         ]
       }
     },
+    "/api/v1/calls/{id}/media-credentials": {
+      "post": {
+        "tags": [
+          "CallEndpoints"
+        ],
+        "summary": "Enter the meeting of a call that is ready with a client of your own",
+        "description": "Instead of the link, under the same conditions. Ask right before entering. Asking again does no harm: each of the two has one place in the meeting, and a new connection replaces the earlier one. After `503` the call is still `ready`: ask again, or open the link.",
+        "operationId": "MediaCredentials",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaCredentialsAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefusedAnswer"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/calls/{id}/ringing": {
       "post": {
         "tags": [
@@ -2009,6 +2097,30 @@
             "description": "The link to the meeting. Whoever has it can enter the meeting, so it is kept only in memory."
           }
         }
+      },
+      "MediaCredentialsAnswer": {
+        "required": [
+          "serverUrl",
+          "accessToken",
+          "expiresInSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "serverUrl": {
+            "type": "string",
+            "description": "Where the SDK connects to."
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "Whoever has it can enter the meeting as this user, so it is kept only in memory."
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "description": "The time to enter. A connection that exists goes on after it.",
+            "format": "int32"
+          }
+        },
+        "description": "For clients that show the conversation themselves, with one of LiveKit's SDKs."
       },
       "OneCallAnswer": {
         "required": [

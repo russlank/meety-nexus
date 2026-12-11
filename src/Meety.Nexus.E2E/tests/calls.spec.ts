@@ -1,66 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { becomesMeeting, heard, inMeeting, meetyUrl, moving, opens } from './meeting';
 import { card, history, nexusUrl, press, signedIn, tones, type Watched } from './people';
 
 // The whole path: two people sign in, one finds and calls the other, and both hear and see each
 // other in the meeting.
-const meetyUrl = process.env.NEXUS_E2E_MEETY_PUBLIC_URL ?? '';
 const codes = (process.env.NEXUS_E2E_CALL_CODES ?? '').split(' ');
 const callerName = 'stack-check-caller';
 const recipientName = 'stack-check-recipient';
-
-/** Presses a button in Nexus that opens another page. */
-async function opens(nexus: Page, name: string) {
-  const opened = nexus.context().waitForEvent('page');
-  await press(nexus, name);
-  return opened;
-}
-
-/** The opened page becomes the meeting by itself. */
-const becomesMeeting = (page: Page) =>
-  page.waitForURL((url) => url.origin === new URL(meetyUrl).origin);
-
-/** Meety asks only for a name, once per browser. */
-async function inMeeting(meeting: Page, name: string) {
-  await becomesMeeting(meeting);
-  await meeting.getByLabel('Your name').fill(name);
-  await meeting.getByRole('button', { name: 'Continue' }).click();
-  expect(await meeting.evaluate(() => window.opener as unknown)).toBeNull();
-  return meeting;
-}
-
-/** The loudest sample that arrives from the other side within two seconds. The simulated
- * microphone beeps once per second; silence is 0. */
-function heard(page: Page): Promise<number> {
-  return page.evaluate(async () => {
-    const streams = [...document.querySelectorAll('audio')]
-      .map((element) => element.srcObject)
-      .filter((source): source is MediaStream => source instanceof MediaStream);
-    if (streams.length === 0) return 0;
-    const context = new AudioContext();
-    const analyser = context.createAnalyser();
-    for (const stream of streams) context.createMediaStreamSource(stream).connect(analyser);
-    const samples = new Float32Array(analyser.fftSize);
-    let loudest = 0;
-    const end = performance.now() + 2_000;
-    while (performance.now() < end) {
-      analyser.getFloatTimeDomainData(samples);
-      for (const sample of samples) loudest = Math.max(loudest, Math.abs(sample));
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    }
-    await context.close();
-    return loudest;
-  });
-}
-
-/** How many pictures (own and foreign) move. */
-const moving = (page: Page): Promise<number> =>
-  page.evaluate(async () => {
-    const videos = [...document.querySelectorAll('video')];
-    const frames = () => videos.map((video) => video.getVideoPlaybackQuality().totalVideoFrames);
-    const before = frames();
-    await new Promise((resolve) => setTimeout(resolve, 1_000));
-    return frames().filter((count, index) => count > (before[index] ?? 0)).length;
-  });
 
 test('Two people call each other and are connected at once', async ({ browser }) => {
   test.setTimeout(180_000);

@@ -225,8 +225,8 @@ tells the other devices.
 
 A call says whether the other person has accepted. The meeting is everything
 after that and belongs to [Meety](https://github.com/russlank/meety). Nexus
-asks Meety for one and hands out the link. It does not know who has opened the
-link or whether the meeting is still running, and hanging up does not end the
+asks Meety for one and hands out the link, or [media credentials](#media-credentials)
+for clients that show the conversation themselves. It does not know who has entered, and hanging up does not end the
 meeting.
 
 ```mermaid
@@ -253,6 +253,32 @@ sequenceDiagram
 - **A late answer is of no use.** If the call is over when Meety answers, nobody gets the link. Meety ends a meeting that nobody enters.
 - **The link must lead to the configured Meety.** Scheme, host and port are compared, a user name in the link is refused, and its last part must be the `key` of the meeting, as Meety promises. Nexus expects nothing else of the path.
 - **The link is a secret,** because whoever has it can enter the meeting. It is stored encrypted, is readable only together with the ID of its call, and is deleted when the call ends. It appears in no log and no trace.
+
+### Media credentials
+
+They are another way into the same meeting, not another kind of meeting. The
+question "may this device enter now?" has one answer in the code, for the link
+and for the credentials:
+
+```mermaid
+sequenceDiagram
+    participant A as Device
+    participant N as Nexus
+    participant M as Meety
+    A->>N: media-credentials
+    Note over N: May it have the link? Then decrypt it
+    N->>M: key of the meeting, name, caller or recipient
+    M-->>N: address, token
+    Note over N: May it still have the link?
+    N-->>A: address, token
+```
+
+- **Asked twice,** because nobody is locked while Meety answers. If the call ended or the device was signed out meanwhile, the credentials are thrown away.
+- **One place for each of the two.** Meety knows them as `caller` and `recipient` of this meeting, so a client that asks again or comes back does not become a third person.
+- **Nothing is stored** and nothing is logged. If Meety gives none, the call stays `ready`, and the link still works.
+- **The address must be encrypted** (`wss`), except when Meety itself runs without HTTPS on this machine.
+
+### The key for the links
 
 The key for the encryption is in the same database. A copy of the link column
 alone is therefore of no use, but a copy of the whole database is. ASP.NET Core

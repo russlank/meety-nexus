@@ -14,6 +14,8 @@ internal sealed class FakeMeety : IAsyncDisposable
     public const string PublicUrl = "https://meet.test";
     public const string Key = "key-that-no-log-contains-0123456789";
 
+    public const string Token = "token-that-no-log-contains-0123456789";
+
     private readonly WebApplication _app;
     private int _created;
     private int _atOnce;
@@ -21,11 +23,14 @@ internal sealed class FakeMeety : IAsyncDisposable
 
     private FakeMeety(WebApplication app) => _app = app;
 
-    /// <summary>Method, path, authorization and body of every request, except questions about a meeting.</summary>
+    /// <summary>Method, path, authorization and body of every request for a meeting.</summary>
     public ConcurrentQueue<string> Requests { get; } = [];
 
     /// <summary>The questions whether a meeting is still running.</summary>
     public ConcurrentQueue<string> Questions { get; } = [];
+
+    /// <summary>The requests for media credentials, like <see cref="Requests"/>.</summary>
+    public ConcurrentQueue<string> CredentialRequests { get; } = [];
 
     public string ApiUrl => _app.Urls.Single();
 
@@ -36,6 +41,9 @@ internal sealed class FakeMeety : IAsyncDisposable
 
     /// <summary>Answers the questions. Without it, every meeting is running.</summary>
     public Func<HttpContext, Task>? AnswerQuestion { get; set; }
+
+    /// <summary>Answers requests for media credentials. Without it, everybody gets some.</summary>
+    public Func<HttpContext, Task>? AnswerCredentials { get; set; }
 
     /// <param name="address">That of one that has gone, to come back in its place.</param>
     public static async Task<FakeMeety> StartAsync(string address = "http://127.0.0.1:0")
@@ -83,6 +91,9 @@ internal sealed class FakeMeety : IAsyncDisposable
     public static Func<HttpContext, Task> Running(bool running) => context =>
         context.Response.WriteAsJsonAsync(new { running, participants = running ? 1 : 0, somethingNew = new { a = 1 } });
 
+    public static Func<HttpContext, Task> Credentials(string? serverUrl = "wss://rtc.test", string? accessToken = Token, int? expiresInSeconds = 300) => context =>
+        context.Response.WriteAsJsonAsync(new { serverUrl, accessToken, expiresInSeconds, somethingNew = new { a = 1 } });
+
     public Task CreateAsync(HttpContext context) => Created($"{PublicUrl}/conference/meeting-{Interlocked.Increment(ref _created)}")(context);
 
     public async ValueTask DisposeAsync()
@@ -95,10 +106,17 @@ internal sealed class FakeMeety : IAsyncDisposable
     {
         using StreamReader body = new(context.Request.Body);
         bool question = HttpMethods.IsGet(context.Request.Method) && context.Request.Path.StartsWithSegments("/integration/v1/meetings", StringComparison.Ordinal);
-        (question ? Questions : Requests).Enqueue($"{context.Request.Method} {context.Request.Path}{context.Request.QueryString} {context.Request.Headers.Authorization} [{await body.ReadToEndAsync()}]");
+        bool credentials = context.Request.Path.Value!.EndsWith("/media-credentials", StringComparison.Ordinal);
+        (question ? Questions : credentials ? CredentialRequests : Requests).Enqueue($"{context.Request.Method} {context.Request.Path}{context.Request.QueryString} {context.Request.Headers.Authorization} [{await body.ReadToEndAsync()}]");
         if (question)
         {
             await (AnswerQuestion ?? Running(true))(context);
+            return;
+        }
+
+        if (credentials)
+        {
+            await (AnswerCredentials ?? Credentials())(context);
             return;
         }
 

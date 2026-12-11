@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Meety.Nexus.Server.Calls;
 using Meety.Nexus.Server.Diagnostics;
 using Meety.Nexus.Server.Storage;
 using Microsoft.Extensions.Options;
@@ -34,6 +35,16 @@ public enum MeetingPresence
     Over,
 }
 
+/// <summary>What one participant needs to enter a meeting without Meety's page.</summary>
+/// <param name="ServerUrl">Of the media server.</param>
+/// <param name="AccessToken">Whoever has it can enter the meeting under this name.</param>
+/// <param name="ExpiresInSeconds">The time to enter.</param>
+public sealed record MediaCredentials(string ServerUrl, string AccessToken, int ExpiresInSeconds);
+
+/// <param name="Credentials"><c>null</c> if there are none now.</param>
+/// <param name="Busy">Meety has asked to come back a little later.</param>
+public sealed record MediaCredentialsAnswer(MediaCredentials? Credentials, bool Busy = false);
+
 public enum MeetingRequestResult
 {
     Created,
@@ -52,11 +63,14 @@ public sealed partial class MeetyClient : IDisposable
 {
     private const string ServerBusy = "urn:meety:server-busy";
     private const string CapacityReached = "urn:meety:capacity-reached";
+    private const string ConferenceNotFound = "urn:meety:conference-not-found";
+    private const string ConferenceFull = "urn:meety:conference-full";
 
     /// <summary>Slightly longer than Meety itself waits for LiveKit.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan CheckPatience = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan PresencePatience = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan CredentialsPatience = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan BusyPause = TimeSpan.FromSeconds(2);
     private static readonly MeetingAnswer Unavailable = new(null, CallFailure.Unavailable);
 
@@ -154,7 +168,89 @@ public sealed partial class MeetyClient : IDisposable
         return (presence, status is { } answered ? $"status {(int)answered}" : "no answer");
     }
 
+    /// <summary>Asks once for what a participant needs to enter a meeting. The meeting does not notice it.</summary>
+    /// <param name="link">What Meety called the link to the meeting.</param>
+    /// <param name="displayName">The name that the other one sees.</param>
+    /// <param name="role">Meety gives each of the two one place, however often they ask.</param>
+    /// <param name="cancellationToken">Ends the request.</param>
+    public async Task<MediaCredentialsAnswer> CredentialsAsync(string link, string displayName, CallRole role, CancellationToken cancellationToken)
+    {
+        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(CredentialsPatience);
+        MediaCredentialsAnswer answer;
+        string outcome;
+        try
+        {
+            using HttpRequestMessage request = new(HttpMethod.Post, new Uri($"/integration/v1/meetings/{MeetingLinks.KeyOf(link)}/media-credentials", UriKind.Relative))
+            {
+                Content = JsonContent.Create(new Entrant(displayName, role is CallRole.Caller ? "caller" : "recipient")),
+            };
+            request.Headers.Authorization = _key;
+            using HttpResponseMessage response = await _http.SendAsync(request, limit.Token).ConfigureAwait(false);
+            (answer, outcome) = Credentials(response.StatusCode, await response.Content.ReadAsStringAsync(limit.Token).ConfigureAwait(false));
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException
+            || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            NotReachable(_logger, exception is OperationCanceledException ? "no answer in time" : exception.GetType().Name);
+            (answer, outcome) = (new MediaCredentialsAnswer(null), "Unavailable");
+        }
+
+        Metrics.MediaCredentials.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
+        return answer;
+    }
+
     public void Dispose() => _http.Dispose();
+
+    private (MediaCredentialsAnswer Answer, string Outcome) Credentials(HttpStatusCode status, string body)
+    {
+        if (status is HttpStatusCode.OK)
+        {
+            if (Text(body, "serverUrl") is { } server && IsMediaServer(server) && Text(body, "accessToken") is { Length: > 0 } token
+                && Read<int?>(body, "expiresInSeconds", value => value.ValueKind is JsonValueKind.Number && value.TryGetInt32(out int seconds) ? seconds : null) is { } left and > 0)
+            {
+                return (new MediaCredentialsAnswer(new MediaCredentials(server, token, left)), "Given");
+            }
+
+            UnusableCredentials(_logger);
+            return (new MediaCredentialsAnswer(null), "Refused");
+        }
+
+        switch (status, Text(body, "type"))
+        {
+            case (HttpStatusCode.ServiceUnavailable, ServerBusy):
+                return (new MediaCredentialsAnswer(null, Busy: true), "Busy");
+            case ( >= HttpStatusCode.InternalServerError, _):
+                NoCredentials(_logger, (int)status, "it cannot at the moment");
+                return (new MediaCredentialsAnswer(null), "Unavailable");
+            case (HttpStatusCode.NotFound, ConferenceNotFound): // Perhaps the call ends in a moment. The watcher finds out.
+                NoCredentials(_logger, (int)status, "the meeting is not running");
+                return (new MediaCredentialsAnswer(null), "Unavailable");
+            case (HttpStatusCode.Conflict, ConferenceFull):
+                NoCredentials(_logger, (int)status, "the meeting is full");
+                return (new MediaCredentialsAnswer(null), "Unavailable");
+            default:
+                CredentialsRefused(_logger, (int)status, status switch
+                {
+                    HttpStatusCode.NotFound => "it is older than 0.4.0, or its integration API is switched off",
+                    _ => WhyRefused(status),
+                });
+                return (new MediaCredentialsAnswer(null), "Refused");
+        }
+    }
+
+    /// <summary>The media server can have any host. It is encrypted wherever Meety itself is.</summary>
+    private bool IsMediaServer(string address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out Uri? server) && server.UserInfo.Length == 0
+        && (server.Scheme == Uri.UriSchemeWss || (server.Scheme == Uri.UriSchemeWs && _meety.Scheme == Uri.UriSchemeHttp));
+
+    private static string WhyRefused(HttpStatusCode status) => status switch
+    {
+        HttpStatusCode.Unauthorized => $"the key in {MeetyOptions.SectionName}:{nameof(MeetyOptions.ApiKey)} is wrong",
+        HttpStatusCode.NotFound => "its integration API is switched off, or the address is wrong",
+        HttpStatusCode.TooManyRequests => "there were too many requests with a wrong key",
+        _ => "its version does not fit this version of Nexus",
+    };
 
     private async Task<(HttpStatusCode? Status, string Body)> LookAsync(string path, CancellationToken cancellationToken, AuthenticationHeaderValue? key = null)
     {
@@ -235,13 +331,7 @@ public sealed partial class MeetyClient : IDisposable
                     NotCreated(_logger, (int)response.StatusCode);
                     return (Unavailable, default);
                 default:
-                    Refused(_logger, (int)response.StatusCode, response.StatusCode switch
-                    {
-                        HttpStatusCode.Unauthorized => $"the key in {MeetyOptions.SectionName}:{nameof(MeetyOptions.ApiKey)} is wrong",
-                        HttpStatusCode.NotFound => "its integration API is switched off, or the address is wrong",
-                        HttpStatusCode.TooManyRequests => "there were too many requests with a wrong key",
-                        _ => "its version does not fit this version of Nexus",
-                    });
+                    Refused(_logger, (int)response.StatusCode, WhyRefused(response.StatusCode));
                     return (Unavailable, default);
             }
         }
@@ -277,6 +367,8 @@ public sealed partial class MeetyClient : IDisposable
     /// <summary>How the link opens: in the conversation, without Meety's page for choosing devices.</summary>
     private sealed record Opening(bool Camera, bool Microphone, bool JoinDirectly);
 
+    private sealed record Entrant(string DisplayName, string Participant);
+
     [LoggerMessage(EventId = 4000, Level = LogLevel.Warning, Message = "Meety has no free meeting")]
     private static partial void NoFreeMeeting(ILogger logger);
 
@@ -294,4 +386,13 @@ public sealed partial class MeetyClient : IDisposable
 
     [LoggerMessage(EventId = 4005, Level = LogLevel.Error, Message = "Meety answered with a link that does not lead to a meeting at the address in {Setting}. It is not used")]
     private static partial void ForeignLink(ILogger logger, string setting);
+
+    [LoggerMessage(EventId = 4006, Level = LogLevel.Warning, Message = "Meety gives no media credentials (status {Status}): {Reason}")]
+    private static partial void NoCredentials(ILogger logger, int status, string reason);
+
+    [LoggerMessage(EventId = 4007, Level = LogLevel.Error, Message = "Meety refuses media credentials (status {Status}): {Reason}")]
+    private static partial void CredentialsRefused(ILogger logger, int status, string reason);
+
+    [LoggerMessage(EventId = 4008, Level = LogLevel.Error, Message = "Meety answered with media credentials that are incomplete, or with an address of the media server that is not encrypted. They are not used")]
+    private static partial void UnusableCredentials(ILogger logger);
 }

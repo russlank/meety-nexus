@@ -8,6 +8,11 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Clients can show the conversation themselves: `POST /calls/{id}/media-credentials`
+  in the Client API gives the two devices of a call what LiveKit's SDKs need,
+  instead of the link and under the same conditions
+  ([guide](doc/client-api.md#with-a-client-of-your-own)). This needs Meety 0.4.0 or newer;
+  with an older one everything else works as before.
 - A call that has ended says why: `endReason` in the Client API is `hungUp`,
   `meetingOver`, `timeLimit` or `other`. A client that shows the conversation itself
   needs it, because after `timeLimit` the two may still be talking

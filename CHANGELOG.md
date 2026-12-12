@@ -11,6 +11,7 @@ All notable changes are recorded here. The format follows
 - New look of the web client: pages for contacts, history, devices and settings
   in a rail, on phones at the bottom; the list of people beside the details of one
   person, with the last calls; a light and a dark theme.
+- Icons from Lucide.
 - Missed calls count as seen when **History** is opened, no longer as soon as the
   page is visible. Their number is on **History**.
 

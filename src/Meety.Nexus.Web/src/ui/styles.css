@@ -696,6 +696,7 @@ kbd {
 .hero .heroname {
   margin: 0;
   color: var(--fg);
+  font-weight: 700;
   font-size: 21px;
   letter-spacing: -0.4px;
 }
@@ -1050,6 +1051,10 @@ label.setting {
     min-height: 0;
     padding: 20px 16px;
     border: 0;
+  }
+
+  .stage.details {
+    background: var(--panel);
   }
 
   .stage.details .detail {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Client, HistoryState, PastCall } from '../app';
 import { Avatar } from './Avatar';
 import { Icon } from './icons';
-import { againText, outcomeText, whenText } from './texts';
+import { outcomeText, whenText } from './texts';
 import { useAction } from './useAction';
 
 export function History({
@@ -25,7 +25,6 @@ export function History({
 
   return (
     <section className="page" aria-labelledby="history">
-      <p className="eyebrow">Your activity</p>
       <h2 className="title" id="history">
         Call history
       </h2>
@@ -66,17 +65,20 @@ export function History({
                   <time dateTime={startedAt}>{whenText(startedAt)}</time>
                 </span>
               </span>
-              {otherUser && call.canCall && (
-                <button
-                  className="secondary"
-                  disabled={busy || !free}
-                  aria-label={`${againText(call)}: ${name}, ${type}`}
-                  onClick={() => void run(() => client.call(otherUser.id, type))}
-                >
-                  <Icon name={type} />
-                  {againText(call)}
-                </button>
-              )}
+              {otherUser &&
+                call.canCall &&
+                (['audio', 'video'] as const).map((kind) => (
+                  <button
+                    key={kind}
+                    className="icon"
+                    disabled={busy || !free}
+                    aria-label={`${kind === 'audio' ? 'Audio' : 'Video'} call to ${name}`}
+                    title={`${kind === 'audio' ? 'Audio' : 'Video'} call`}
+                    onClick={() => void run(() => client.call(otherUser.id, kind))}
+                  >
+                    <Icon name={kind} />
+                  </button>
+                ))}
             </li>
           );
         })}

@@ -12,8 +12,16 @@ All notable changes are recorded here. The format follows
   in a rail, on phones at the bottom; the list of people beside the details of one
   person, with the last calls; a light and a dark theme.
 - Icons from Lucide.
+- The bars stay in place; only the content scrolls, and the search stays at
+  the top of a long list.
+- Chrome and Edge can install the client as an application
+  ([guide](doc/user-guide.md#install-nexus)).
 - Missed calls count as seen when **History** is opened, no longer as soon as the
   page is visible. Their number is on **History**.
+
+### Fixed
+
+- Initials of a name use letters only: "Ann (2)" gives "A".
 
 ## [0.4.0] - 2026-12-11
 

@@ -131,11 +131,13 @@ hr {
 
 /* The frame */
 
+/* The bars stay; only what is between them scrolls. */
 .shell {
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
   display: grid;
   grid-template-columns: 68px minmax(0, 1fr);
-  grid-template-rows: 58px 1fr 30px;
+  grid-template-rows: 58px minmax(0, 1fr);
 }
 
 .shell.plain {
@@ -274,34 +276,41 @@ hr {
   font-weight: 800;
 }
 
-.footer {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 14px;
-  background: var(--rail);
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 10px;
-}
-
-.footer .dot {
-  width: 6px;
-  height: 6px;
-}
-
 .stage {
   min-width: 0;
   min-height: 0;
+  overflow-y: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(250px, 0.86fr);
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
   align-content: start;
+}
+
+/* List and details scroll each by themselves. */
+.stage.contacts {
+  overflow: hidden;
+}
+
+.stage.contacts .listpane,
+.stage.contacts .detail {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.rail {
+  overflow: hidden;
 }
 
 .notices {
   grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+/* Also without notices, below their row: the details reach the bottom. */
+.listpane,
+.detail,
+.page {
+  grid-row: 2;
 }
 
 .notices:empty {
@@ -331,6 +340,8 @@ hr {
 }
 
 .center {
+  min-height: 0;
+  overflow-y: auto;
   display: grid;
   place-items: center;
   align-content: center;
@@ -349,7 +360,7 @@ hr {
 }
 
 .title {
-  margin: 3px 0 4px;
+  margin: 0 0 4px;
   font-size: 26px;
   font-weight: 750;
   letter-spacing: -0.7px;
@@ -584,6 +595,14 @@ option {
   color: var(--muted);
 }
 
+/* Also a long list can be searched at once. */
+.search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: 0 -12px 0 var(--bg);
+}
+
 .search:focus-within {
   border-color: var(--accent);
 }
@@ -663,7 +682,6 @@ kbd {
 
 .detail {
   min-width: 0;
-  min-height: calc(100dvh - 88px);
   padding: 24px 20px;
   border-left: 1px solid var(--line);
   background: var(--panel);
@@ -692,8 +710,7 @@ kbd {
   text-align: center;
 }
 
-.hero h2,
-.hero .heroname {
+.hero h2 {
   margin: 0;
   color: var(--fg);
   font-weight: 700;
@@ -790,7 +807,7 @@ kbd {
 .callpanel.floating {
   position: fixed;
   right: 18px;
-  bottom: 42px;
+  bottom: 18px;
   z-index: 5;
   width: min(330px, calc(100vw - 36px));
   margin: 0;
@@ -983,7 +1000,7 @@ label.setting {
 @media (max-width: 560px) {
   .shell {
     grid-template-columns: 1fr;
-    grid-template-rows: 54px 1fr 56px 27px;
+    grid-template-rows: 54px minmax(0, 1fr) 56px;
   }
 
   .shell.plain {
@@ -1032,10 +1049,21 @@ label.setting {
     border-radius: 0 0 5px 5px;
   }
 
-  .stage {
+  .stage,
+  .stage.contacts {
     grid-row: 2;
     grid-column: 1;
     display: block;
+    overflow-y: auto;
+  }
+
+  .stage.contacts .listpane,
+  .stage.contacts .detail {
+    overflow: visible;
+  }
+
+  .stage.details {
+    background: var(--panel);
   }
 
   .banner {
@@ -1051,10 +1079,6 @@ label.setting {
     min-height: 0;
     padding: 20px 16px;
     border: 0;
-  }
-
-  .stage.details {
-    background: var(--panel);
   }
 
   .stage.details .detail {
@@ -1073,18 +1097,12 @@ label.setting {
     display: none;
   }
 
-  .footer {
-    grid-row: 4;
-    padding: 0 8px;
-    font-size: 9px;
-  }
-
   .page {
     padding: 20px 16px;
   }
 
   .callpanel.floating {
-    bottom: 95px;
+    bottom: 70px;
   }
 }
 

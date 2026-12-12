@@ -43,7 +43,6 @@ export function Settings({
 
   return (
     <section className="page" aria-labelledby="settings">
-      <p className="eyebrow">Preferences</p>
       <h2 className="title" id="settings">
         Settings
       </h2>

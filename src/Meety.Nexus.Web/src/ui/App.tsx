@@ -163,7 +163,15 @@ export function App({ client }: { client: Client }) {
           />
         )}
       </nav>
-      <main className={onContacts && (details || callInDetails) ? 'stage details' : 'stage'}>
+      <main
+        className={[
+          'stage',
+          onContacts && 'contacts',
+          onContacts && (details || callInDetails) && 'details',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
         <div className="notices">
           {!connected && <p className="banner">Not connected. You cannot be called.</p>}
           {soundBlocked && ringing?.sound && (
@@ -233,12 +241,6 @@ export function App({ client }: { client: Client }) {
         )}
         {!callInDetails && callCard(true)}
       </main>
-      <footer className="footer">
-        <i className={connected ? 'dot' : 'dot off'} />
-        {connected ? 'Connected to Nexus' : 'No connection to Nexus'}
-        <span className="grow" />
-        {user && <span>{user.displayName}</span>}
-      </footer>
     </div>
   );
 }

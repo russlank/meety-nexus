@@ -77,7 +77,6 @@ export function ContactList({
   const count = `${shown.length} ${shown.length === 1 ? 'person' : 'people'}`;
   return (
     <section className="listpane" aria-labelledby="people">
-      <p className="eyebrow">Personal workspace</p>
       <h2 className="title" id="people">
         Contacts
       </h2>
@@ -203,8 +202,8 @@ export function ContactDetail({
       <div className="hero">
         <Avatar id={id} name={displayName} large />
         {/* With a call, the call names the person. */}
-        {call ? <p className="heroname">{displayName}</p> : <h2>{displayName}</h2>}
-        {loginName && <p>@{loginName}</p>}
+        {!call && <h2>{displayName}</h2>}
+        {!call && loginName && <p>@{loginName}</p>}
       </div>
       <p className="problem" role="alert">
         {problem}

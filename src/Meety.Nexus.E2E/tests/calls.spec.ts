@@ -141,7 +141,7 @@ test('Two people call each other and are connected at once', async ({ browser })
   await history(recipient).getByRole('button', { name: 'Missed' }).click();
   await expect(missed).toContainText('Missed · Audio');
   const back = recipient.context().waitForEvent('page');
-  await missed.getByRole('button', { name: /^Call back/ }).click();
+  await missed.getByRole('button', { name: /^Audio call to/ }).click();
   await back;
   await expect(card(caller, 'Audio').getByRole('heading')).toHaveText(recipientName);
   await press(caller, 'Decline');

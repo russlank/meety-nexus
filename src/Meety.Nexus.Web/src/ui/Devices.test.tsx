@@ -135,7 +135,7 @@ test('signing out the only device warns first', async () => {
   await press('Sign out', screen.getByRole('group', { name: 'Sign out' }));
   expect(await answer(null, 204)).toBe('/devices/current');
   expect(screen.getByLabelText('Code')).toHaveValue('');
-  expect(screen.queryByText('Alice')).toBeNull();
+  expect(screen.queryByTitle('Alice')).toBeNull();
   expect(server.streams.at(-1)?.aborted).toBe(true);
 });
 
@@ -162,7 +162,7 @@ test('a code in the address is filled in, and used only after a click', async ()
   });
   await answer(signedIn, 201);
   expect(forget).toHaveBeenCalled();
-  expect(screen.getByText('Alice')).toBeInTheDocument();
+  expect(screen.getByTitle('Alice')).toBeInTheDocument();
   expect(screen.queryByRole('group', { name: 'Code' })).toBeNull();
 });
 

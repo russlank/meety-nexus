@@ -10,9 +10,10 @@ internal static class Pages
     public const string ClientFolder = "client";
     public const string AdminFolder = "admin";
 
-    /// <summary>Only own files. Camera and microphone belong to Meety, so Nexus gives them up.</summary>
+    /// <summary>Only own files. Camera and microphone belong to Meety, so Nexus gives them up. The manifest lets
+    /// browsers install the client as an application.</summary>
     private const string ContentSecurityPolicy =
-        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
     private const string PermissionsPolicy = "camera=(), microphone=(), display-capture=(), geolocation=(), payment=(), usb=()";
 

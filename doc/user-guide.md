@@ -8,6 +8,7 @@ need a browser and a code from the person who runs the server.
 - [When somebody calls you](#when-somebody-calls-you)
 - [Your calls](#your-calls)
 - [Your devices](#your-devices)
+- [Install Nexus](#install-nexus)
 - [When something does not work](#when-something-does-not-work)
 - [Light or dark](#light-or-dark)
 - [What others can see](#what-others-can-see)
@@ -99,8 +100,8 @@ is enough.
 
 **History** shows the last 30 days. Missed calls that you have not seen are
 marked **New**; their number is on **History** and in the title of the page.
-They count as seen when you open **History**. Press **Call back** to call, with
-sound or picture as before.
+They count as seen when you open **History**. Press the telephone or the camera
+in a row to call that person again.
 
 **Clear history** removes your calls on all your devices. The other people keep
 theirs.
@@ -121,6 +122,16 @@ a new code from the person who runs the server to come back.
 
 **Do you see a device that you do not know?** Remove it, and tell the person who
 runs the server.
+
+## Install Nexus
+
+Chrome and Edge can install Nexus as an application: press the install symbol
+at the right of the address, or **Install Meety Nexus** in the browser's menu.
+Nexus then has its own window and an icon like other programs. It still rings
+only while its window is open.
+
+Browsers may also allow sound in an installed application without a click
+first. If **Turn on sound** stays, click once in the window.
 
 ## When something does not work
 

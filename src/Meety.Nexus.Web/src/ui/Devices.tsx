@@ -19,7 +19,6 @@ export function Devices({
 
   return (
     <section className="page" aria-labelledby="devices">
-      <p className="eyebrow">Account</p>
       <h2 className="title" id="devices">
         My devices
       </h2>

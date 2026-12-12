@@ -28,6 +28,8 @@ public sealed class PageTests(PostgresServer postgres) : IDisposable
         (string? script, HttpResponseMessage asset) = await GetAsync(server.Client, "/assets/client-1.js");
         Assert.Equal("client()", script);
         Assert.Equal(TimeSpan.FromDays(365), asset.Headers.CacheControl?.MaxAge);
+        (_, HttpResponseMessage manifest) = await GetAsync(server.Client, "/manifest.webmanifest");
+        Assert.Equal("application/manifest+json", manifest.Content.Headers.ContentType?.MediaType);
 
         using HttpClient local = server.LocalClient();
         foreach ((HttpClient where, string path) in ((HttpClient, string)[])
@@ -56,6 +58,7 @@ public sealed class PageTests(PostgresServer postgres) : IDisposable
         string Header(string name) => Assert.Single(answer.Headers.GetValues(name));
         Assert.StartsWith("default-src 'none'; script-src 'self'; style-src 'self';", Header("Content-Security-Policy"), StringComparison.Ordinal);
         Assert.Contains("font-src 'self';", Header("Content-Security-Policy"), StringComparison.Ordinal);
+        Assert.Contains("manifest-src 'self';", Header("Content-Security-Policy"), StringComparison.Ordinal);
         Assert.Contains("frame-ancestors 'none'", Header("Content-Security-Policy"), StringComparison.Ordinal);
         Assert.Contains("camera=(), microphone=()", Header("Permissions-Policy"), StringComparison.Ordinal);
         Assert.Equal("no-referrer", Header("Referrer-Policy"));
@@ -123,7 +126,7 @@ public sealed class PageTests(PostgresServer postgres) : IDisposable
     private async Task<RunningServer> StartWithPagesAsync(params (string Name, string Value)[] settings)
     {
         foreach ((string path, string content) in ((string, string)[])
-            [("client/index.html", "the client"), ("client/assets/client-1.js", "client()"), ("admin/index.html", "the administration"), ("admin/assets/admin-1.js", "admin()"), ("secret.txt", "secret")])
+            [("client/index.html", "the client"), ("client/assets/client-1.js", "client()"), ("client/manifest.webmanifest", "{}"), ("admin/index.html", "the administration"), ("admin/assets/admin-1.js", "admin()"), ("secret.txt", "secret")])
         {
             string file = Path.Combine(_root, path);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);

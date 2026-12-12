@@ -80,7 +80,7 @@ test('signing in: a refused code, then a good one', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent('This code is not valid. Ask for a new one.');
   await press('Sign in');
   await answer(signedIn, 201);
-  expect(screen.getByText('Alice')).toBeInTheDocument();
+  expect(screen.getByTitle('Alice')).toBeInTheDocument();
   expect(screen.getByText('Not connected. You cannot be called.')).toBeInTheDocument();
 });
 
@@ -277,16 +277,22 @@ test('the history: who, what and when, and calling back from it', async () => {
   const times = list.getAllByRole('time').map((time) => time.textContent);
   const rows = list.getAllByRole('listitem').map((row) => row.textContent);
   expect(rows.map((row, index) => row.replace(times[index] ?? '', 'TIME'))).toEqual([
-    'Bob NewMissed · Video · TIMECall back',
-    'Bob Busy · Audio · TIMECall again',
-    'Bob You declined · Audio · TIMECall back',
-    'Bob Cancelled · Audio · TIME', // Disabled.
+    'Bob NewMissed · Video · TIME',
+    'Bob Busy · Audio · TIME',
+    'Bob You declined · Audio · TIME',
+    'Bob Cancelled · Audio · TIME', // Cannot be called.
     'Removed user Outgoing · Audio · TIME',
   ]);
   expect(list.getAllByRole('time')[0]).toHaveAttribute('datetime', '2026-12-10T08:30:00Z');
 
-  await press('Call back: Bob, video');
-  expect(server.requests[0]?.content).toMatchObject({ userId: 'u', type: 'video' });
+  // Both kinds, whatever the call was: the first one was a video call.
+  expect(list.getAllByRole('button', { name: 'Video call to Bob' })).toHaveLength(3);
+  const first = within(list.getAllByRole('listitem')[0] ?? document.body);
+  await act(async () => {
+    fireEvent.click(first.getByRole('button', { name: 'Audio call to Bob' }));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(server.requests[0]?.content).toMatchObject({ userId: 'u', type: 'audio' });
   await answer({ type: 'urn:meety-nexus:user-not-found' }, 404);
   expect(list.getByRole('alert')).toHaveTextContent('This person is no longer here.');
 });

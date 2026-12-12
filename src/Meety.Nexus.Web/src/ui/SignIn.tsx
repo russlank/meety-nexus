@@ -10,7 +10,7 @@ export function SignIn({ client, offeredCode }: { client: Client; offeredCode: s
 
   return (
     <form
-      className="card"
+      className="signin"
       onSubmit={(event) => {
         event.preventDefault();
         void run(() => client.signIn(code, device));
@@ -41,7 +41,7 @@ export function SignIn({ client, offeredCode }: { client: Client; offeredCode: s
       <p className="problem" role="alert">
         {problem}
       </p>
-      <button className="main" disabled={busy}>
+      <button className="primary" disabled={busy}>
         Sign in
       </button>
     </form>

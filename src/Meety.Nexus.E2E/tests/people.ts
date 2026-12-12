@@ -84,7 +84,13 @@ export const card = (page: Page, type = 'Video') =>
   page.getByRole('region', { name: `${type} call` });
 export const press = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).click();
-export const history = (page: Page) => page.getByRole('region', { name: 'Calls', exact: true });
+export const history = (page: Page) => page.getByRole('region', { name: 'Call history' });
+/** One of the pages in the rail. */
+export const goTo = (page: Page, name: 'Contacts' | 'History' | 'Devices' | 'Settings') =>
+  page
+    .getByRole('navigation', { name: 'Pages' })
+    .getByRole('button', { name: new RegExp(`^${name}`) })
+    .click();
 
 /** How many tones can be heard from this page. */
 export const tonesOf = (page: Page) =>

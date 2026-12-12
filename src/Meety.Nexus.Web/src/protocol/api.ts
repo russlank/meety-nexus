@@ -72,6 +72,18 @@ export class Api {
     return (await this.#json('POST', '/devices', { content, signal })).body as SignInAnswer;
   }
 
+  /** The version of the server, which also hands out this client. */
+  async version(signal?: AbortSignal): Promise<string> {
+    const response = await this.#fetch(`${this.#baseUrl}/version`, {
+      signal: signal ?? null,
+      cache: 'no-store',
+    });
+    if (!response.ok) {
+      throw errorFrom(response);
+    }
+    return ((await response.json()) as { version: string }).version;
+  }
+
   async me(signal?: AbortSignal): Promise<SignInAnswer> {
     return (await this.#json('GET', '/me', { signal })).body as SignInAnswer;
   }

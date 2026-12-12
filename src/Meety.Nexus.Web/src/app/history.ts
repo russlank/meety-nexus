@@ -34,6 +34,21 @@ export class History {
   /** New calls of which the server knows that they have been seen. */
   #told = new Set<string>();
   #loading = new AbortController();
+  /** How many places show the history now. Only they count as seen. */
+  #looking = 0;
+  readonly #lookers = new Set<() => void>();
+  /** Visible, and the history is on it. */
+  readonly #seeing = {
+    isVisible: () => this.#looking > 0 && this.#platform.isVisible(),
+    onVisible: (listener: () => void) => {
+      const forget = this.#platform.onVisible(listener);
+      this.#lookers.add(listener);
+      return () => {
+        forget();
+        this.#lookers.delete(listener);
+      };
+    },
+  };
 
   constructor(
     api: Api,
@@ -48,7 +63,7 @@ export class History {
   }
 
   /** Fetches the newest calls until that succeeds, and reports that the user has seen them as soon
-   * as somebody can see the page. */
+   * as somebody can see them: see `look`. */
   refresh() {
     this.stop();
     const { signal } = (this.#loading = new AbortController());
@@ -62,7 +77,10 @@ export class History {
       if (page.newMissed === 0) {
         return;
       }
-      await untilVisible(this.#platform, signal);
+      // Each listener checks again whether it can go on.
+      while (!signal.aborted && !this.#seeing.isVisible()) {
+        await untilVisible(this.#seeing, signal);
+      }
       if (signal.aborted) {
         return;
       }
@@ -74,6 +92,15 @@ export class History {
         this.#update({ unseen: 0 });
       }
     });
+  }
+
+  /** The history is on the screen until the returned function is called. */
+  look() {
+    this.#looking++;
+    this.#lookers.forEach((listener) => listener());
+    return () => {
+      this.#looking--;
+    };
   }
 
   /** The calls stay on the screen, but nothing is fetched or reported. */

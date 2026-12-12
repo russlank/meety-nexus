@@ -54,6 +54,12 @@ const press = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }));
     await vi.advanceTimersByTimeAsync(0);
   });
+/** One of the pages in the rail. */
+const goTo = (name: string) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }));
+    await vi.advanceTimersByTimeAsync(0);
+  });
 const card = () => screen.queryByRole('region', { name: /call$/ });
 const buttons = () =>
   within(card() ?? document.body)
@@ -200,7 +206,9 @@ test('an action that does not arrive can be tried again', async () => {
   await press('Decline');
   act(() => server.requests.shift()?.fail());
   await wait(0);
-  expect(screen.getByRole('alert')).toHaveTextContent('Nexus cannot be reached. Try again.');
+  expect(within(card() ?? document.body).getByRole('alert')).toHaveTextContent(
+    'Nexus cannot be reached. Try again.',
+  );
   expect(screen.getByRole('button', { name: 'Decline' })).toBeEnabled();
 });
 
@@ -264,7 +272,8 @@ test('the history: who, what and when, and calling back from it', async () => {
       past('5', false, { ...mine, state: 'ended', otherUser: null, canCall: false }),
     ]),
   );
-  const list = within(screen.getByRole('region', { name: 'Calls' }));
+  await goTo('History');
+  const list = within(screen.getByRole('region', { name: 'Call history' }));
   const times = list.getAllByRole('time').map((time) => time.textContent);
   const rows = list.getAllByRole('listitem').map((row) => row.textContent);
   expect(rows.map((row, index) => row.replace(times[index] ?? '', 'TIME'))).toEqual([
@@ -285,6 +294,9 @@ test('the history: who, what and when, and calling back from it', async () => {
 test('the title counts missed calls that nobody has seen', async () => {
   await connect(null, false, page(1, [past('1', true)], { newMissed: 2 }));
   expect(document.title).toBe('(2) Meety Nexus');
+  expect(screen.getByRole('button', { name: 'History, 2 missed' })).toBeInTheDocument();
+  expect(server.requests).toHaveLength(0); // Seen only where the history is shown.
+  await goTo('History');
   await answer({ revision: 2, current: null, call: null });
   expect(document.title).toBe('Meety Nexus');
 });
@@ -292,6 +304,7 @@ test('the title counts missed calls that nobody has seen', async () => {
 test('only missed calls, and older ones', async () => {
   await connect(null, false, page(1, [past('1')], { more: true }));
   server.history = page(1, []);
+  await goTo('History');
   await press('Show older');
   expect(screen.queryByRole('button', { name: 'Show older' })).toBeNull();
   await press('Missed');
@@ -302,6 +315,7 @@ test('only missed calls, and older ones', async () => {
 
 test('clearing the history asks first, and asks again if a call has come meanwhile', async () => {
   await connect(null, false, page(1, [past('1')]));
+  await goTo('History');
   await press('Clear history');
   await press('Keep');
   await press('Clear history');
@@ -329,6 +343,13 @@ test('an incoming call can be muted, and still be answered', async () => {
 
 test('choosing how calls ring', async () => {
   await connect();
+  await goTo('Settings');
+  const version = { product: 'Meety Nexus', version: '0.4.1', commit: 'abc' };
+  for (const request of ['dropped by StrictMode', 'shown']) {
+    expect(await answer(version), request).toBe('/version');
+  }
+  await wait(0);
+  expect(screen.getByText('0.4.1')).toBeInTheDocument();
   const tone = screen.getByRole('combobox', { name: 'Tone' });
   fireEvent.change(tone, { target: { value: 'soft' } });
   await wait(0);
@@ -351,6 +372,7 @@ test('choosing how calls ring', async () => {
 
 test('turning on notifications', async () => {
   await connect();
+  await goTo('Settings');
   await press('Turn on notifications');
   expect(screen.getByText('Notifications are on in this browser.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Turn on notifications' })).toBeNull();
@@ -394,15 +416,17 @@ test('people are marked to find them again, and called from the list', async () 
   expect(screen.getByRole('button', { name: 'Audio call to Bob' })).toBeEnabled();
   expect(screen.queryByRole('button', { name: 'Audio call to Carol' })).toBeNull(); // Disabled.
 
+  await press('Bob');
   await press('Bob in my list');
   server.contacts = [];
   await answer(null, 204);
   await news(2, null);
-  expect(screen.getByText('Mark people with ☆ to see them here.')).toBeInTheDocument();
+  expect(screen.getByText('Find people and save them with the star.')).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText('Find people'), { target: { value: 'bob' } });
   await wait(1000);
   await answer({ users: [{ ...bob, id: 'b' }] });
+  await press('Bob');
   const star = screen.getByRole('button', { name: 'Bob in my list' });
   expect(star).toHaveAttribute('aria-pressed', 'false');
   await press('Bob in my list');

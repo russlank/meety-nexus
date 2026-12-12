@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { goTo } from './people';
 
 // A browser signs in with a code from the operator and keeps the sign-in in a cookie.
 const nexusUrl = process.env.NEXUS_E2E_URL ?? '';
@@ -29,8 +30,8 @@ test('A browser signs in with a code and stays signed in until it signs out', as
   await expect(second.getByText('Connected', { exact: true })).toBeVisible();
 
   // It lets in another browser with a link, and signs it out again.
+  await goTo(page, 'Devices');
   const devices = page.getByRole('region', { name: 'My devices' });
-  await devices.getByRole('button', { name: 'Show' }).click();
   await devices.getByRole('button', { name: 'Add a device' }).click();
   await expect(devices.getByRole('img', { name: 'QR code of the link' })).toBeVisible();
   const newCode = (await devices.getByText(/^\w{4}-\w{4}-\w{4}$/).textContent()) ?? '';

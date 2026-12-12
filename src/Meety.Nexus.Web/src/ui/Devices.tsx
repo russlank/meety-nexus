@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { Client, NewCode, OwnDevice } from '../app';
+import { Icon } from './icons';
 import { QrCode } from './QrCode';
 import { timeText } from './texts';
 import { useAction } from './useAction';
 
-/** The devices in which the user is signed in. They are fetched only while somebody looks at them. */
+/** The devices in which the user is signed in. They are fetched only while the page is shown. */
 export function Devices({
   client,
   devices,
@@ -14,21 +15,18 @@ export function Devices({
   devices: readonly OwnDevice[] | null;
   connected: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => (open ? client.watchDevices() : undefined), [client, open]);
+  useEffect(() => client.watchDevices(), [client]);
 
   return (
-    <section className="card" aria-labelledby="devices">
-      <div className="bar">
-        <h2 id="devices">My devices</h2>
-        <button aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? 'Hide' : 'Show'}
-        </button>
-      </div>
-      {open && !devices && <p>Loading…</p>}
-      {open && devices && (
+    <section className="page" aria-labelledby="devices">
+      <p className="eyebrow">Account</p>
+      <h2 className="title" id="devices">
+        My devices
+      </h2>
+      {!devices && <p className="empty">Loading…</p>}
+      {devices && (
         <>
-          <ul className="people">
+          <ul className="devices">
             {devices.map((device) => (
               <Device
                 key={device.id}
@@ -64,15 +62,18 @@ function Device({
   const disabled = busy || !connected;
 
   return (
-    <li className="device">
-      <span>
-        {name} {current && <strong>This device</strong>}
-        <br />
-        <small>{`${contact} · Signed in ${timeText(enrolledAt)}`}</small>
+    <li className="setting device">
+      <Icon name="devices" />
+      <span className="grow">
+        <span className="name">
+          {name} {current && <strong className="tag">This device</strong>}
+        </span>
+        <span className="meta">{`${contact} · Signed in ${timeText(enrolledAt)}`}</span>
       </span>
       {!open && (
         <>
           <button
+            className="secondary"
             disabled={disabled}
             aria-label={`Rename ${name}`}
             onClick={() => {
@@ -83,7 +84,7 @@ function Device({
             Rename
           </button>
           <button
-            className="decline"
+            className="danger"
             disabled={disabled}
             aria-label={current ? undefined : `Remove ${name}`}
             onClick={() => setOpen('remove')}
@@ -110,18 +111,20 @@ function Device({
               required
             />
           </label>
-          <button disabled={disabled}>Save</button>
-          <button type="button" onClick={() => setOpen(null)}>
+          <button className="primary" disabled={disabled}>
+            Save
+          </button>
+          <button className="secondary" type="button" onClick={() => setOpen(null)}>
             Cancel
           </button>
         </form>
       )}
       {open === 'remove' && (
-        <div role="group" aria-label={current ? 'Sign out' : 'Remove'}>
+        <div className="confirm" role="group" aria-label={current ? 'Sign out' : 'Remove'}>
           <p>{removalText(name, current, only)}</p>
-          <div className="actions">
+          <div className="actions start">
             <button
-              className="decline"
+              className="danger"
               disabled={disabled}
               onClick={() =>
                 void run(() =>
@@ -131,7 +134,9 @@ function Device({
             >
               {current ? 'Sign out' : 'Remove'}
             </button>
-            <button onClick={() => setOpen(null)}>Cancel</button>
+            <button className="secondary" onClick={() => setOpen(null)}>
+              Cancel
+            </button>
           </div>
         </div>
       )}
@@ -189,10 +194,11 @@ function AddDevice({
       <p className="problem" role="alert">
         {problem}
       </p>
-      <div className="actions">
+      <div className="actions start">
         {offer && !added ? (
           <>
             <button
+              className="secondary"
               onClick={() =>
                 void client.copy(offer.code.url).then(
                   () => setCopied(true),
@@ -202,10 +208,13 @@ function AddDevice({
             >
               {copied ? 'Copied' : 'Copy link'}
             </button>
-            <button onClick={() => setOffer(null)}>Close</button>
+            <button className="secondary" onClick={() => setOffer(null)}>
+              Close
+            </button>
           </>
         ) : (
           <button
+            className="primary"
             disabled={busy || !connected}
             onClick={() =>
               void run(async () => {

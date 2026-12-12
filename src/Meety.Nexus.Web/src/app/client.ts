@@ -214,7 +214,13 @@ export class Client {
   };
 
   /** Keeps the personal directory up to date until the returned function is called. */
+  version = (signal?: AbortSignal) => this.#api.version(signal);
+
   watchContacts = () => this.#contacts.watch();
+
+  /** The list of calls is on the screen until the returned function is called. Only then the missed
+   * calls count as seen. */
+  lookAtHistory = () => this.#history.look();
 
   addContact = (userId: string) => this.#api.addToDirectory(userId);
 

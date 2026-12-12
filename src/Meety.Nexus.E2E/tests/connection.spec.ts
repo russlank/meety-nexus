@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { card, history, press, signedIn, tones } from './people';
+import { card, goTo, history, press, signedIn, tones } from './people';
 import { network } from './network';
 
 // Somebody loses the network without any notice, and gets it back.
@@ -50,6 +50,7 @@ test('A lost connection: shown, then the truth, and nothing rings for too long',
     timeout: 20_000,
   });
   await expect(connected).toBeVisible();
+  await goTo(traveller, 'History');
   await expect(history(traveller).getByRole('listitem').first()).toContainText('Missed · Audio');
   train.close();
 });

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { card, notifications, nexusUrl, press, signedIn, tones, tonesOf } from './people';
+import { card, goTo, notifications, nexusUrl, press, signedIn, tones, tonesOf } from './people';
 import { withHttps } from './https';
 
 // Several tabs of one browser behave like one telephone. Runs in every browser.
@@ -30,8 +30,8 @@ test('Three tabs ring once, and the meeting opens once', async ({ browser, brows
     await expect(tab.getByText('Connected', { exact: true })).toBeVisible();
     await tab.getByRole('heading', { name: 'Meety Nexus' }).click(); // Now it may play.
   }
+  await goTo(recipient, 'Devices');
   const devices = recipient.getByRole('region', { name: 'My devices' });
-  await devices.getByRole('button', { name: 'Show' }).click();
   await expect(devices.getByRole('listitem').filter({ hasText: 'This device' })).toHaveCount(1);
 
   // All tabs show the call, and one of them rings.

@@ -75,6 +75,29 @@ export function outcomeText(call: PastCall) {
 export const timeText = (time: string) =>
   new Date(time).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
 
+const dayOf = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+/** For calls: short for today and yesterday. */
+export function whenText(time: string, now = new Date()) {
+  const date = new Date(time);
+  const clock = date.toLocaleTimeString(undefined, { timeStyle: 'short' });
+  const days = Math.round((dayOf(now) - dayOf(date)) / 86_400_000);
+  if (days === 0) {
+    return clock;
+  }
+  if (days === 1) {
+    return `Yesterday, ${clock}`;
+  }
+  const sameYear = date.getFullYear() === now.getFullYear();
+  const day = date.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+  return `${day}, ${clock}`;
+}
+
 export const toneNames: Record<RingTone, string> = {
   classic: 'Classic',
   chime: 'Chime',

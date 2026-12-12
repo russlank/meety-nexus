@@ -454,14 +454,21 @@ describe('the history', () => {
     expect(server.histories.length).toBe(before + 1);
   });
 
-  test('a missed call is new until somebody has seen the page, and marked until they return', async () => {
+  test('a missed call is new until somebody has looked at the history, and marked until they return', async () => {
     visible = false;
     server.history = page(1, [past('a', true)], { newMissed: 1 });
     await connect();
     expect(history()).toMatchObject({ unseen: 1, fresh: new Set(['a']) });
+    const stopLooking = client.lookAtHistory();
+    await settle();
     expect(server.requests).toHaveLength(0);
 
+    stopLooking();
     await comeBack();
+    expect(server.requests).toHaveLength(0); // The page is seen, but not the history.
+
+    client.lookAtHistory();
+    await settle();
     expect(server.requests[0]?.content).toEqual({ revision: 1 });
     server.history = page(2, [past('a')]);
     expect(await server.answer({ revision: 2, current: null, call: null })).toBe('/calls/seen');

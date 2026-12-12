@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { becomesMeeting, heard, inMeeting, meetyUrl, moving, opens } from './meeting';
-import { card, history, nexusUrl, press, signedIn, tones, type Watched } from './people';
+import { card, goTo, history, nexusUrl, press, signedIn, tones, type Watched } from './people';
 
 // The whole path: two people sign in, one finds and calls the other, and both hear and see each
 // other in the meeting.
@@ -30,7 +30,9 @@ test('Two people call each other and are connected at once', async ({ browser })
 
   // An interrupted run may have left the sound off, and missed calls.
   const sound = recipient.getByRole('checkbox', { name: 'Sound for incoming calls' });
+  await goTo(recipient, 'Settings');
   await sound.check();
+  await goTo(recipient, 'History');
   if (await recipient.getByRole('button', { name: 'Clear history' }).isVisible()) {
     await press(recipient, 'Clear history');
     await press(recipient, 'Clear');
@@ -123,8 +125,10 @@ test('Two people call each other and are connected at once', async ({ browser })
   // called person only sees it.
   const saved = () => recipient.waitForResponse((answer) => answer.url().endsWith('/settings'));
   const off = saved();
+  await goTo(recipient, 'Settings');
   await sound.uncheck();
   expect((await off).status()).toBe(200);
+  await goTo(recipient, 'History');
   await opens(caller, 'Call again');
   await expect(card(recipient, 'Audio').getByRole('status')).toHaveText('Incoming call');
   await expect.poll(() => tones(caller)).toBe(1);
@@ -142,10 +146,12 @@ test('Two people call each other and are connected at once', async ({ browser })
   await expect(card(caller, 'Audio').getByRole('heading')).toHaveText(recipientName);
   await press(caller, 'Decline');
 
+  await goTo(recipient, 'Settings');
   await expect(sound).not.toBeChecked();
   const on = saved();
   await sound.check();
   expect((await on).status()).toBe(200);
+  await goTo(recipient, 'History');
 
   // Everybody clears only the own history.
   await press(recipient, 'Clear history');
@@ -153,6 +159,7 @@ test('Two people call each other and are connected at once', async ({ browser })
   await expect(history(recipient)).toContainText('No missed calls');
   await history(recipient).getByRole('button', { name: 'All' }).click();
   await expect(history(recipient)).toContainText('No calls yet');
+  await goTo(caller, 'History');
   await expect(history(caller)).toContainText('You declined');
 
   for (const nexus of [caller, recipient]) {

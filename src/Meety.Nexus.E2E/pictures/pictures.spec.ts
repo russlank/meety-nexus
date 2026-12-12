@@ -67,13 +67,13 @@ test('Pictures', async ({ browser }) => {
   test.setTimeout(240_000);
   expect(folder, 'NEXUS_E2E_PICTURES').not.toBe('');
 
-  const computer = await open(browser, { width: 560, height: 420 });
+  const computer = await open(browser, { width: 900, height: 640 }, 1.5);
   await computer.goto(url);
   await computer.getByLabel('Code').fill('K7RM-2XWD-9PTA');
   await computer.getByLabel('Name of this device').fill('Laptop');
   await take(computer, 'sign-in');
 
-  const phone = await open(browser, { width: 390, height: 700 });
+  const phone = await open(browser, { width: 390, height: 760 });
   await signIn(computer, alice, 'Laptop');
   await signIn(phone, bob, 'Phone');
   const people = [await program(carla), await program(david)] as const;
@@ -82,6 +82,7 @@ test('Pictures', async ({ browser }) => {
   const find = computer.getByLabel('Find people');
   for (const name of ['Bob', 'Carla', 'David']) {
     await find.fill(name);
+    await computer.getByRole('button', { name: new RegExp(`^${name}`) }).first().click();
     await computer.getByRole('button', { name: new RegExp(`^${name}.* in my list`) }).click();
   }
   await find.fill('');
@@ -96,6 +97,7 @@ test('Pictures', async ({ browser }) => {
   await expect(computer.getByRole('heading', { name: 'David Kim' })).toBeVisible();
   await people[1].act(call, 'cancel');
   await press(computer, 'Close');
+  await computer.getByRole('button', { name: /^Carla/ }).first().click();
   await computer.waitForTimeout(500);
   await take(computer, 'start');
 
@@ -139,8 +141,8 @@ test('Pictures', async ({ browser }) => {
 
   await press(computer, 'Hang up');
   await press(computer, 'Close');
+  await computer.getByRole('navigation').getByRole('button', { name: 'Devices' }).click();
   const devices = computer.getByRole('region', { name: 'My devices' });
-  await devices.getByRole('button', { name: 'Show' }).click();
   await devices.getByRole('button', { name: 'Add a device' }).click();
   await expect(devices.getByRole('img', { name: 'QR code of the link' })).toBeVisible();
   await devices.screenshot({ path: `${folder}/add-device.png` });

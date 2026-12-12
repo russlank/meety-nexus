@@ -21,7 +21,7 @@ meetings: press a name, it rings on the other side, and after accepting, both
 talk in a Meety meeting.
 
 <p>
-  <img src="doc/images/start.png" height="420" alt="People, calls and devices">
+  <img src="doc/images/start.png" height="420" alt="Contacts and the details of one person">
   &nbsp;
   <img src="doc/images/incoming-phone.png" height="420" alt="An incoming video call on a phone">
 </p>

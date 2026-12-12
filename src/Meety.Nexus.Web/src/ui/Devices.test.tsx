@@ -50,7 +50,13 @@ const press = (name: string, within_ = screen.getByRole('region', { name: 'My de
 const names = () =>
   screen
     .getAllByRole('listitem')
-    .map((item) => item.querySelector('span')?.firstChild?.textContent);
+    .map((item) => item.querySelector('.name')?.firstChild?.textContent);
+/** The page of the devices. */
+const showDevices = () =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Devices' }));
+    await vi.advanceTimersByTimeAsync(0);
+  });
 
 afterEach(() => vi.useRealTimers());
 
@@ -64,7 +70,7 @@ test('a second device gets a code, appears in the list, is renamed and removed',
   });
   await connect();
   expect(server.requests).toHaveLength(0); // Nobody looks at the devices yet.
-  await press('Show');
+  await showDevices();
   await answer({ devices: [laptop] });
   expect(names()).toEqual(['Laptop']);
   expect(screen.getByText('This device')).toBeInTheDocument();
@@ -102,7 +108,7 @@ test('a second device gets a code, appears in the list, is renamed and removed',
 test('a code that nobody has used disappears when it expires', async () => {
   await open();
   await connect();
-  await press('Show');
+  await showDevices();
   await answer({ devices: [laptop] });
   await press('Add a device');
   await answer({ code: 'ABCD-EFGH-JKMN', url, secondsLeft: 60 }, 201);
@@ -115,7 +121,7 @@ test('a code that nobody has used disappears when it expires', async () => {
 test('signing out the only device warns first', async () => {
   await open();
   await connect();
-  await press('Show');
+  await showDevices();
   await answer({ devices: [laptop] });
   await press('Sign out');
   expect(

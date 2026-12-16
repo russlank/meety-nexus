@@ -203,6 +203,9 @@ at the right of the address, or **Install Meety Nexus** in the browser's menu.
 Nexus then has its own window and an icon like other programs. It still rings
 only while its window is open.
 
+For Windows and Linux there is also a program, [Meety Nexus Desktop](https://github.com/russlank/meety-nexus-desktop). Its
+pages are the same, and it can go on ringing when its window is closed.
+
 Browsers may also allow sound in an installed application without a click
 first. If **Turn on sound** stays, click once in the window.
 

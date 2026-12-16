@@ -26,7 +26,7 @@ talk in a Meety meeting.
   <img src="doc/images/incoming-phone.png" height="420" alt="An incoming video call on a phone">
 </p>
 
-- Runs in the browser, with nothing to install for users.
+- Runs in the browser, with nothing to install for users. Who prefers a program of its own: [Meety Nexus Desktop](https://github.com/russlank/meety-nexus-desktop) for Windows and Linux.
 - No registration and no passwords: people sign in with a code from you, or by e-mail if you allow it.
 - All devices of a person ring; one accepts.
 - Personal directory with pictures, who of your contacts is connected, history with missed calls, ringing tones, notifications.

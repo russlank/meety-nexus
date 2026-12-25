@@ -67,6 +67,16 @@ export function MessagesPage({
     [details],
   );
   const title = details ? chatTitle(details, me) : '';
+  const mentions = useMemo(
+    () =>
+      details
+        ? {
+            me: details.members.find(({ user }) => user.id === me)?.user.loginName,
+            channel: details.kind === 'channel',
+          }
+        : undefined,
+    [details, me],
+  );
   const closed =
     details?.kind === 'direct' && details.members.some(({ user }) => user.id !== me && user.removed)
       ? removedText
@@ -159,6 +169,7 @@ export function MessagesPage({
       </div>
     ) : chat ? (
       <TimelineView
+        mentions={mentions}
         label={title || 'Conversation'}
         header={
           <PaneHeader
@@ -256,6 +267,7 @@ export function MessagesPage({
         thread &&
         chat && (
           <TimelineView
+            mentions={mentions}
             label="Thread"
             thread
             header={

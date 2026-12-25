@@ -27,6 +27,12 @@ export const longestMessage = 4000;
 /** What is open on a message: its edit form, the question before deleting, or the emoji picker. */
 export type MessageMode = 'edit' | 'delete' | 'react';
 
+/** Whose mentions stand out: the own login name, and in a channel `@channel` and `@here`. */
+export interface MentionsOf {
+  me?: string | undefined;
+  channel: boolean;
+}
+
 /** One message with its buttons, reactions, thread and the forms to change it. */
 export function TimelineMessage({
   message,
@@ -44,6 +50,7 @@ export function TimelineMessage({
   canReact,
   onReact,
   onOpenThread,
+  mentions,
 }: {
   message: ChatMessage;
   fileUrl: FileUrl;
@@ -62,6 +69,7 @@ export function TimelineMessage({
   canReact: boolean;
   onReact: (emoji: string, on: boolean) => void;
   onOpenThread?: (() => void) | undefined;
+  mentions?: MentionsOf | undefined;
 }) {
   const { author, kind, text, createdAt, editedAt, deletedAt, replies, lastReplyAt, reactions } =
     message;
@@ -209,7 +217,7 @@ export function TimelineMessage({
             'This message was deleted.'
           ) : known ? (
             text ? (
-              <MessageText text={text} />
+              <MessageText text={text} me={mentions?.me} channel={mentions?.channel} />
             ) : null
           ) : (
             'Not supported here.'

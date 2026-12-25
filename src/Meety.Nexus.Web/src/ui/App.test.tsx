@@ -872,6 +872,7 @@ const withChats = async (unread = 0, files = false) => {
         version: 1,
         activeAt: '2026-12-21T10:00:00Z',
         channel: null,
+        notify: 'all',
       },
     ],
     details: [
@@ -891,6 +892,7 @@ const withChats = async (unread = 0, files = false) => {
         version: 1,
         createdAt: '2026-12-21T09:00:00Z',
         channel: null,
+        notify: 'all',
       },
     ],
     messages: { k: [message] },
@@ -1127,6 +1129,34 @@ test('messages: a new one from somebody else sounds, unless turned off', async (
   expect(sound.once).toEqual(['pop']);
 });
 
+test('messages: with mentions chosen, only a mention sounds', async () => {
+  const chats = await withChats();
+  const [summary] = chats.list;
+  const next = (sequence: number, text: string) => {
+    if (!summary?.last) throw new Error('A message is needed.');
+    summary.last = { ...summary.last, id: `m${sequence}`, sequence, changedIn: sequence, text };
+    summary.version = sequence;
+  };
+  await goTo('Messages');
+  await press('Carol');
+  await press('Conversation details');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Notify me of' }), {
+    target: { value: 'mentions' },
+  });
+  await wait(0);
+  expect(chats.changes).toContain('PUT /conversations/k/notifications');
+  await goTo('Contacts');
+
+  next(2, 'Lunch at 12');
+  await act(() => server.event('conversations'));
+  await wait(0);
+  expect(sound.once).toEqual([]);
+  next(3, `Lunch, @${signedIn.user.loginName}?`);
+  await act(() => server.event('conversations'));
+  await wait(0);
+  expect(sound.once).toEqual(['pop']);
+});
+
 test('messages: out of sight, the system shows who wrote, and a click opens the conversation', async () => {
   const chats = await withChats();
   const [summary] = chats.list;
@@ -1160,7 +1190,7 @@ test('messages: out of sight, the system shows who wrote, and a click opens the 
       conversation: summary?.id,
       sender: summary?.last?.author?.displayName,
       count: 3,
-      group: false,
+      kind: 'direct',
     },
   ]);
   act(() => notifications.click());

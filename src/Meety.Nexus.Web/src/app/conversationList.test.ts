@@ -14,6 +14,7 @@ const summary = (number: number, unread = 0): ConversationSummary => ({
   version: 1,
   activeAt: '2026-12-21T10:00:00Z',
   channel: null,
+  notify: 'all',
 });
 
 /** The server: pages of 50, the newest first; the cursor is the position after the page. */

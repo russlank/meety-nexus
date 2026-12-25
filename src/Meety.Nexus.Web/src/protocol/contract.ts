@@ -344,7 +344,8 @@ function isConversationSummary(value: unknown): value is ConversationSummary {
     isCounter(value.readUpTo) &&
     isCounter(value.version) &&
     isTime(value.activeAt) &&
-    isChannelOrNone(value.channel)
+    isChannelOrNone(value.channel) &&
+    isWord(value.notify)
   );
 }
 
@@ -370,7 +371,8 @@ export function isConversationDetails(value: unknown): value is ConversationDeta
     isCounter(value.lastSequence) &&
     isCounter(value.version) &&
     isTime(value.createdAt) &&
-    isChannelOrNone(value.channel)
+    isChannelOrNone(value.channel) &&
+    isWord(value.notify)
   );
 }
 

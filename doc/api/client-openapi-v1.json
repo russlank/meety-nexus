@@ -3769,6 +3769,103 @@
         ]
       }
     },
+    "/api/v1/conversations/{id}/notifications": {
+      "put": {
+        "tags": [
+          "ConversationEndpoints"
+        ],
+        "summary": "Choose which messages notify the own user",
+        "description": "On all devices: push and the clients' own notices. Unread counts stay as they are. Groups and direct conversations begin with `all`, channels with `mentions`.",
+        "operationId": "ConversationNotifications",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/NotifyRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/conversations/{id}/members": {
       "post": {
         "tags": [
@@ -6534,7 +6631,8 @@
           "lastSequence",
           "version",
           "createdAt",
-          "channel"
+          "channel",
+          "notify"
         ],
         "type": "object",
         "properties": {
@@ -6604,6 +6702,10 @@
                 "$ref": "#/components/schemas/ChannelItem"
               }
             ]
+          },
+          "notify": {
+            "description": "Which new messages notify the own user: `all`, `mentions` or `nothing`.",
+            "$ref": "#/components/schemas/NotifyLevel"
           }
         }
       },
@@ -6620,7 +6722,8 @@
           "readUpTo",
           "version",
           "activeAt",
-          "channel"
+          "channel",
+          "notify"
         ],
         "type": "object",
         "properties": {
@@ -6697,6 +6800,10 @@
                 "$ref": "#/components/schemas/ChannelItem"
               }
             ]
+          },
+          "notify": {
+            "description": "Which new messages notify the own user: `all`, `mentions` or `nothing`.",
+            "$ref": "#/components/schemas/NotifyLevel"
           }
         }
       },
@@ -6723,7 +6830,7 @@
             "format": "uuid"
           },
           "kind": {
-            "description": "Whether it is a direct conversation or a group.",
+            "description": "Whether it is a direct conversation, a group or a channel.",
             "$ref": "#/components/schemas/ConversationKind"
           },
           "sender": {
@@ -7517,6 +7624,27 @@
               "$ref": "#/components/schemas/NotificationProviderAnswer"
             },
             "description": "The providers that the operator has switched on; often none."
+          }
+        }
+      },
+      "NotifyLevel": {
+        "enum": [
+          "all",
+          "mentions",
+          "nothing"
+        ],
+        "type": "string",
+        "description": "Which new messages of a conversation reach a member as notifications. Unread counts are not affected."
+      },
+      "NotifyRequest": {
+        "required": [
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "description": "`all`, `mentions` (by login name, or `@channel` in a channel, and replies in own threads) or `nothing`.",
+            "$ref": "#/components/schemas/NotifyLevel"
           }
         }
       },

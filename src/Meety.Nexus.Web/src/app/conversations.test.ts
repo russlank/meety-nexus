@@ -48,6 +48,7 @@ const summary = (id: string, unread: number): ConversationSummary => ({
   version: 1,
   activeAt: '2026-12-21T10:00:00Z',
   channel: null,
+  notify: 'all',
 });
 
 const details = (readUpTo = 0): ConversationDetails => ({
@@ -66,6 +67,7 @@ const details = (readUpTo = 0): ConversationDetails => ({
   version: 0,
   createdAt: '2026-12-21T09:00:00Z',
   channel: null,
+  notify: 'all',
 });
 
 const settle = () => vi.advanceTimersByTimeAsync(0);

@@ -83,7 +83,11 @@ async function showMessages(conversations, quiet) {
     }
     await notify(
       count > 1 ? `New messages from ${sender}` : `New message from ${sender}`,
-      { body: kind === 'group' ? 'In a group' : undefined, tag, data: { conversation: id, count } },
+      {
+        body: kind === 'group' ? 'In a group' : kind === 'channel' ? 'In a channel' : undefined,
+        tag,
+        data: { conversation: id, count },
+      },
       quiet,
     );
   }

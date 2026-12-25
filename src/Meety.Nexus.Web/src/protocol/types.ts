@@ -24,6 +24,7 @@ export type {
   ChannelItem as ChannelFacts,
   ChannelSummaryItem as FoundChannel,
   ChannelVisibility,
+  NotifyLevel,
   AttachmentsAnswer as AttachmentLimits,
   CallFailure,
   CallRole,

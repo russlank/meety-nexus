@@ -25,9 +25,10 @@ public static class ConversationEndpoints
     /// <param name="Version">Grows with every change in the conversation.</param>
     /// <param name="ActiveAt">Of the newest message, or of the creation.</param>
     /// <param name="Channel">What only channels have; `null` for other kinds.</param>
+    /// <param name="Notify">Which new messages notify the own user: `all`, `mentions` or `nothing`.</param>
     public sealed record ConversationItem(
         Guid Id, ConversationKind Kind, string? Name, IReadOnlyList<Person> Others, int Members, MemberRole Role, MessageItem? Last,
-        int Unread, long ReadUpTo, long Version, DateTimeOffset ActiveAt, ChannelItem? Channel);
+        int Unread, long ReadUpTo, long Version, DateTimeOffset ActiveAt, ChannelItem? Channel, NotifyLevel Notify);
 
     /// <param name="Visibility">`public` (every user finds and joins it) or `private` (only its members know it).</param>
     /// <param name="Topic">One line; `null` if it has none.</param>
@@ -102,9 +103,13 @@ public static class ConversationEndpoints
     /// <param name="LastSequence">Of the newest message; 0 before the first.</param>
     /// <param name="Version">Grows with every change.</param>
     /// <param name="Channel">What only channels have; `null` for other kinds.</param>
+    /// <param name="Notify">Which new messages notify the own user: `all`, `mentions` or `nothing`.</param>
     public sealed record ConversationAnswer(
         Guid Id, ConversationKind Kind, string? Name, HistoryRule History, MemberRole Role, IReadOnlyList<MemberItem> Members,
-        long VisibleAfter, long ReadUpTo, long LastSequence, long Version, DateTimeOffset CreatedAt, ChannelItem? Channel);
+        long VisibleAfter, long ReadUpTo, long LastSequence, long Version, DateTimeOffset CreatedAt, ChannelItem? Channel, NotifyLevel Notify);
+
+    /// <param name="Level">`all`, `mentions` (by login name, or `@channel` in a channel, and replies in own threads) or `nothing`.</param>
+    public sealed record NotifyRequest(NotifyLevel? Level);
 
     /// <param name="Kind">`direct` or `group`; channels are created with `POST /channels`.</param>
     /// <param name="With">For `direct`: the other user. Their conversation is opened if it exists.</param>
@@ -181,6 +186,10 @@ public static class ConversationEndpoints
         conversations.MapPut("/{id:guid}/cleared", ClearAsync).WithName("ClearConversation").WithSummary("Clear the history for the own user")
             .WithDescription("Messages up to `upTo` and their threads are no longer shown to the own user, on all devices, and count as read; "
                 + "the other members keep them. It only moves forward. Afterwards `visibleAfter` of the conversation is raised.")
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound);
+        conversations.MapPut("/{id:guid}/notifications", NotifyAsync).WithName("ConversationNotifications").WithSummary("Choose which messages notify the own user")
+            .WithDescription("On all devices: push and the clients' own notices. Unread counts stay as they are. Groups and direct conversations "
+                + "begin with `all`, channels with `mentions`.")
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound);
         conversations.MapPost("/{id:guid}/members", AddMembersAsync).WithName("AddMembers").WithSummary("Add users to a group or channel")
             .WithDescription("Owners only. New members see the messages that the history rule allows them.")
@@ -486,6 +495,11 @@ public static class ConversationEndpoints
             ? Invalid("Give `upTo`, a sequence.")
             : Done(await conversations.ClearAsync(context.Device(), id, upTo, context.RequestAborted).ConfigureAwait(false));
 
+    private static async Task<IResult> NotifyAsync(Guid id, NotifyRequest? request, Conversations conversations, HttpContext context) =>
+        request?.Level is not { } level
+            ? Invalid("Give `level`: `all`, `mentions` or `nothing`.")
+            : Done(await conversations.NotifyAsync(context.Device(), id, level, context.RequestAborted).ConfigureAwait(false));
+
     private static async Task<IResult> ReadAsync(Guid id, ReadRequest? request, Conversations conversations, HttpContext context) =>
         request?.UpTo is not ({ } upTo and >= 0)
             ? Invalid("Give `upTo`, a sequence.")
@@ -493,7 +507,7 @@ public static class ConversationEndpoints
 
     private static ConversationItem Item(ConversationSummary summary) =>
         new(summary.Id, summary.Kind, summary.Name, summary.Others, summary.Members, summary.Role, summary.Last is { } last ? Item(last) : null,
-            summary.Unread, summary.ReadUpTo, summary.Version, summary.ActiveAt, Item(summary.Channel));
+            summary.Unread, summary.ReadUpTo, summary.Version, summary.ActiveAt, Item(summary.Channel), summary.Notify);
 
     internal static ChannelItem? Item(ChannelFacts? channel) =>
         channel is null ? null : new(channel.Visibility, channel.Topic, channel.ArchivedAt, channel.JoinsNewUsers);
@@ -507,7 +521,8 @@ public static class ConversationEndpoints
     internal static ConversationAnswer Answer(ConversationDetails details) =>
         new(details.Id, details.Kind, details.Name, details.History, details.Role,
             [.. details.Members.Select(member => new MemberItem(member.Person, member.Role, member.JoinedAt))],
-            details.VisibleAfter, details.ReadUpTo, details.LastSequence, details.Version, details.CreatedAt, Item(details.Channel));
+            details.VisibleAfter, details.ReadUpTo, details.LastSequence, details.Version, details.CreatedAt, Item(details.Channel),
+            details.Notify);
 
     private static (DateTimeOffset, Guid)? ParseCursor(string text)
     {

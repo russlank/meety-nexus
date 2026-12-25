@@ -79,7 +79,7 @@ public sealed partial class Conversations(
                 .Select(row => new ConversationSummary(
                     row.Conversation.Id, row.Conversation.Kind, row.Conversation.Name, row.Others, row.Members, row.Member.Role,
                     last.GetValueOrDefault(row.Last), row.Unread, row.Member.ReadUpTo, row.Conversation.Version, row.Conversation.ActiveAt,
-                    ChannelFacts.Of(row.Conversation)))];
+                    ChannelFacts.Of(row.Conversation), row.Member.Notify))];
         }, cancellationToken);
     }
 
@@ -111,7 +111,7 @@ public sealed partial class Conversations(
             (Conversation conversation, ConversationMember own) = (found.Conversation, found.Member);
             return new ConversationDetails(
                 conversation.Id, conversation.Kind, conversation.Name, conversation.History, own.Role, members, own.VisibleAfter,
-                own.ReadUpTo, conversation.LastSequence, conversation.Version, conversation.CreatedAt, ChannelFacts.Of(conversation));
+                own.ReadUpTo, conversation.LastSequence, conversation.Version, conversation.CreatedAt, ChannelFacts.Of(conversation), own.Notify);
         }, cancellationToken);
     }
 
@@ -467,6 +467,31 @@ public sealed partial class Conversations(
             {
                 found.Member.VisibleAfter = cleared;
                 found.Member.ReadUpTo = Math.Max(found.Member.ReadUpTo, cleared);
+                change.TellAboutConversation(id, [me]); // The other devices of the same user.
+            }
+
+            return ConversationOutcome.Done;
+        }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Chooses which new messages of the conversation notify the own user, on all devices.</summary>
+    public async Task<ConversationOutcome> NotifyAsync(SignedInDevice device, Guid id, NotifyLevel level, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        Guid me = device.User.Id;
+        return await changes.RunAsync([me], async change =>
+        {
+            await change.RequireSignedInAsync(device).ConfigureAwait(false);
+            ConversationMember? member = await change.Database.ConversationMembers.AsTracking()
+                .FirstOrDefaultAsync(row => row.ConversationId == id && row.UserId == me, CancellationToken.None).ConfigureAwait(false);
+            if (member is null)
+            {
+                return ConversationOutcome.NotFound;
+            }
+
+            if (member.Notify != level)
+            {
+                member.Notify = level;
                 change.TellAboutConversation(id, [me]); // The other devices of the same user.
             }
 

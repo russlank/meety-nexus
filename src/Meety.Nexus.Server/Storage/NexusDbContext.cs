@@ -32,6 +32,8 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
 
     public DbSet<Reaction> Reactions => Set<Reaction>();
 
+    public DbSet<Mention> Mentions => Set<Mention>();
+
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
     public DbSet<FileStoreIdentity> FileStoreIdentities => Set<FileStoreIdentity>();
@@ -221,6 +223,15 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
             message.HasOne<Message>().WithMany().HasForeignKey(row => row.ThreadId).OnDelete(DeleteBehavior.Cascade);
             message.HasOne<Conversation>().WithMany().HasForeignKey(row => row.ConversationId).OnDelete(DeleteBehavior.Cascade);
             message.HasOne<User>().WithMany().HasForeignKey(row => row.AuthorId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<Mention>(mention =>
+        {
+            mention.ToTable("message_mentions");
+            mention.HasKey(row => new { row.MessageId, row.UserId });
+            mention.HasIndex(row => row.UserId);
+            mention.HasOne<Message>().WithMany().HasForeignKey(row => row.MessageId).OnDelete(DeleteBehavior.Cascade);
+            mention.HasOne<User>().WithMany().HasForeignKey(row => row.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Reaction>(reaction =>

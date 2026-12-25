@@ -12,6 +12,7 @@ import {
 } from '@meety-labs/ui';
 import type { ChatState, Client, Contact, ConversationDetails } from '../app';
 import { ConversationActions } from './ConversationActions';
+import { NotifyChoice } from './NotifyChoice';
 import { Icon } from './icons';
 import { channelNameLength, topicLength } from './ChannelBrowser';
 import { groupNameLength } from './NewConversation';
@@ -168,6 +169,7 @@ export function GroupMembers({
           onChoose={(person) => void action.run(() => client.addMembers(id, [person.id]))}
         />
       )}
+      <NotifyChoice client={client} id={id} details={details} connected={connected} />
       <ConversationActions
         client={client}
         id={id}

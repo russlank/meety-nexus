@@ -232,6 +232,8 @@ export interface ConversationAnswer {
   createdAt: string;
   /** What only channels have; `null` for other kinds. */
   channel: null | ChannelItem;
+  /** Which new messages notify the own user: `all`, `mentions` or `nothing`. */
+  notify: NotifyLevel;
 }
 
 export interface ConversationItem {
@@ -259,6 +261,8 @@ export interface ConversationItem {
   activeAt: string;
   /** What only channels have; `null` for other kinds. */
   channel: null | ChannelItem;
+  /** Which new messages notify the own user: `all`, `mentions` or `nothing`. */
+  notify: NotifyLevel;
 }
 
 export type ConversationKind = 'direct' | 'group' | 'channel';
@@ -267,7 +271,7 @@ export type ConversationKind = 'direct' | 'group' | 'channel';
 export interface ConversationNews {
   /** The conversation. */
   id: string;
-  /** Whether it is a direct conversation or a group. */
+  /** Whether it is a direct conversation, a group or a channel. */
   kind: ConversationKind;
   /** The display name of whoever wrote the newest of them. */
   sender: string;
@@ -532,6 +536,14 @@ export interface NotificationProviderAnswer {
 export interface NotificationsAnswer {
   /** The providers that the operator has switched on; often none. */
   providers: NotificationProviderAnswer[];
+}
+
+/** Which new messages of a conversation reach a member as notifications. Unread counts are not affected. */
+export type NotifyLevel = 'all' | 'mentions' | 'nothing';
+
+export interface NotifyRequest {
+  /** `all`, `mentions` (by login name, or `@channel` in a channel, and replies in own threads) or `nothing`. */
+  level: NotifyLevel;
 }
 
 /** It has no revision, because it says nothing about the current call. */

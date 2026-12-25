@@ -1386,6 +1386,7 @@ conversation; to everybody else every request about it answers `404 conversation
 | `PATCH /conversations/{id}` | `name` (`""` removes it from a group), `history`, `topic` (of a channel; `""` removes it) → `204`. Owners of a group or channel | `invalid-name`, `invalid-conversation`, `owners-only`, `direct-conversation`, `channel-name-taken`, `not-a-channel` |
 | `DELETE /conversations/{id}` | → `204`. Deletes it for everybody, with its messages: owners of a group or channel, either member of a direct conversation | `owners-only` |
 | `PUT /conversations/{id}/cleared` | `upTo` (a sequence) → `204`. Clears the history for the own user, on all devices | `invalid-conversation` |
+| `PUT /conversations/{id}/notifications` | `level` `all`, `mentions` or `nothing` → `204`. Which new messages [notify](#mentions-and-notifications) the own user, on all devices | `invalid-conversation` |
 | `POST /conversations/{id}/members` | `users` → `204`. Owners of a group or channel | `user-not-found`, `too-many-members`, `owners-only`, `direct-conversation` |
 | `PATCH /conversations/{id}/members/{user}` | `role` `owner` or `member` → `204`. Owners; the last owner stays one | `user-not-found`, `owners-only` |
 | `DELETE /conversations/{id}/members/{user}` | → `204`. Owners remove others, everybody can leave; also a channel | `owners-only`, `direct-conversation` |
@@ -1495,6 +1496,22 @@ it; `private`: only its members know it, others get `404`), `topic` (one line of
   `403 channels-by-administrators`; hide the action then.
 - **Older clients** do not know the kind `channel` and show such conversations as not supported; the server's
   [discovery document](#discovery-document) names the oldest client version that knows it.
+
+#### Mentions and notifications
+
+`@` and a login name mention that member; `@channel` mentions all members of a channel and `@here` those who are
+connected. Highlight mentions of the own user; the text stays as typed.
+
+- **Where:** the `@` begins a word: not after a letter, digit, `.`, `_`, `-`, `@` or `/`, so addresses and paths are
+  no mentions. Any case. Nothing in code counts, inline or in a block. A `.`, `_` or `-` at the end belongs to the
+  sentence unless a member's login name ends so. `@channel` and `@here` count only in channels.
+- **Levels:** `notify` in a conversation is the own user's choice: `all` (the default of direct conversations and
+  groups), `mentions` (the default of channels) or `nothing`. With `mentions`, only messages that mention the own
+  user by name or with `@channel`, and replies in their own threads, notify; `@here` notifies the open clients that
+  see it and never wakes a device. Unread counts stay as they are. Change it with
+  `PUT /conversations/{id}/notifications`; the other devices get an event `conversations`.
+- **Wakes** follow the level: see [Wakes](#wakes). A client's own notices, such as a sound or a notification of
+  the system while it is open, follow the same rule.
 
 #### Formatting of message text
 
@@ -1775,7 +1792,8 @@ switched on a provider. The only one so far is `web-push`, for browsers.
   of its end. It can come twice after a restart of the server.
 - One registration belongs to one device. Signing out removes it. A subscription that the browser still has is
   no consent: register it again only if `registered` is `true` for this device, or after the person's choice.
-- It comes for new messages from others too, if the user has `notifiesMessages`: after the device has had no
+- It comes for new messages from others too, if the user has `notifiesMessages` and the level of the conversation
+  wants it (see [Mentions and notifications](#mentions-and-notifications)): after the device has had no
   event stream for 30 seconds and a message is that old, once per device and conversation until the
   conversation is read on any device or the device connects, at most 10 times an hour per device. Then ask
   `GET /devices/current/news` and show one notification per conversation, replacing an earlier one; a call wake

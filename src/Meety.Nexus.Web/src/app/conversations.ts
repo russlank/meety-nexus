@@ -15,6 +15,7 @@ import { UploadQueue } from './uploads';
 import { Timeline, type TimelineState } from './timeline';
 import { placeOf, TypingBoard } from './typing';
 import { seenOf, untilVisible } from './work';
+import { notifies } from './mentions';
 
 export type { Outgoing, TimelineState } from './timeline';
 
@@ -50,6 +51,7 @@ export class Conversations {
   readonly #now: () => number;
   /** The own user, `null` while unknown. */
   readonly #me: () => string | null;
+  readonly #myName: () => string | null;
   /** A message of somebody else has come that is not on a visible screen. */
   readonly #incoming: (heard: ShownMessages[]) => void;
   #state = noConversations;
@@ -82,10 +84,13 @@ export class Conversations {
     {
       now = () => performance.now(),
       me = () => null,
+      myName = () => null,
       incoming = () => undefined,
     }: {
       now?: () => number;
       me?: () => string | null;
+      /** The own login name, for mentions. */
+      myName?: () => string | null;
       /** New messages of others; empty for replies in the open thread. */
       incoming?: (heard: ShownMessages[]) => void;
     } = {},
@@ -97,6 +102,7 @@ export class Conversations {
     this.#changed = changed;
     this.#now = now;
     this.#me = me;
+    this.#myName = myName;
     this.#incoming = incoming;
     this.#typing = new TypingBoard(now, () => this.#showTyping());
     this.#outboxes = new Outboxes(api, random);
@@ -181,7 +187,8 @@ export class Conversations {
       (news, first) => {
         this.#wrote(thread, news, first);
         const others = news.some(({ author }) => this.#fromOthers(author));
-        if (!first && others && !this.#seen.isVisible()) this.#incoming([]);
+        const quiet = this.#state.list?.find(({ id }) => id === chat.id)?.notify === 'nothing';
+        if (!first && others && !quiet && !this.#seen.isVisible()) this.#incoming([]);
       },
       {
         outbox: this.#outboxes.of(chat.id, root),
@@ -420,13 +427,15 @@ export class Conversations {
   }
 
   /** Compared with the list before: the newest messages of others that have come since. Not on
-   * the first list, and not for the conversation on a visible screen. */
+   * the first list, not for the conversation on a visible screen, and only as the own user chose
+   * for the conversation (see `notifies`). */
   #hear(list: readonly ConversationSummary[], before: readonly ConversationSummary[] | null) {
     if (!before) return;
     const known = new Map(before.map(({ id, last }) => [id, last?.sequence ?? 0]));
     const looking = this.#seen.isVisible() ? this.#chat?.id : undefined;
-    const heard = list.flatMap(({ id, kind, last, readUpTo, unread }) =>
+    const heard = list.flatMap(({ id, kind, last, readUpTo, unread, notify }) =>
       last?.author &&
+      notifies(notify, last.text, this.#myName(), kind === 'channel') &&
       !last.deletedAt &&
       last.sequence > (known.get(id) ?? 0) &&
       last.sequence > readUpTo &&
@@ -437,7 +446,7 @@ export class Conversations {
               conversation: id,
               sender: last.author.displayName,
               count: unread,
-              group: kind === 'group',
+              kind,
             },
           ]
         : [],

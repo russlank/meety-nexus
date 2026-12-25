@@ -20,6 +20,7 @@ const group = (role: 'owner' | 'member'): ConversationDetails => ({
   version: 1,
   createdAt: '2026-12-21T09:00:00Z',
   channel: null,
+  notify: 'all',
 });
 
 const shown = (details: ConversationDetails) => {

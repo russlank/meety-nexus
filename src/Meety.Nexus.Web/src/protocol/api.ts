@@ -48,6 +48,8 @@ import type {
   JoinRequest,
   ReactRequest,
   ClearRequest,
+  NotifyLevel,
+  NotifyRequest,
   ReadRequest,
   SendRequest,
   TypingRequest,
@@ -619,6 +621,12 @@ export class Api {
   async clearConversation(id: string, upTo: number): Promise<void> {
     const content: ClearRequest = { upTo };
     await this.#json('PUT', `${conversationPath(id)}/cleared`, { content });
+  }
+
+  /** For the own user only, on all devices: which new messages notify. */
+  async setNotify(id: string, level: NotifyLevel): Promise<void> {
+    const content: NotifyRequest = { level };
+    await this.#json('PUT', `${conversationPath(id)}/notifications`, { content });
   }
 
   async markRead(id: string, upTo: number): Promise<void> {

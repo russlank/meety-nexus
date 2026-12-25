@@ -72,7 +72,7 @@ export class BrowserNotifications implements Notifications {
     return (possible || byWorker) && Notification.permission === 'granted';
   }
 
-  showMessages({ conversation, sender, count, group }: ShownMessages, onOpen: () => void) {
+  showMessages({ conversation, sender, count, kind }: ShownMessages, onOpen: () => void) {
     if (!possible) {
       // A click goes through the service worker, which brings this page and opens the conversation.
       if (byWorker && Notification.permission === 'granted') {
@@ -80,7 +80,7 @@ export class BrowserNotifications implements Notifications {
           .getRegistration(worker)
           .then((registration) =>
             registration?.showNotification(messagesTitle(sender, count), {
-              body: group ? 'In a group' : undefined,
+              body: whereText(kind),
               tag: `nexus-message-${conversation}`,
               data: { conversation, count },
             }),
@@ -91,7 +91,7 @@ export class BrowserNotifications implements Notifications {
     }
     // The tag is the one of the service worker: one notification per conversation, wherever it comes from.
     const notification = new Notification(messagesTitle(sender, count), {
-      body: group ? 'In a group' : undefined,
+      body: whereText(kind),
       tag: `nexus-message-${conversation}`,
     });
     notification.onclick = () => {
@@ -107,3 +107,7 @@ export class BrowserNotifications implements Notifications {
 /** As the service worker says it. */
 export const messagesTitle = (sender: string, count: number) =>
   count > 1 ? `New messages from ${sender}` : `New message from ${sender}`;
+
+/** Where the messages are, never which group or channel. */
+const whereText = (kind: string) =>
+  kind === 'group' ? 'In a group' : kind === 'channel' ? 'In a channel' : undefined;

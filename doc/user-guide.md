@@ -254,6 +254,20 @@ under **Channels** at the top of **Messages**.
   nobody can write in it, until an owner switches it off again.
 - **Leave** takes you out; the channel stays for the others, and you can join a public one again.
 
+### Mentions and notifications
+
+Write `@` and someone's login name, such as `@ada`, to mention them; in a channel, `@channel` mentions all members and
+`@here` those online now. Mentions are coloured, and mentions of you stand out.
+
+**Notify me of**, in the details of each conversation, chooses what gives a sound and a notification:
+
+- **All messages**: the default of direct conversations and groups.
+- **Mentions**: messages that mention you (by name, or with `@channel` or `@here` in a channel) and replies to your
+  messages. The default of channels.
+- **Nothing**: no sound and no notification. Unread messages are still counted.
+
+The choice counts on all your devices, also for notifications to a phone or a closed browser.
+
 If **Messages** is not there, the person who runs the server has switched it off.
 
 ## Your devices

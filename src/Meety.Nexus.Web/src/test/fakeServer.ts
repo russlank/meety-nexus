@@ -300,6 +300,11 @@ function chatAnswer(chats: FakeChats, method: string, path: string, body: unknow
     chats.messages[found.id] = messages.filter(({ sequence }) => sequence > found.visibleAfter);
     return new Response(null, { status: 204 });
   }
+  if (part === 'notifications' && method === 'PUT') {
+    found.notify = content.level as typeof found.notify;
+    for (const line of chats.list) if (line.id === found.id) line.notify = found.notify;
+    return new Response(null, { status: 204 });
+  }
   // Every change counts as one: the version is the number of changes, and one answer has them all.
   const position = `${chats.version}.${found.visibleAfter}`;
   if (part === 'messages' && method === 'GET') {

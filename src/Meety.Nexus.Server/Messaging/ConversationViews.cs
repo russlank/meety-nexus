@@ -127,12 +127,13 @@ public sealed record ChannelView(Guid Id, string Name, ChannelFacts Facts, int M
 /// messages of others (at most <see cref="Conversations.UnreadCap"/>).</summary>
 public sealed record ConversationSummary(
     Guid Id, ConversationKind Kind, string? Name, IReadOnlyList<Person> Others, int Members, MemberRole Role, MessageView? Last,
-    int Unread, long ReadUpTo, long Version, DateTimeOffset ActiveAt, ChannelFacts? Channel);
+    int Unread, long ReadUpTo, long Version, DateTimeOffset ActiveAt, ChannelFacts? Channel, NotifyLevel Notify);
 
 /// <summary>A conversation with all members, as the own user sees it.</summary>
 public sealed record ConversationDetails(
     Guid Id, ConversationKind Kind, string? Name, HistoryRule History, MemberRole Role, IReadOnlyList<MemberView> Members,
-    long VisibleAfter, long ReadUpTo, long LastSequence, long Version, DateTimeOffset CreatedAt, ChannelFacts? Channel);
+    long VisibleAfter, long ReadUpTo, long LastSequence, long Version, DateTimeOffset CreatedAt, ChannelFacts? Channel,
+    NotifyLevel Notify);
 
 /// <summary>A page of history, oldest first. <c>Complete</c>: there is nothing older. <c>Position</c>: where the changes begin
 /// that came after the page. For replies, <c>Root</c> is the message of the thread as it is now; it is in no page.</summary>

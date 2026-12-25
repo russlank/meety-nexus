@@ -221,6 +221,7 @@ public sealed partial class ConversationMessages(
                 ThreadId = thread,
             };
             scope.Database.Messages.Add(message);
+            await Mentions.WriteAsync(scope, message).ConfigureAwait(false);
             if (root is null)
             {
                 // Whoever writes in the conversation has read it. A reply says nothing about the conversation.
@@ -296,7 +297,12 @@ public sealed partial class ConversationMessages(
 
             if (message.Text != text || filesChanged)
             {
-                message.Text = text;
+                if (message.Text != text)
+                {
+                    message.Text = text;
+                    await Mentions.WriteAsync(scope, message).ConfigureAwait(false);
+                }
+
                 message.EditedAt = scope.Change.Now;
                 message.ChangedIn = scope.Advance();
                 message.ContentRevision++;
@@ -386,6 +392,7 @@ public sealed partial class ConversationMessages(
             message.Text = null;
             message.EditedAt = null;
             message.DeletedAt = scope.Change.Now;
+            await Mentions.WriteAsync(scope, message).ConfigureAwait(false); // None any more.
             message.ChangedIn = scope.Advance();
             message.ContentRevision++;
             await scope.Database.Reactions.Where(row => row.MessageId == message.Id).ExecuteDeleteAsync(CancellationToken.None).ConfigureAwait(false);

@@ -1,6 +1,7 @@
 import { IconButton, PersonList, PersonRow } from '@meety-labs/ui';
 import type { Client, ConversationDetails } from '../app';
 import { ConversationActions } from './ConversationActions';
+import { NotifyChoice } from './NotifyChoice';
 import { Icon } from './icons';
 import { PersonAvatar } from './PersonAvatar';
 import { chatTitle } from './texts';
@@ -41,6 +42,7 @@ export function DirectDetails({
           />
         ))}
       </PersonList>
+      <NotifyChoice client={client} id={id} details={details} connected={connected} />
       <ConversationActions
         client={client}
         id={id}

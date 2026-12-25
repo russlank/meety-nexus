@@ -14,7 +14,12 @@ import { EditConflict, type TimelineState } from '../app';
 import { Icon } from './icons';
 import { DraftFileList, MessageFiles, type FileUrl } from './MessageFiles';
 import { dayText, refusalText, repliesText, sameDay, typingText } from './texts';
-import { longestMessage, TimelineMessage, type MessageMode } from './TimelineMessage';
+import {
+  longestMessage,
+  TimelineMessage,
+  type MentionsOf,
+  type MessageMode,
+} from './TimelineMessage';
 import { useAction } from './useAction';
 
 /** Messages of one author within this time are shown as one block. */
@@ -72,6 +77,7 @@ export function TimelineView({
   thread = false,
   closed,
   actions,
+  mentions,
 }: {
   /** The accessible name, such as the name of the conversation. */
   label: string;
@@ -90,6 +96,7 @@ export function TimelineView({
   /** Why nothing can be written here; then there is no composer. */
   closed?: string | undefined;
   actions: TimelineActions;
+  mentions?: MentionsOf | undefined;
 }) {
   const { messages, outbox, loaded, gone, older, typing, files, editFiles } = timeline;
   /** `revision`: of an edit, the content revision it began from; it stays while other devices change the message, so
@@ -131,6 +138,7 @@ export function TimelineView({
         message={message}
         fileUrl={actions.fileUrl}
         me={me}
+        mentions={mentions}
         continued={continued}
         open={open?.id === message.id ? open.mode : null}
         onOpen={(mode) =>

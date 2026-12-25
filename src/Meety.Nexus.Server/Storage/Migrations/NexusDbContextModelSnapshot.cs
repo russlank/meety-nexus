@@ -910,6 +910,23 @@ namespace Meety.Nexus.Server.Storage.Migrations
                     b.ToTable("meeting_ends", (string)null);
                 });
 
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.Mention", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("MessageId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("message_mentions", (string)null);
+                });
+
             modelBuilder.Entity("Meety.Nexus.Server.Storage.Message", b =>
                 {
                     b.Property<Guid>("Id")
@@ -955,6 +972,10 @@ namespace Meety.Nexus.Server.Storage.Migrations
                     b.Property<DateTimeOffset?>("LastReplyAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_reply_at");
+
+                    b.Property<bool>("MentionsAll")
+                        .HasColumnType("boolean")
+                        .HasColumnName("mentions_all");
 
                     b.Property<int>("Replies")
                         .HasColumnType("integer")
@@ -1422,6 +1443,21 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.Mention", b =>
+                {
+                    b.HasOne("Meety.Nexus.Server.Storage.Message", null)
+                        .WithMany()
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Meety.Nexus.Server.Storage.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Meety.Nexus.Server.Storage.Message", b =>

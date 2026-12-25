@@ -36,6 +36,7 @@ export {
   type ChannelFacts,
   type ChannelPage,
   type ChannelVisibility,
+  type NotifyLevel,
   type FoundChannel,
   type Meeting,
   type ChatMessage,

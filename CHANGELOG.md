@@ -19,6 +19,13 @@ All notable changes are recorded here. The format follows
 - Channels in the web client: a **Channels** section in **Messages**, **Find channels** to search and join, a form
   for new channels (public or private), the topic under the name, archiving for owners and a read-only archived
   channel. Problem texts for the new problems; `invalid-name` now reads "Choose another name." for any name.
+- Mentions and notification levels: `@loginname` mentions a member, `@channel` all members of a channel and `@here`
+  those connected. `notify` in a conversation (`all`, `mentions`, `nothing`; channels begin with `mentions`) is changed
+  with `PUT /conversations/{id}/notifications` and decides which messages wake devices. A migration adds the
+  mentions of messages.
+- Mentions in the web client: mentions are coloured and the own ones stand out; **Notify me of** in the details of a
+  conversation (**All messages**, **Mentions**, **Nothing**), which the sound and the notifications of the open page
+  follow too.
 
 ## [0.5.1] - 2026-12-25
 

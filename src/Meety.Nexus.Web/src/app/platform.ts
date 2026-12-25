@@ -46,7 +46,8 @@ export interface ShownMessages {
   conversation: string;
   sender: string;
   count: number;
-  group: boolean;
+  /** `group` and `channel` say where, never which. */
+  kind: string;
 }
 
 export interface ShownCall {

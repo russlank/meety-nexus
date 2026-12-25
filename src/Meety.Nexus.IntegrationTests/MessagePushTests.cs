@@ -93,6 +93,54 @@ public sealed class MessagePushTests(PostgresServer postgres)
         Assert.Equal(("group", "Carol", 1), (news.GetProperty("kind").GetString(), news.GetProperty("sender").GetString()?.Split(' ')[0], news.GetProperty("count").GetInt32()));
     }
 
+    [Fact]
+    public async Task Levels_ChooseWhatWakes_MentionsByNameOrEverybody()
+    {
+        TokenProvider tokens = new();
+        await using Scene scene = await SceneAsync(tokens);
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Bob.PutAsync("/api/v1/devices/current/notifications/test-token", new { registration = new { token = "bob" } })).Status);
+        Guid group = (await scene.Alice.PostAsync("/api/v1/conversations", new { kind = "group", name = "Team", members = new[] { scene.Bob.User, scene.Carol.User } }))
+            .Body.GetProperty("id").GetGuid();
+        Assert.Equal("all", (await scene.Bob.GetAsync($"/api/v1/conversations/{group}")).Body.GetProperty("notify").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await scene.Bob.PutAsync($"/api/v1/conversations/{group}/notifications", new { level = "loud" })).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Bob.PutAsync($"/api/v1/conversations/{group}/notifications", new { level = "mentions" })).Status);
+        JsonElement listed = Assert.Single((await scene.Bob.GetAsync("/api/v1/conversations")).Body.GetProperty("conversations").EnumerateArray());
+        Assert.Equal("mentions", listed.GetProperty("notify").GetString());
+        Round round = Rounds(scene, ahead: TimeSpan.FromSeconds(40));
+
+        // Neither in code nor as part of an address, and @channel only counts in channels.
+        await SendAsync(scene.Alice, group, "Mail bob@example.com, run `@bob`, tell @channel");
+        await round();
+        Assert.Empty(tokens.Sent);
+        Assert.Empty((await scene.Bob.GetAsync("/api/v1/devices/current/news")).Body.GetProperty("conversations").EnumerateArray());
+
+        // A mention added by an edit counts too.
+        Guid edited = await SendAsync(scene.Alice, group, "Who reads this?");
+        Assert.Equal(HttpStatusCode.OK, (await scene.Alice.PatchAsync($"/api/v1/conversations/{group}/messages/{edited}", new { text = "Who reads this, @Bob?", expectedContentRevision = 1 })).Status);
+        await round();
+        Assert.Single(tokens.Sent);
+        Assert.Equal(1, Assert.Single((await scene.Bob.GetAsync("/api/v1/devices/current/news")).Body.GetProperty("conversations").EnumerateArray())
+            .GetProperty("count").GetInt32());
+
+        // Nothing: not even a mention.
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Bob.PutAsync($"/api/v1/conversations/{group}/read", new { upTo = 2 })).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Bob.PutAsync($"/api/v1/conversations/{group}/notifications", new { level = "nothing" })).Status);
+        await SendAsync(scene.Carol, group, "@bob, lunch?");
+        await round();
+        Assert.Single(tokens.Sent);
+
+        // In a channel, members begin with mentions, and @channel mentions them all.
+        Guid channel = (await scene.Alice.PostAsync("/api/v1/channels", new { name = "news", visibility = "public" })).Body.GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Bob.PostAsync($"/api/v1/channels/{channel}/membership", new { })).Status);
+        Assert.Equal("mentions", (await scene.Bob.GetAsync($"/api/v1/conversations/{channel}")).Body.GetProperty("notify").GetString());
+        await SendAsync(scene.Alice, channel, "Release today");
+        await round();
+        Assert.Single(tokens.Sent);
+        await SendAsync(scene.Alice, channel, "@channel: release today");
+        await round();
+        Assert.Equal(2, tokens.Sent.Count);
+    }
+
     private delegate Task Round();
 
     private static Round Rounds(Scene scene, TimeSpan ahead)

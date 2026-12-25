@@ -10,6 +10,7 @@ import {
   type Contact,
   type ChannelVisibility,
   type HistoryRule,
+  type NotifyLevel,
   type MemberRole,
   type MeetingOrder,
   type OwnAccount,
@@ -166,6 +167,7 @@ export class Client {
       (conversations) => this.#update({ conversations }, this.#life.signal),
       {
         me: () => this.#state.user?.id ?? null,
+        myName: () => this.#state.user?.loginName ?? null,
         incoming: (heard) => {
           this.#messageSound();
           this.#showMessages(heard);
@@ -531,6 +533,12 @@ export class Client {
     change: { name?: string; history?: HistoryRule; topic?: string },
   ) => {
     await this.#api.changeConversation(id, change);
+    this.#conversations.refresh();
+  };
+
+  /** For the own user, on all devices. */
+  setNotify = async (id: string, level: NotifyLevel) => {
+    await this.#api.setNotify(id, level);
     this.#conversations.refresh();
   };
 

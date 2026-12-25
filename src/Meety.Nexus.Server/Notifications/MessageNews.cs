@@ -7,7 +7,7 @@ namespace Meety.Nexus.Server.Notifications;
 /// <summary>New messages from others in one conversation, as a woken device may show them: never text, file names or
 /// the name of a group.</summary>
 /// <param name="Id">The conversation.</param>
-/// <param name="Kind">Whether it is a direct conversation or a group.</param>
+/// <param name="Kind">Whether it is a direct conversation, a group or a channel.</param>
 /// <param name="Sender">The display name of whoever wrote the newest of them.</param>
 /// <param name="Count">How many, at most 99.</param>
 public sealed record ConversationNews(Guid Id, ConversationKind Kind, string Sender, int Count);
@@ -18,7 +18,8 @@ internal sealed record MessageWake(
     Guid BindingId, string Provider, int Format, long Generation, string Registration);
 
 /// <summary>Which unread messages count for push: from somebody else, not deleted, in the conversation or in a thread
-/// of the own user, not older than <see cref="Window"/>.</summary>
+/// of the own user, not older than <see cref="Window"/>, and as the member's level wants: all of them, only those that
+/// mention the user (by name, or <c>@channel</c>) and replies in their threads, or none.</summary>
 public sealed class MessageNews(IDbContextFactory<NexusDbContext> contexts, DeviceConnections connections, TimeProvider time)
 {
     /// <summary>A device is woken when it has not been connected for so long, and a message is so old.</summary>
@@ -50,6 +51,9 @@ public sealed class MessageNews(IDbContextFactory<NexusDbContext> contexts, Devi
                     && message.AuthorId != me && message.DeletedAt == null && message.CreatedAt > since
                     && (message.ThreadId == null || database.Messages.Any(root => root.Id == message.ThreadId && root.AuthorId == me
                         && root.Sequence > member.VisibleAfter))
+                    && member.Notify != NotifyLevel.Nothing
+                    && (member.Notify == NotifyLevel.All || message.ThreadId != null || message.MentionsAll
+                        || database.Mentions.Any(mention => mention.MessageId == message.Id && mention.UserId == me))
                 group message by message.ConversationId into fresh
                 select new { Id = fresh.Key, Count = fresh.Count(), Newest = fresh.Max(message => message.Sequence), At = fresh.Max(message => message.CreatedAt) })
                 .OrderByDescending(row => row.At).Take(MaxConversations).ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -93,6 +97,9 @@ public sealed class MessageNews(IDbContextFactory<NexusDbContext> contexts, Devi
                     && message.AuthorId != user.Id && message.DeletedAt == null && message.CreatedAt > since && message.CreatedAt <= until
                     && (message.ThreadId == null || database.Messages.Any(root => root.Id == message.ThreadId && root.AuthorId == user.Id
                         && root.Sequence > member.VisibleAfter))
+                    && member.Notify != NotifyLevel.Nothing
+                    && (member.Notify == NotifyLevel.All || message.ThreadId != null || message.MentionsAll
+                        || database.Mentions.Any(mention => mention.MessageId == message.Id && mention.UserId == user.Id))
                 group message by new
                 {
                     DeviceId = device.Id,

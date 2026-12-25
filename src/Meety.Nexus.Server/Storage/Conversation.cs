@@ -173,10 +173,22 @@ public sealed class Message
     /// <summary>For a message of the conversation: its replies that are not deleted.</summary>
     public int Replies { get; set; }
 
+    /// <summary>It mentions everybody in its channel (<c>@channel</c>): members who want mentions are notified.</summary>
+    public bool MentionsAll { get; set; }
+
     public DateTimeOffset? LastReplyAt { get; set; }
 }
 
 /// <summary>An emoji that a member put on a message. A member puts each emoji once on a message.</summary>
+/// <summary>A member whom a message mentions by login name, as its text is now. Kept so that the server can decide
+/// whom to notify without reading texts.</summary>
+public sealed class Mention
+{
+    public required Guid MessageId { get; init; }
+
+    public required Guid UserId { get; init; }
+}
+
 public sealed class Reaction
 {
     /// <summary>In UTF-16 code units: one emoji with its modifiers, such as a family or a flag.</summary>

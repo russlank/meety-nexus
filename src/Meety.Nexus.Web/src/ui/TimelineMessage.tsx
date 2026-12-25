@@ -2,19 +2,21 @@ import { useRef, useState } from 'react';
 import {
   AddReactionIcon,
   Button,
+  editingKeyDown,
+  editingPaste,
   EmojiPicker,
   ErrorMessage,
   IconButton,
   InlineConfirm,
   MessageAction,
   MessageRow,
+  MessageText,
   ReactionBar,
   ThreadSummary,
 } from '@meety-labs/ui';
 import type { Attachment, ChatMessage, DraftFile } from '../app';
 import { download } from './download';
 import { Icon } from './icons';
-import { LinkedText } from './LinkedText';
 import { DraftFileList, KeptFileList, MessageFiles, type FileUrl } from './MessageFiles';
 import { PersonAvatar } from './PersonAvatar';
 import { clockText, reactionText, repliesText, whenText } from './texts';
@@ -202,17 +204,17 @@ export function TimelineMessage({
           onCancel={() => onOpen(null)}
         />
       ) : (
-        <span className={deleted || !known ? 'gone' : undefined}>
+        <div className={deleted || !known ? 'gone' : undefined}>
           {deleted ? (
             'This message was deleted.'
           ) : known ? (
             text ? (
-              <LinkedText text={text} />
+              <MessageText text={text} />
             ) : null
           ) : (
             'Not supported here.'
           )}
-        </span>
+        </div>
       )}
     </MessageRow>
   );
@@ -272,7 +274,10 @@ function EditForm({
         // The user has just asked to change it.
         autoFocus
         onChange={(event) => setDraft(event.target.value)}
+        // Formatting shortcuts, lists and links by pasting, as in the composer.
+        onPaste={(event) => editingPaste(event, setDraft)}
         onKeyDown={(event) => {
+          if (editingKeyDown(event, setDraft)) return;
           if (event.key === 'Escape') onCancel();
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
             event.preventDefault();

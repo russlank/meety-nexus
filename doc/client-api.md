@@ -1413,7 +1413,8 @@ everybody else every request about it answers `404 conversation-not-found`, whet
 }
 ```
 
-- **Plain text only.** Show `text` as text, never as markup; keep its line breaks. 1 to 4000 characters.
+- **Text as typed, formatted with a subset of Markdown.** 1 to 4000 characters. The server stores and returns `text`
+  unchanged and never renders it; see [formatting](#formatting-of-message-text).
 - **Sending:** choose a new `requestId` for each message, and repeat it after a lost answer. The same ID with the same
   conversation, thread, text and files answers with the message as it is now, so nothing is sent twice: edited if it was
   edited meanwhile, deleted if it was deleted. Anything else is `request-id-reused`.
@@ -1470,6 +1471,37 @@ everybody else every request about it answers `404 conversation-not-found`, whet
 - **Typing:** while the user types, send `POST /typing` at most every 3 seconds, with `threadId` in a thread. Show
   "… is typing" for about 6 seconds after the last `typing` event of a member, and stop when their message arrives.
 - `author` is `null` when that account was deleted.
+
+#### Formatting of message text
+
+Message text uses a subset of Markdown, format `markdown-subset-1`, with Markdown's meanings (CommonMark, and
+strike-through as GitHub writes it). The server neither checks nor changes it: formatting is the client's part.
+
+| Written | Means |
+|---|---|
+| `**bold**`, `__bold__` | bold |
+| `*italic*`, `_italic_` | italic |
+| `~~struck~~`, `~struck~` | struck through |
+| `` `code` `` | code in a line |
+| a line starting with ```` ``` ````, up to a line ending with ```` ``` ```` | a block of code, shown as typed |
+| `> ` at the start of lines | a quote |
+| `- `, `* ` or `• ` at the start of lines; `1. ` or `1) ` | a list; a numbered list starts at its first number |
+| `[text](address)` | a link; only `https:`, `http:` and `mailto:` |
+| `https://…`, `http://…`, `www.…` in the text | a link; punctuation at its end stays outside |
+
+- **Markers only at the edges of words**, within one line: `snake_case`, `2*3*4` and a lone `*` stay as they are. A
+  marker that is never closed, a fence that is never closed and a link to another scheme are text.
+- **Never HTML.** Build elements from the parts; never put text into the page as markup. Headings, tables, images and
+  HTML tags are not read and are shown as typed.
+- **Links** open outside the client, and show their address (for example on hover), since the text of a link can
+  differ from where it goes.
+- **Clients without formatting** show `text` as it is: the subset reads naturally as plain text. Or they remove the
+  markers: inline markers go, a link keeps its text, a quote loses its `>`, list items begin with `• ` or their number,
+  code keeps its content. Previews and other one-line places do the same.
+  [message-format-examples.json](api/message-format-examples.json) lists texts with their plain form; check an
+  implementation against it.
+- The web client's renderer is `MessageText` in [`@meety-labs/ui`](https://github.com/russlank/meety-nexus-ui), with
+  `plainMessage` for the plain form.
 
 #### Files
 

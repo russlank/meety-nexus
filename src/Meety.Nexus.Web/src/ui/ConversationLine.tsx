@@ -1,4 +1,4 @@
-import { Avatar, AvatarStack, ConversationItem } from '@meety-labs/ui';
+import { Avatar, AvatarStack, ConversationItem, plainMessage } from '@meety-labs/ui';
 import type { ChatMessage, ConversationSummary } from '../app';
 import { PersonAvatar } from './PersonAvatar';
 import { conversationTitle, filesText, whenText } from './texts';
@@ -55,9 +55,9 @@ export function ConversationLine({
   );
 }
 
-/** The text, or the files of a message without text. */
+/** The text without its formatting, or the files of a message without text. */
 function textOf({ text, attachments = [] }: ChatMessage) {
   return text || attachments.length === 0
-    ? (text ?? '')
+    ? plainMessage(text ?? '')
     : filesText(attachments.map(({ name }) => name));
 }

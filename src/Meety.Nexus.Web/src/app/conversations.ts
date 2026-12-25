@@ -1,3 +1,4 @@
+import { Drafts } from './drafts';
 import type {
   Api,
   AttachmentLimits,
@@ -60,6 +61,8 @@ export class Conversations {
   readonly #outboxes: Outboxes;
   /** All uploads of the user, a few at a time. */
   readonly #uploads = new UploadQueue();
+  /** Unsent text, per conversation and thread. */
+  readonly #drafts = new Drafts();
   /** Changed since it was read last. */
   #listStale = true;
   #openStale = true;
@@ -125,6 +128,7 @@ export class Conversations {
 
   /** For another user. */
   forget() {
+    this.#drafts.forget();
     this.#list.forget();
     this.#outboxes.forget();
     this.#closeChat();
@@ -210,6 +214,23 @@ export class Conversations {
   /** Sends in order, and again after a failure, with the same request ID: nothing is sent twice. */
   send(text: string, inThread = false) {
     this.#timeline(inThread)?.send(text);
+  }
+
+  /** The key of the draft of the open conversation or its thread; `null` while none is open. */
+  draftKey(inThread = false) {
+    const timeline = this.#timeline(inThread);
+    return timeline ? Drafts.key(timeline.id, timeline.thread) : null;
+  }
+
+  /** The unsent text of the open conversation or its thread. */
+  draft(inThread = false) {
+    const key = this.draftKey(inThread);
+    return key === null ? '' : this.#drafts.text(key);
+  }
+
+  keepDraft(text: string, inThread = false) {
+    const key = this.draftKey(inThread);
+    if (key !== null) this.#drafts.keep(key, text);
   }
 
   /** Files for the next message in the conversation or its thread. */

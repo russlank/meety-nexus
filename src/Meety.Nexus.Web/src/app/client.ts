@@ -466,6 +466,10 @@ export class Client {
 
   /** The user types: the others see it for a few seconds. */
   typed = (inThread = false) => this.#conversations.typed(inThread);
+  /** The key and the unsent text of the open conversation or its thread. */
+  draftKey = (inThread = false) => this.#conversations.draftKey(inThread);
+  draft = (inThread = false) => this.#conversations.draft(inThread);
+  keepDraft = (text: string, inThread = false) => this.#conversations.keepDraft(text, inThread);
 
   /** With `keep`, the files the message keeps; new files of the edit join them. `revision`: what the edit began from. */
   editMessage = (

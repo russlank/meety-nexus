@@ -1,0 +1,24 @@
+{
+  "format": "markdown-subset-1",
+  "about": "Examples of the formatting of message text, a subset of Markdown: what a client shows as plain text. Each `text` is stored and sent exactly as typed; `plain` is the text without its markers, for clients and places without formatting.",
+  "examples": [
+    { "text": "Lunch at 12?", "plain": "Lunch at 12?" },
+    { "text": "*bold* **bold** __bold__", "plain": "bold bold bold" },
+    { "text": "_italic_ and ~gone~ and ~~gone~~", "plain": "italic and gone and gone" },
+    { "text": "Run `npm test` first", "plain": "Run npm test first" },
+    { "text": "*bold _and italic_*", "plain": "bold and italic" },
+    { "text": "snake_case_name 2*3*4 a * b", "plain": "snake_case_name 2*3*4 a * b" },
+    { "text": "*open but never closed", "plain": "*open but never closed" },
+    { "text": "Read [the guide](https://example.com/guide)", "plain": "Read the guide" },
+    { "text": "[click](javascript:alert(1))", "plain": "[click](javascript:alert(1))" },
+    { "text": "See https://example.com/a_b.", "plain": "See https://example.com/a_b." },
+    { "text": "Plan:\n- one\n* two", "plain": "Plan:\n• one\n• two" },
+    { "text": "3. three\n4) four", "plain": "3. three\n4. four" },
+    { "text": "> said\n> twice", "plain": "said\ntwice" },
+    { "text": "```\nconst a = 1;\n  *b*\n```", "plain": "const a = 1;\n  *b*" },
+    { "text": "```x = 1```", "plain": "x = 1" },
+    { "text": "```\nnot closed", "plain": "```\nnot closed" },
+    { "text": "one\ntwo\n\nthree", "plain": "one\ntwo\nthree" },
+    { "text": "# not a heading\n<b>not markup</b>", "plain": "# not a heading\n<b>not markup</b>" }
+  ]
+}

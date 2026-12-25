@@ -204,7 +204,16 @@ Under **Messages** you write to other people. Only the members of a conversation
   conversation; under the message it says how many there are. A reply has no thread of its own.
 - **Add reaction** puts an emoji under a message. Press an emoji under a message to add yours, or to take yours
   away; point at it to see who put it there.
-- Web addresses in messages can be clicked. They open in a tab of their own, or in your browser in the app.
+- Messages can be formatted with Markdown: `**bold**`, `*italic*` or `_italic_`, `~~struck through~~`,
+  `` `code` ``, a block of code between lines of three backticks (```` ``` ````), `>` before a quote, and lists with
+  `-` or `1.` at the start of lines. With text selected, **Ctrl+B** (bold), **Ctrl+I** (italic), **Ctrl+E** (code) and
+  **Ctrl+Shift+X** (struck through) add or remove the markers; on a Mac use **⌘**. **Shift+Enter** in a list starts
+  the next item; in an empty item it ends the list. Headings, tables, pictures and HTML are shown as typed.
+- Web addresses in messages can be clicked. They open in a tab of their own, or in your browser in the app. Paste an
+  address over selected text to make that text a link (`[text](address)`); a link shows its address when you point at
+  it.
+- What you have written but not sent stays in its conversation or thread while you look at others, until you sign
+  out or close the page.
 - **Attach files** beside the field adds files; you can also drop or paste them there. They upload at once and are
   sent with your next message, also without text; pictures show a small preview. **Remove** takes one back. When you
   **Edit** a message you can attach more files and remove those it has. Pictures and videos are shown in the message;

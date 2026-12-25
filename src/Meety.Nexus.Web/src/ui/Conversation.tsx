@@ -27,6 +27,9 @@ export interface TimelineActions {
   onResend: (requestId: string) => void;
   onDiscard: (requestId: string) => void;
   onTyped: () => void;
+  /** Unsent text: `key` names the conversation or thread it belongs to, `text` is what waits there. */
+  draft: { key: string; text: string };
+  onDraft: (text: string) => void;
   /** With the IDs of the files the message keeps; new files of the edit join them. `revision`: the content revision
    * that the edit began from. Resolves with whether it was saved: not while new files upload or were refused. */
   onEdit: (
@@ -220,6 +223,10 @@ export function TimelineView({
               maxLength={longestMessage}
               onSend={actions.onSend}
               onTyping={actions.onTyped}
+              // One composer serves every conversation: each keeps what was written in it.
+              resetKey={actions.draft.key}
+              initialText={actions.draft.text}
+              onTextChange={actions.onDraft}
               {...(actions.onAttach ? { onAttach: actions.onAttach } : {})}
               files={
                 <DraftFileList

@@ -1,12 +1,12 @@
 import { render } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { LinkedText } from './LinkedText';
+import { MessageText } from '@meety-labs/ui';
 
 const links = (text: string) => {
   const { container } = render(
-    <p>
-      <LinkedText text={text} />
-    </p>,
+    <div>
+      <MessageText text={text} />
+    </div>,
   );
   return {
     text: container.textContent,
@@ -34,6 +34,20 @@ test('brackets belong to an address only when it opens them', () => {
   ).toEqual(['https://en.wikipedia.org/wiki/Tea_(drink)']);
   expect(links('(at http://example.com)').links.map(([text]) => text)).toEqual([
     'http://example.com',
+  ]);
+});
+
+test('formatting is shown, and the conversation list gets the words without markers', () => {
+  const { container } = render(
+    <div>
+      <MessageText text={'**Lunch** at _12_?\n- soup\n- `bread`'} />
+    </div>,
+  );
+  expect(container.querySelector('strong')).toHaveTextContent('Lunch');
+  expect(container.querySelector('em')).toHaveTextContent('12');
+  expect([...container.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+    'soup',
+    'bread',
   ]);
 });
 

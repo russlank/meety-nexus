@@ -66,6 +66,24 @@ public enum ConversationOutcome
 
     /// <summary>The message was changed since the revision that the edit began from.</summary>
     EditConflict,
+
+    /// <summary>Another channel has this name.</summary>
+    NameTaken,
+
+    /// <summary>A channel cannot be without a name.</summary>
+    NameRequired,
+
+    /// <summary>The name breaks the rule of its kind of conversation.</summary>
+    InvalidName,
+
+    /// <summary>The channel is archived: it can be read, not written in.</summary>
+    Archived,
+
+    /// <summary>Only for channels.</summary>
+    NotAChannel,
+
+    /// <summary>The installation lets only administrators create channels.</summary>
+    ChannelsByAdministrators,
 }
 
 /// <summary>A message as a member sees it: without author once the account was deleted, without text once deleted. See the
@@ -89,16 +107,32 @@ public sealed record ReactionView(string Emoji, int Count, bool Mine, IReadOnlyL
 
 public sealed record MemberView(Person Person, MemberRole Role, DateTimeOffset JoinedAt);
 
+/// <summary>What only a channel has: who finds it, its topic, whether it is archived, whether new users join it.</summary>
+public sealed record ChannelFacts(ChannelVisibility Visibility, string? Topic, DateTimeOffset? ArchivedAt, bool JoinsNewUsers)
+{
+    /// <returns><c>null</c> for conversations that are no channels.</returns>
+    public static ChannelFacts? Of(Conversation conversation)
+    {
+        ArgumentNullException.ThrowIfNull(conversation);
+        return conversation.Visibility is { } visibility
+            ? new ChannelFacts(visibility, conversation.Topic, conversation.ArchivedAt, conversation.JoinsNewUsers)
+            : null;
+    }
+}
+
+/// <summary>A channel as anybody who may find it sees it: never its messages.</summary>
+public sealed record ChannelView(Guid Id, string Name, ChannelFacts Facts, int Members, bool Joined);
+
 /// <summary>A line in the list of conversations: up to three others to name it, the newest visible message, and the unread
 /// messages of others (at most <see cref="Conversations.UnreadCap"/>).</summary>
 public sealed record ConversationSummary(
     Guid Id, ConversationKind Kind, string? Name, IReadOnlyList<Person> Others, int Members, MemberRole Role, MessageView? Last,
-    int Unread, long ReadUpTo, long Version, DateTimeOffset ActiveAt);
+    int Unread, long ReadUpTo, long Version, DateTimeOffset ActiveAt, ChannelFacts? Channel);
 
 /// <summary>A conversation with all members, as the own user sees it.</summary>
 public sealed record ConversationDetails(
     Guid Id, ConversationKind Kind, string? Name, HistoryRule History, MemberRole Role, IReadOnlyList<MemberView> Members,
-    long VisibleAfter, long ReadUpTo, long LastSequence, long Version, DateTimeOffset CreatedAt);
+    long VisibleAfter, long ReadUpTo, long LastSequence, long Version, DateTimeOffset CreatedAt, ChannelFacts? Channel);
 
 /// <summary>A page of history, oldest first. <c>Complete</c>: there is nothing older. <c>Position</c>: where the changes begin
 /// that came after the page. For replies, <c>Root</c> is the message of the thread as it is now; it is in no page.</summary>

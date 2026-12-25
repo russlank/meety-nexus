@@ -3491,8 +3491,8 @@
         "tags": [
           "ConversationEndpoints"
         ],
-        "summary": "Rename a group, or change its history rule",
-        "description": "Owners only. The history rule applies to members who join later.",
+        "summary": "Rename a group or channel, change its history rule or topic",
+        "description": "Owners only. The history rule applies to members who join later. Channel names are unique: `409 channel-name-taken`.",
         "operationId": "ChangeConversation",
         "parameters": [
           {
@@ -3597,7 +3597,7 @@
           "ConversationEndpoints"
         ],
         "summary": "Delete a conversation for everybody",
-        "description": "Owners of a group, or either member of a direct conversation. Its messages, threads and reactions go with it; the members get an event `conversations`. A direct conversation can be opened again afterwards, empty.",
+        "description": "Owners of a group or channel, or either member of a direct conversation. Its messages, threads and reactions go with it; the members get an event `conversations`. A direct conversation can be opened again afterwards, empty.",
         "operationId": "DeleteConversation",
         "parameters": [
           {
@@ -3774,7 +3774,7 @@
         "tags": [
           "ConversationEndpoints"
         ],
-        "summary": "Add users to a group",
+        "summary": "Add users to a group or channel",
         "description": "Owners only. New members see the messages that the history rule allows them.",
         "operationId": "AddMembers",
         "parameters": [
@@ -3995,8 +3995,8 @@
         "tags": [
           "ConversationEndpoints"
         ],
-        "summary": "Remove a member from a group, or leave it",
-        "description": "Owners remove others; everybody can remove themselves. Without owners, the longest member becomes owner; without members, the conversation is deleted.",
+        "summary": "Remove a member from a group or channel, or leave it",
+        "description": "Owners remove others; everybody can remove themselves. Without owners, the longest member becomes owner; without members, a group is deleted, while a channel stays.",
         "operationId": "RemoveMember",
         "parameters": [
           {
@@ -5517,6 +5517,408 @@
           }
         ]
       }
+    },
+    "/api/v1/channels": {
+      "get": {
+        "tags": [
+          "ChannelEndpoints"
+        ],
+        "summary": "Find channels",
+        "description": "Public channels and the own private ones, archived ones too, by name, 50 at a time; with `query`, those whose name contains it, any case.",
+        "operationId": "Channels",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelsAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "ChannelEndpoints"
+        ],
+        "summary": "Create a channel",
+        "description": "The own user becomes its owner. Where administrators create the channels: `403 channels-by-administrators`. A name that another channel has: `409 channel-name-taken`.",
+        "operationId": "CreateChannel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CreateChannelRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "The address of the conversation.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/channels/{id}/membership": {
+      "post": {
+        "tags": [
+          "ChannelEndpoints"
+        ],
+        "summary": "Join a public channel",
+        "description": "The own user becomes a member and sees what the history rule allows. Joining again changes nothing. Archived channels can be joined to read them. To leave, remove the own membership of the conversation.",
+        "operationId": "JoinChannel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/channels/{id}/archived": {
+      "put": {
+        "tags": [
+          "ChannelEndpoints"
+        ],
+        "summary": "Archive or restore a channel",
+        "description": "Owners only. An archived channel keeps its members and messages and can be read and found; nothing can be written in it (`409 channel-archived`).",
+        "operationId": "ArchiveChannel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ArchiveRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -5625,6 +6027,18 @@
               "format": "uuid"
             },
             "description": "To add. Who is a member already stays as they are."
+          }
+        }
+      },
+      "ArchiveRequest": {
+        "required": [
+          "archived"
+        ],
+        "type": "object",
+        "properties": {
+          "archived": {
+            "type": "boolean",
+            "description": "`true` to archive, `false` to restore."
           }
         }
       },
@@ -5877,7 +6291,7 @@
               "null",
               "string"
             ],
-            "description": "New name, or `\"\"` to remove it. Left out: unchanged."
+            "description": "New name; `\"\"` removes it from a group, a channel keeps one. Left out: unchanged."
           },
           "history": {
             "oneOf": [
@@ -5889,6 +6303,13 @@
                 "$ref": "#/components/schemas/HistoryRule"
               }
             ]
+          },
+          "topic": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Of a channel, one line of up to 250 characters; `\"\"` removes it. Left out: unchanged."
           }
         }
       },
@@ -5939,6 +6360,105 @@
             "format": "int64"
           }
         }
+      },
+      "ChannelItem": {
+        "required": [
+          "visibility",
+          "topic",
+          "archivedAt",
+          "joinsNewUsers"
+        ],
+        "type": "object",
+        "properties": {
+          "visibility": {
+            "description": "`public` (every user finds and joins it) or `private` (only its members know it).",
+            "$ref": "#/components/schemas/ChannelVisibility"
+          },
+          "topic": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "One line; `null` if it has none."
+          },
+          "archivedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Archived channels can be read, not written in; `null` while open.",
+            "format": "date-time"
+          },
+          "joinsNewUsers": {
+            "type": "boolean",
+            "description": "Whether new users join it when their account is created."
+          }
+        }
+      },
+      "ChannelsAnswer": {
+        "required": [
+          "channels",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelSummaryItem"
+            },
+            "description": "By name."
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pass it as `after` for the next page; `null` on the last one."
+          }
+        }
+      },
+      "ChannelSummaryItem": {
+        "required": [
+          "id",
+          "name",
+          "channel",
+          "members",
+          "joined"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The ID of its conversation.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Unique in the installation, any case."
+          },
+          "channel": {
+            "description": "Visibility, topic, archive.",
+            "$ref": "#/components/schemas/ChannelItem"
+          },
+          "members": {
+            "type": "integer",
+            "description": "How many.",
+            "format": "int32"
+          },
+          "joined": {
+            "type": "boolean",
+            "description": "Whether the own user is a member; then the conversation is in their list."
+          }
+        }
+      },
+      "ChannelVisibility": {
+        "enum": [
+          "public",
+          "private"
+        ],
+        "type": "string",
+        "description": "Who can find and join a channel."
       },
       "ClearRequest": {
         "required": [
@@ -6013,7 +6533,8 @@
           "readUpTo",
           "lastSequence",
           "version",
-          "createdAt"
+          "createdAt",
+          "channel"
         ],
         "type": "object",
         "properties": {
@@ -6023,7 +6544,7 @@
             "format": "uuid"
           },
           "kind": {
-            "description": "`direct` or `group`.",
+            "description": "`direct`, `group` or `channel`.",
             "$ref": "#/components/schemas/ConversationKind"
           },
           "name": {
@@ -6031,10 +6552,10 @@
               "null",
               "string"
             ],
-            "description": "Of a group; `null` if it has none."
+            "description": "Of a group, `null` if it has none; a channel always has one."
           },
           "history": {
-            "description": "What new members of a group can read: `joined` (what is written after they join) or `all`.",
+            "description": "What new members can read: `joined` (what is written after they join) or `all`.",
             "$ref": "#/components/schemas/HistoryRule"
           },
           "role": {
@@ -6072,6 +6593,17 @@
             "type": "string",
             "description": "When it was created.",
             "format": "date-time"
+          },
+          "channel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What only channels have; `null` for other kinds.",
+                "$ref": "#/components/schemas/ChannelItem"
+              }
+            ]
           }
         }
       },
@@ -6087,7 +6619,8 @@
           "unread",
           "readUpTo",
           "version",
-          "activeAt"
+          "activeAt",
+          "channel"
         ],
         "type": "object",
         "properties": {
@@ -6097,7 +6630,7 @@
             "format": "uuid"
           },
           "kind": {
-            "description": "`direct` (two users, always the same) or `group`. Clients show other kinds that they do not know as not supported.",
+            "description": "`direct` (two users, always the same), `group` or `channel`. Clients show other kinds that they do not know as not supported.",
             "$ref": "#/components/schemas/ConversationKind"
           },
           "name": {
@@ -6105,7 +6638,7 @@
               "null",
               "string"
             ],
-            "description": "Of a group; `null` if it has none. Then the others name it."
+            "description": "Of a group, `null` if it has none (then the others name it); a channel always has one."
           },
           "others": {
             "type": "array",
@@ -6153,13 +6686,25 @@
             "type": "string",
             "description": "Of the newest message, or of the creation.",
             "format": "date-time"
+          },
+          "channel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What only channels have; `null` for other kinds.",
+                "$ref": "#/components/schemas/ChannelItem"
+              }
+            ]
           }
         }
       },
       "ConversationKind": {
         "enum": [
           "direct",
-          "group"
+          "group",
+          "channel"
         ],
         "type": "string"
       },
@@ -6250,6 +6795,47 @@
           }
         }
       },
+      "CreateChannelRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1 to 80 visible characters on one line, without a leading `#`; unique in the installation, any case."
+          },
+          "visibility": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`public` (the default) or `private`.",
+                "$ref": "#/components/schemas/ChannelVisibility"
+              }
+            ]
+          },
+          "topic": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional, one line of up to 250 characters."
+          },
+          "history": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`all` (the default of public channels) or `joined` (of private ones).",
+                "$ref": "#/components/schemas/HistoryRule"
+              }
+            ]
+          }
+        }
+      },
       "CreateConversationRequest": {
         "required": [
           "kind"
@@ -6257,7 +6843,7 @@
         "type": "object",
         "properties": {
           "kind": {
-            "description": "`direct` or `group`.",
+            "description": "`direct` or `group`; channels are created with `POST /channels`.",
             "$ref": "#/components/schemas/ConversationKind"
           },
           "with": {
@@ -7675,6 +8261,9 @@
     },
     {
       "name": "AttachmentEndpoints"
+    },
+    {
+      "name": "ChannelEndpoints"
     }
   ]
 }

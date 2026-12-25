@@ -78,7 +78,8 @@ public sealed partial class Conversations(
                 .OrderByDescending(row => row.Conversation.ActiveAt).ThenByDescending(row => row.Conversation.Id)
                 .Select(row => new ConversationSummary(
                     row.Conversation.Id, row.Conversation.Kind, row.Conversation.Name, row.Others, row.Members, row.Member.Role,
-                    last.GetValueOrDefault(row.Last), row.Unread, row.Member.ReadUpTo, row.Conversation.Version, row.Conversation.ActiveAt))];
+                    last.GetValueOrDefault(row.Last), row.Unread, row.Member.ReadUpTo, row.Conversation.Version, row.Conversation.ActiveAt,
+                    ChannelFacts.Of(row.Conversation)))];
         }, cancellationToken);
     }
 
@@ -110,7 +111,7 @@ public sealed partial class Conversations(
             (Conversation conversation, ConversationMember own) = (found.Conversation, found.Member);
             return new ConversationDetails(
                 conversation.Id, conversation.Kind, conversation.Name, conversation.History, own.Role, members, own.VisibleAfter,
-                own.ReadUpTo, conversation.LastSequence, conversation.Version, conversation.CreatedAt);
+                own.ReadUpTo, conversation.LastSequence, conversation.Version, conversation.CreatedAt, ChannelFacts.Of(conversation));
         }, cancellationToken);
     }
 
@@ -146,7 +147,15 @@ public sealed partial class Conversations(
                         return (ConversationOutcome.UserNotFound, Guid.Empty, false);
                     }
 
-                    Guid id = Create(change, ConversationKind.Direct, name: null, HistoryRule.All, pair, [(me, MemberRole.Member), (other, MemberRole.Member)]);
+                    Guid id = Create(change, new Conversation
+                    {
+                        Id = Guid.CreateVersion7(),
+                        Kind = ConversationKind.Direct,
+                        PairKey = pair,
+                        History = HistoryRule.All,
+                        CreatedAt = change.Now,
+                        ActiveAt = change.Now,
+                    }, [(me, MemberRole.Member), (other, MemberRole.Member)]);
                     return (ConversationOutcome.Done, id, true);
                 }, cancellationToken).ConfigureAwait(false);
             }
@@ -183,31 +192,69 @@ public sealed partial class Conversations(
                 return (ConversationOutcome.UserNotFound, Guid.Empty);
             }
 
-            Guid id = Create(change, ConversationKind.Group, name, history, pair: null,
-                [(me, MemberRole.Owner), .. others.Select(user => (user, MemberRole.Member))]);
+            Guid id = Create(change, new Conversation
+            {
+                Id = Guid.CreateVersion7(),
+                Kind = ConversationKind.Group,
+                Name = name,
+                History = history,
+                CreatedAt = change.Now,
+                ActiveAt = change.Now,
+            }, [(me, MemberRole.Owner), .. others.Select(user => (user, MemberRole.Member))]);
             return (ConversationOutcome.Done, id);
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Name and history rule of a group; <c>null</c> leaves one as it is. An empty name removes it.</summary>
-    public Task<ConversationOutcome> ChangeAsync(
-        SignedInDevice device, Guid id, string? name, HistoryRule? history, CancellationToken cancellationToken) =>
-        access.AsMemberAsync(device, id, [], scope =>
+    /// <summary>Name, history rule and, of a channel, topic; <c>null</c> leaves one as it is. An empty name removes it from a
+    /// group; a channel keeps one, unique in the installation. The name is cleaned here, by the rule of the kind
+    /// (<see cref="Names.Clean"/>, <see cref="ChannelNames.Clean"/>); the topic is a result of <see cref="ChannelNames.CleanTopic"/>,
+    /// and empty removes it.</summary>
+    public async Task<ConversationOutcome> ChangeAsync(
+        SignedInDevice device, Guid id, string? name, HistoryRule? history, string? topic, CancellationToken cancellationToken)
+    {
+        try
         {
-            if (OwnerOfGroup(scope) is { } refused)
+            return await access.AsMemberAsync(device, id, [], scope =>
             {
-                return Task.FromResult(refused);
-            }
+                if (OwnerOfGroup(scope) is { } refused)
+                {
+                    return Task.FromResult(refused);
+                }
 
-            if (name is not null)
-            {
-                scope.Conversation.Name = name.Length == 0 ? null : name;
-            }
+                Conversation conversation = scope.Conversation;
+                bool channel = conversation.Kind == ConversationKind.Channel;
+                if (topic is not null && !channel)
+                {
+                    return Task.FromResult(ConversationOutcome.NotAChannel);
+                }
 
-            scope.Conversation.History = history ?? scope.Conversation.History;
-            scope.Advance();
-            return Task.FromResult(ConversationOutcome.Done);
-        }, cancellationToken);
+                if (name is not null)
+                {
+                    string? cleaned = name.Trim().Length == 0 ? null : channel ? ChannelNames.Clean(name) : Names.Clean(name);
+                    if (cleaned is null && (channel || name.Trim().Length > 0))
+                    {
+                        return Task.FromResult(channel && name.Trim().Length == 0 ? ConversationOutcome.NameRequired : ConversationOutcome.InvalidName);
+                    }
+
+                    conversation.Name = cleaned;
+                    conversation.NameKey = channel ? ChannelNames.Key(cleaned!) : null;
+                }
+
+                if (topic is not null)
+                {
+                    conversation.Topic = topic.Length == 0 ? null : topic;
+                }
+
+                conversation.History = history ?? conversation.History;
+                scope.Advance();
+                return Task.FromResult(ConversationOutcome.Done);
+            }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException exception) when (IsUnique(exception))
+        {
+            return ConversationOutcome.NameTaken;
+        }
+    }
 
     /// <summary>Owners add users. Who is a member already stays as they are. The users are locked, since their memberships are
     /// written.</summary>
@@ -242,7 +289,7 @@ public sealed partial class Conversations(
             long visibleAfter = conversation.History == HistoryRule.All ? 0 : conversation.LastSequence;
             foreach (Guid user in joining)
             {
-                scope.Database.ConversationMembers.Add(Membership(id, user, MemberRole.Member, scope.Change.Now, visibleAfter));
+                scope.Database.ConversationMembers.Add(Membership(conversation, user, MemberRole.Member, scope.Change.Now, visibleAfter));
             }
 
             scope.Advance();
@@ -252,7 +299,7 @@ public sealed partial class Conversations(
     }
 
     /// <summary>Owners remove members; everybody can remove themselves. When the last owner goes, the member who has been in
-    /// it longest becomes owner; when the last member goes, so does the conversation. Removing somebody who is not a member
+    /// it longest becomes owner; when the last member goes, so does a group, while a channel stays. Removing somebody who is not a member
     /// changes nothing. The removed user is locked, since their membership is deleted.</summary>
     public Task<ConversationOutcome> RemoveMemberAsync(SignedInDevice device, Guid id, Guid user, CancellationToken cancellationToken) =>
         access.AsMemberAsync(device, id, [user], async scope =>
@@ -280,6 +327,13 @@ public sealed partial class Conversations(
             {
                 ConversationMember? longest = await database.ConversationMembers.AsTracking().Where(row => row.ConversationId == id)
                     .OrderBy(row => row.JoinedAt).ThenBy(row => row.UserId).FirstOrDefaultAsync(CancellationToken.None).ConfigureAwait(false);
+                if (longest is null && scope.Conversation.Kind == ConversationKind.Channel)
+                {
+                    // A channel lasts: whoever joins later finds it, with what its history rule shows them.
+                    scope.Advance();
+                    return ConversationOutcome.Done;
+                }
+
                 if (longest is null)
                 {
                     // Nobody is left: the conversation goes with its messages, since nobody can read them any more.
@@ -359,7 +413,7 @@ public sealed partial class Conversations(
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Deletes the conversation for everybody, with its messages, threads and reactions: owners of a group, either
+    /// <summary>Deletes the conversation for everybody, with its messages, threads and reactions: owners of a group or channel, either
     /// of the two in a direct conversation. The members are locked, since their memberships go. A direct conversation can be
     /// opened again afterwards, empty.</summary>
     public async Task<ConversationOutcome> DeleteAsync(SignedInDevice device, Guid id, CancellationToken cancellationToken)
@@ -368,7 +422,7 @@ public sealed partial class Conversations(
         ConversationOutcome outcome = await access.AsMemberAsync(device, id, [], async scope =>
         {
             deleted = null; // The work may run more than once.
-            if (scope.Conversation.Kind == ConversationKind.Group && scope.Me.Role != MemberRole.Owner)
+            if (scope.Conversation.Kind != ConversationKind.Direct && scope.Me.Role != MemberRole.Owner)
             {
                 return ConversationOutcome.OwnersOnly;
             }
@@ -426,48 +480,40 @@ public sealed partial class Conversations(
         : scope.Me.Role != MemberRole.Owner ? ConversationOutcome.OwnersOnly
         : null;
 
-    private static Guid Create(
-        Change change, ConversationKind kind, string? name, HistoryRule history, string? pair, IEnumerable<(Guid User, MemberRole Role)> members)
+    /// <summary>Adds a new conversation, at version 1, with its first members, and tells them after the commit.</summary>
+    internal static Guid Create(Change change, Conversation conversation, IEnumerable<(Guid User, MemberRole Role)> members)
     {
-        Guid id = Guid.CreateVersion7();
-        change.Database.Conversations.Add(new Conversation
-        {
-            Id = id,
-            Kind = kind,
-            Name = name,
-            PairKey = pair,
-            History = history,
-            CreatedAt = change.Now,
-            ActiveAt = change.Now,
-            Version = 1,
-        });
+        conversation.Version = 1;
+        change.Database.Conversations.Add(conversation);
         List<Guid> users = [];
         foreach ((Guid user, MemberRole role) in members)
         {
-            change.Database.ConversationMembers.Add(Membership(id, user, role, change.Now, visibleAfter: 0));
+            change.Database.ConversationMembers.Add(Membership(conversation, user, role, change.Now, visibleAfter: 0));
             users.Add(user);
         }
 
-        change.TellAboutConversation(id, users);
-        return id;
+        change.TellAboutConversation(conversation.Id, users);
+        return conversation.Id;
     }
 
-    private static ConversationMember Membership(Guid conversation, Guid user, MemberRole role, DateTimeOffset now, long visibleAfter) => new()
+    /// <summary>A new membership. Channels notify of mentions only at first; their members choose more.</summary>
+    internal static ConversationMember Membership(Conversation conversation, Guid user, MemberRole role, DateTimeOffset now, long visibleAfter) => new()
     {
-        ConversationId = conversation,
+        ConversationId = conversation.Id,
         UserId = user,
         Role = role,
         JoinedAt = now,
         VisibleAfter = visibleAfter,
         ReadUpTo = visibleAfter,
+        Notify = conversation.Kind == ConversationKind.Channel ? NotifyLevel.Mentions : NotifyLevel.All,
     };
 
     /// <summary>Users who can be added: they exist and are not disabled.</summary>
-    private static async Task<bool> FindableAsync(NexusDbContext database, Guid[] users) =>
+    internal static async Task<bool> FindableAsync(NexusDbContext database, Guid[] users) =>
         users.Length == 0 || await database.Users.CountAsync(user => users.Contains(user.Id) && !user.Disabled, CancellationToken.None)
             .ConfigureAwait(false) == users.Length;
 
-    private static bool IsUnique(DbUpdateException exception) =>
+    internal static bool IsUnique(DbUpdateException exception) =>
         exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
     [LoggerMessage(EventId = 2022, Level = LogLevel.Information, Message = "A {Kind} conversation was deleted by a member")]

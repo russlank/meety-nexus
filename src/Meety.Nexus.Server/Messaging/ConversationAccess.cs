@@ -28,6 +28,10 @@ public sealed record MemberScope(Change Change, Conversation Conversation, Conve
     public IQueryable<Message> VisibleMessages => MessageVisibility.Visible(Database, Conversation.Id, Me.VisibleAfter);
 }
 
+/// <summary>A change by a user who may not be a member yet, such as joining a channel: <c>Me</c> is <c>null</c> then.</summary>
+public sealed record UserScope(Change Change, Conversation Conversation, ConversationMember? Me, IReadOnlyList<Guid> Members)
+    : ConversationScope(Change, Conversation, Members);
+
 /// <summary>Membership and locking for changes of conversations, and reading database contexts, shared by
 /// <see cref="Conversations"/> and <see cref="ConversationMessages"/>.</summary>
 public sealed partial class ConversationAccess(Changes changes, IDbContextFactory<NexusDbContext> contexts, ILogger<ConversationAccess> logger)
@@ -64,6 +68,30 @@ public sealed partial class ConversationAccess(Changes changes, IDbContextFactor
         }
 
         return outcome;
+    }
+
+    /// <summary>Runs work of a user on a conversation they need not be in, such as joining a channel: the user, then the
+    /// conversation is locked, as for a member.</summary>
+    /// <returns><see cref="ConversationOutcome.NotFound"/> if there is no such conversation.</returns>
+    public Task<ConversationOutcome> AsUserAsync(
+        SignedInDevice device, Guid id, Func<UserScope, Task<ConversationOutcome>> work, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        Guid me = device.User.Id;
+        return changes.RunAsync([me], async change =>
+        {
+            await change.RequireSignedInAsync(device).ConfigureAwait(false);
+            Conversation? conversation = await LockAsync(change, id).ConfigureAwait(false);
+            if (conversation is null)
+            {
+                return ConversationOutcome.NotFound;
+            }
+
+            List<ConversationMember> rows = await change.Database.ConversationMembers.AsTracking().Where(row => row.ConversationId == id)
+                .ToListAsync(CancellationToken.None).ConfigureAwait(false);
+            return await work(new UserScope(change, conversation, rows.Find(row => row.UserId == me), [.. rows.Select(row => row.UserId)]))
+                .ConfigureAwait(false);
+        }, cancellationToken);
     }
 
     /// <summary>Runs work that no member asked for, such as housekeeping, with the conversation locked as for a member.</summary>
@@ -104,7 +132,7 @@ public sealed partial class ConversationAccess(Changes changes, IDbContextFactor
         }, cancellationToken);
 
     /// <summary>The row of the conversation is the lock for everything in it, taken after the rows of users.</summary>
-    private static Task<Conversation?> LockAsync(Change change, Guid id) =>
+    internal static Task<Conversation?> LockAsync(Change change, Guid id) =>
         change.Database.Conversations.FromSql($"SELECT * FROM conversations WHERE id = {id} FOR UPDATE").AsTracking()
             .FirstOrDefaultAsync(CancellationToken.None);
 

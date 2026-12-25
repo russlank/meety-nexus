@@ -871,6 +871,7 @@ const withChats = async (unread = 0, files = false) => {
         readUpTo: 0,
         version: 1,
         activeAt: '2026-12-21T10:00:00Z',
+        channel: null,
       },
     ],
     details: [
@@ -889,6 +890,7 @@ const withChats = async (unread = 0, files = false) => {
         lastSequence: 1,
         version: 1,
         createdAt: '2026-12-21T09:00:00Z',
+        channel: null,
       },
     ],
     messages: { k: [message] },

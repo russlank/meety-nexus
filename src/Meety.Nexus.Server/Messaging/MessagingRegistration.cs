@@ -12,6 +12,7 @@ public static class MessagingRegistration
         services.AddOptions<MessagingOptions>().Bind(configuration.GetSection(MessagingOptions.SectionName)).ValidateDataAnnotations();
         services.AddSingleton<ConversationAccess>();
         services.AddSingleton<Conversations>();
+        services.AddSingleton<Channels>();
         services.AddSingleton<ConversationMessages>();
 
         services.AddOptions<AttachmentOptions>().Bind(configuration.GetSection(AttachmentOptions.SectionName)).ValidateDataAnnotations();

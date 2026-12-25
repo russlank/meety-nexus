@@ -1373,8 +1373,9 @@ of `startsAt`. Each user may send a limited number of mails to others in a day.
 
 ### Conversations
 
-Private conversations with messages, between two users (`direct`) or in a group. Only members see a conversation; to
-everybody else every request about it answers `404 conversation-not-found`, whether it exists or not. Servers whose
+Conversations with messages, between two users (`direct`), in a group, or in a [channel](#channels). Only members see a
+conversation; to everybody else every request about it answers `404 conversation-not-found`, whether it exists or not
+(public channels are also found and joined through `/channels`). Servers whose
 `features.messages` in `GET /account` is `false` answer `403 switched-off`; hide conversations then.
 
 | Request | Body → answer | Problems |
@@ -1382,12 +1383,12 @@ everybody else every request about it answers `404 conversation-not-found`, whet
 | `GET /conversations` | → `conversations`, `next`. The most recently active first, 50 at a time; `after={next}` for more | `invalid-conversation` |
 | `POST /conversations` | `kind` `direct` with `with` (a user ID), or `kind` `group` with `name`, `members`, `history` → `201` the conversation. A pair has one direct conversation: asking again answers `200` with it | `invalid-conversation`, `invalid-name`, `user-not-found`, `too-many-members`, `too-many-requests` |
 | `GET /conversations/{id}` | → the conversation with all `members` | `conversation-not-found` |
-| `PATCH /conversations/{id}` | `name` (`""` removes it), `history` → `204`. Owners of a group | `invalid-name`, `owners-only`, `direct-conversation` |
-| `DELETE /conversations/{id}` | → `204`. Deletes it for everybody, with its messages: owners of a group, either member of a direct conversation | `owners-only` |
+| `PATCH /conversations/{id}` | `name` (`""` removes it from a group), `history`, `topic` (of a channel; `""` removes it) → `204`. Owners of a group or channel | `invalid-name`, `invalid-conversation`, `owners-only`, `direct-conversation`, `channel-name-taken`, `not-a-channel` |
+| `DELETE /conversations/{id}` | → `204`. Deletes it for everybody, with its messages: owners of a group or channel, either member of a direct conversation | `owners-only` |
 | `PUT /conversations/{id}/cleared` | `upTo` (a sequence) → `204`. Clears the history for the own user, on all devices | `invalid-conversation` |
-| `POST /conversations/{id}/members` | `users` → `204`. Owners of a group | `user-not-found`, `too-many-members`, `owners-only`, `direct-conversation` |
+| `POST /conversations/{id}/members` | `users` → `204`. Owners of a group or channel | `user-not-found`, `too-many-members`, `owners-only`, `direct-conversation` |
 | `PATCH /conversations/{id}/members/{user}` | `role` `owner` or `member` → `204`. Owners; the last owner stays one | `user-not-found`, `owners-only` |
-| `DELETE /conversations/{id}/members/{user}` | → `204`. Owners remove others, everybody can leave | `owners-only`, `direct-conversation` |
+| `DELETE /conversations/{id}/members/{user}` | → `204`. Owners remove others, everybody can leave; also a channel | `owners-only`, `direct-conversation` |
 | `GET /conversations/{id}/messages` | → `messages` (oldest first), `complete`, `position`. The newest page of the conversation, without replies; `before={sequence}` for older ones; `limit` up to 100. An answer stays below 2 MiB: a page then has fewer messages and `complete` `false` | `invalid-conversation`, `client-too-old` |
 | `GET /conversations/{id}/threads/{root}/replies` | → `root` (the message as it is now), `messages` (its replies, oldest first), `complete`, `position`. `before` and `limit` as above | `invalid-conversation`, `message-not-found` |
 | `GET /conversations/{id}/changes?after={position}` | → `messages`, `position`, `hasMore`, `reset`, `visibleAfter`. Every message and reply that changed after the position; `limit` up to 200, also without it | `invalid-conversation` |
@@ -1435,8 +1436,8 @@ everybody else every request about it answers `404 conversation-not-found`, whet
   and do not fail.
 - **History of new members:** a group's `history` is `joined` (members see what is written after they join) or `all`.
   It applies to later members only. A member sees messages after `visibleAfter`; leaving and coming back is joining again.
-- **Owners:** the creator of a group is its owner. When the last owner leaves, the member who has been in it longest
-  becomes owner; when the last member leaves, the conversation is deleted with its messages.
+- **Owners:** the creator of a group or channel is its owner. When the last owner leaves, the member who has been in it
+  longest becomes owner; when the last member leaves, a group is deleted with its messages, while a channel stays.
 - **Removed users:** when an administrator deletes an account, its messages and reactions stay with a person whose
   `removed` is `true`, whose name is `Removed user` and whose `loginName` is empty; show your own text for it if you like.
   It leaves its groups (a group without another owner gets all its members as owners) and stays the other person of its
@@ -1447,9 +1448,9 @@ everybody else every request about it answers `404 conversation-not-found`, whet
   name it), `others` (up to three other members, the earliest first), `members` (how many, with the own user), `role`
   (of the own user), `last` (the newest message the own user can see, or `null`), `unread`, `readUpTo` (the sequence
   the own user has read, on any device), `version` (grows with every change) and `activeAt` (of the newest message, or
-  of the creation). `GET /conversations/{id}` has `id`, `kind`, `name`, `history`, `role`, `members` (each with `user`,
+  of the creation), and `channel` (below; `null` for other kinds). `GET /conversations/{id}` has `id`, `kind`, `name`, `history`, `role`, `members` (each with `user`,
   `role` and `joinedAt`, the earliest first), `visibleAfter`, `readUpTo`, `lastSequence` (of the newest message, `0`
-  before the first), `version` and `createdAt`.
+  before the first), `version`, `createdAt` and `channel`.
 - **Deleting and clearing:** `DELETE` takes the conversation away for all members, with its messages, threads and
   reactions; their clients get the event `conversations`, and afterwards every request about it answers `404`. A direct
   conversation can then be opened again, empty. `PUT /cleared` with the `sequence` of the newest message shown hides
@@ -1472,6 +1473,29 @@ everybody else every request about it answers `404 conversation-not-found`, whet
   "… is typing" for about 6 seconds after the last `typing` event of a member, and stop when their message arrives.
 - `author` is `null` when that account was deleted.
 
+#### Channels
+
+A channel is a conversation of kind `channel` with a name that is unique in the installation (any case; a leading `#` is
+no part of it, 1 to 80 characters) and that stays when its last member leaves. Messages, threads, reactions, files,
+members and roles work as in a group. `channel` in a conversation has `visibility` (`public`: every user finds and joins
+it; `private`: only its members know it, others get `404`), `topic` (one line of up to 250 characters, or `null`),
+`archivedAt` (`null` while open) and `joinsNewUsers` (new users join it when their account is created).
+
+| Request | Body → answer | Problems |
+|---|---|---|
+| `GET /channels?query={text}` | → `channels` (each with `id`, `name`, `channel`, `members`, `joined`), `next`. Public channels and the own private ones, archived too, by name, 50 at a time; `query` keeps those whose name contains it; `after={next}` for more | `invalid-conversation`, `too-many-requests` |
+| `POST /channels` | `name`, optional `visibility` (`public`, the default, or `private`), `topic`, `history` (default `all` for public, `joined` for private) → `201` the conversation, `Location` its address. The own user becomes owner | `invalid-name`, `invalid-conversation`, `channel-name-taken`, `channels-by-administrators`, `too-many-requests` |
+| `POST /channels/{id}/membership` | → `204`. Joins a public channel; joining again changes nothing; archived channels can be joined to read them | `conversation-not-found`, `too-many-members`, `too-many-requests` |
+| `PUT /channels/{id}/archived` | `archived` (`true` or `false`) → `204`. Owners | `invalid-conversation`, `owners-only`, `not-a-channel` |
+
+- **Leaving:** `DELETE /conversations/{id}/members/{own user}`, as in a group.
+- **Archived:** read-only. Sending, editing, deleting messages and reactions answer `409 channel-archived`; reading,
+  clearing, read marks and leaving still work. Restoring makes it writable again.
+- **Creating:** where the operator lets only administrators create channels, `POST /channels` answers
+  `403 channels-by-administrators`; hide the action then.
+- **Older clients** do not know the kind `channel` and show such conversations as not supported; the server's
+  [discovery document](#discovery-document) names the oldest client version that knows it.
+
 #### Formatting of message text
 
 Message text uses a subset of Markdown, format `markdown-subset-1`, with Markdown's meanings (CommonMark, and
@@ -1486,7 +1510,7 @@ strike-through as GitHub writes it). The server neither checks nor changes it: f
 | a line starting with ```` ``` ````, up to a line ending with ```` ``` ```` | a block of code, shown as typed |
 | `> ` at the start of lines | a quote |
 | `- `, `* ` or `• ` at the start of lines; `1. ` or `1) ` | a list; a numbered list starts at its first number |
-| `[text](address)` | a link; only `https:`, `http:` and `mailto:` |
+| `[text](https://example.com)` | a link; only `https:`, `http:` and `mailto:` |
 | `https://…`, `http://…`, `www.…` in the text | a link; punctuation at its end stays outside |
 
 - **Markers only at the edges of words**, within one line: `snake_case`, `2*3*4` and a lone `*` stay as they are. A
@@ -1642,7 +1666,7 @@ Show people a text of your own. `traceId` helps the operator to find the request
 | `code-not-valid` | 400 | Unknown, used, replaced, withdrawn or expired. The answer does not say which |
 | `already-signed-in` | 409 | This request carries a valid token. Sign out first |
 | `login-name-taken` | 409 | Another user has this login name, in any case. The invitation stays open |
-| `invalid-name` | 400 | A name has 1 to 64 visible characters |
+| `invalid-name` | 400 | A name has 1 to 64 visible characters, a channel name 1 to 80 |
 | `device-not-found` | 404 | The own user has no such device |
 | `invalid-search` | 400 | Search for 2 to 64 characters |
 | `user-not-found` | 404 | No such user, or they were disabled |
@@ -1681,6 +1705,10 @@ Show people a text of your own. `traceId` helps the operator to find the request
 | `client-too-old` | 410 | The client asks in a form that this server no longer knows. Update it. `discovery` names the [document](#discovery-document) that says how |
 | `nested-thread` | 409 | Threads have one level: reply to the message of the conversation, not to a reply |
 | `person-removed` | 409 | The other person of this direct conversation was removed: it can be read, not written in |
+| `channel-archived` | 409 | The channel is archived: it can be read, not written in |
+| `channel-name-taken` | 409 | Another channel has this name, in any case |
+| `not-a-channel` | 409 | Only channels have this: archiving, a topic |
+| `channels-by-administrators` | 403 | On this server administrators create the channels |
 | `invalid-reaction` | 400 | `emoji` is not one emoji, or `on` is missing |
 | `too-many-reactions` | 409 | The message has 20 different emoji already; the ones it has can still be added |
 | `owners-only` | 409 | Only owners can do this, and the last owner stays one |

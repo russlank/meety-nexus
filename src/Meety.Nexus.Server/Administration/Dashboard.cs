@@ -27,8 +27,10 @@ public sealed record Status(
 /// <param name="GroupsWithoutOwner">Groups with members but no owner: left behind by deleted accounts before 0.5.0. Nobody
 /// can add members, rename them or make somebody owner.</param>
 /// <param name="WithoutMembers">Conversations that nobody can read any more, with their messages and files: left behind when
-/// the accounts of all members were deleted before 0.5.0. Nothing removes them on its own.</param>
-public sealed record ConversationStatus(int Groups, int Direct, int GroupsWithoutOwner, int WithoutMembers);
+/// the accounts of all members were deleted before 0.5.0. Nothing removes them on its own. Channels without members are
+/// not counted: they last on purpose.</param>
+/// <param name="Channels">All channels, archived ones too.</param>
+public sealed record ConversationStatus(int Groups, int Direct, int GroupsWithoutOwner, int WithoutMembers, int Channels);
 
 /// <param name="On">A mail server is set.</param>
 /// <param name="LastSentAt">Since the start of Nexus; <c>null</c> if there was none.</param>
@@ -163,8 +165,9 @@ public sealed partial class Dashboard : IDisposable
         await database.Conversations.CountAsync(conversation => conversation.Kind == ConversationKind.Group
             && database.ConversationMembers.Any(member => member.ConversationId == conversation.Id)
             && !database.ConversationMembers.Any(member => member.ConversationId == conversation.Id && member.Role == MemberRole.Owner)).ConfigureAwait(false),
-        await database.Conversations.CountAsync(conversation => !database.ConversationMembers.Any(member => member.ConversationId == conversation.Id))
-            .ConfigureAwait(false));
+        await database.Conversations.CountAsync(conversation => conversation.Kind != ConversationKind.Channel
+            && !database.ConversationMembers.Any(member => member.ConversationId == conversation.Id)).ConfigureAwait(false),
+        await database.Conversations.CountAsync(conversation => conversation.Kind == ConversationKind.Channel).ConfigureAwait(false));
 
     private static async Task<(IReadOnlyList<CurrentCall> Calls, int Count)> CurrentAsync(NexusDbContext database)
     {

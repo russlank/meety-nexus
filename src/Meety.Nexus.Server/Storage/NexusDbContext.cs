@@ -163,9 +163,14 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
         {
             conversation.ToTable("conversations", table =>
             {
-                table.HasCheckConstraint("ck_conversations_kind", "kind IN ('direct', 'group')");
+                table.HasCheckConstraint("ck_conversations_kind", "kind IN ('direct', 'group', 'channel')");
                 table.HasCheckConstraint("ck_conversations_history", "history IN ('joined', 'all')");
-                table.HasCheckConstraint("ck_conversations_direct_pair", "(kind = 'direct') = (pair_key IS NOT NULL) AND (kind = 'group' OR name IS NULL)");
+                table.HasCheckConstraint("ck_conversations_direct_pair", "(kind = 'direct') = (pair_key IS NOT NULL) AND (kind <> 'direct' OR name IS NULL)");
+                table.HasCheckConstraint("ck_conversations_visibility", "visibility IS NULL OR visibility IN ('public', 'private')");
+                table.HasCheckConstraint("ck_conversations_channel",
+                    "(kind = 'channel') = (visibility IS NOT NULL) AND (kind = 'channel') = (name_key IS NOT NULL) "
+                    + "AND (kind <> 'channel' OR name IS NOT NULL) "
+                    + "AND (kind = 'channel' OR (topic IS NULL AND archived_at IS NULL AND NOT joins_new_users))");
             });
             conversation.Property(row => row.Id).ValueGeneratedNever();
             conversation.Property(row => row.Kind).HasConversion(Word<ConversationKind>()).HasMaxLength(MaxWordLength);
@@ -173,13 +178,22 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
             conversation.Property(row => row.Name).HasMaxLength(Conversation.MaxNameLength);
             conversation.Property(row => row.PairKey).HasMaxLength(73);
             conversation.HasIndex(row => row.PairKey).IsUnique();
+            conversation.Property(row => row.NameKey).HasMaxLength(Conversation.MaxNameLength);
+            conversation.HasIndex(row => row.NameKey).IsUnique();
+            conversation.Property(row => row.Visibility).HasConversion(Word<ChannelVisibility>()).HasMaxLength(MaxWordLength);
+            conversation.Property(row => row.Topic).HasMaxLength(Conversation.MaxTopicLength);
         });
 
         modelBuilder.Entity<ConversationMember>(member =>
         {
-            member.ToTable("conversation_members", table => table.HasCheckConstraint("ck_conversation_members_role", "role IN ('member', 'owner')"));
+            member.ToTable("conversation_members", table =>
+            {
+                table.HasCheckConstraint("ck_conversation_members_role", "role IN ('member', 'owner')");
+                table.HasCheckConstraint("ck_conversation_members_notify", "notify IN ('all', 'mentions', 'nothing')");
+            });
             member.HasKey(row => new { row.ConversationId, row.UserId });
             member.Property(row => row.Role).HasConversion(Word<MemberRole>()).HasMaxLength(MaxWordLength);
+            member.Property(row => row.Notify).HasConversion(Word<NotifyLevel>()).HasMaxLength(MaxWordLength).HasDefaultValue(NotifyLevel.All);
             member.HasIndex(row => row.UserId);
             member.HasOne<Conversation>().WithMany().HasForeignKey(row => row.ConversationId).OnDelete(DeleteBehavior.Cascade);
             member.HasOne<User>().WithMany().HasForeignKey(row => row.UserId).OnDelete(DeleteBehavior.Cascade);

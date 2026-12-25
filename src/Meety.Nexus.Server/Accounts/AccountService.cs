@@ -1,5 +1,7 @@
+using Meety.Nexus.Server.Messaging;
 using Meety.Nexus.Server.Storage;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Meety.Nexus.Server.Accounts;
@@ -35,7 +37,8 @@ public enum RegistrationOutcome
 
 /// <summary>Signing in, and finding others.</summary>
 public sealed partial class AccountService(
-    Changes changes, IDbContextFactory<NexusDbContext> contexts, EmailService emails, ILogger<AccountService> logger)
+    Changes changes, IDbContextFactory<NexusDbContext> contexts, EmailService emails, IOptions<MessagingOptions> messaging,
+    ILogger<AccountService> logger)
 {
     public const int MinSearchLength = 2;
     public const int MaxSearchResults = 20;
@@ -227,6 +230,7 @@ public sealed partial class AccountService(
                         LastContactAt = change.Now,
                     });
                     (invitation.UsedAt, invitation.UserId) = (change.Now, userId);
+                    await DefaultChannels.JoinAsync(change, userId, messaging.Value.MaxMembers).ConfigureAwait(false);
                     await change.Database.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
                     change.Record(new AuditRecord { At = change.Now, Action = AuditAction.Register, Succeeded = true, Local = false, UserId = userId, SubjectId = invitation.Id });
                     return (RegistrationOutcome.Done, new Enrolment(new SignedInDevice(deviceId, deviceName, new Person(userId, loginName, displayName, null)), token));

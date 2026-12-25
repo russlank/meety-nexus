@@ -33,6 +33,11 @@ export interface AddMembersRequest {
   users: string[];
 }
 
+export interface ArchiveRequest {
+  /** `true` to archive, `false` to restore. */
+  archived: boolean;
+}
+
 export interface AttachmentItem {
   /** Stays the same. */
   id: string;
@@ -119,10 +124,12 @@ export interface ChangeAccountRequest {
 }
 
 export interface ChangeConversationRequest {
-  /** New name, or `""` to remove it. Left out: unchanged. */
+  /** New name; `""` removes it from a group, a channel keeps one. Left out: unchanged. */
   name?: null | string;
   /** For later members. Left out: unchanged. */
   history?: null | HistoryRule;
+  /** Of a channel, one line of up to 250 characters; `""` removes it. Left out: unchanged. */
+  topic?: null | string;
 }
 
 export interface ChangeMemberRequest {
@@ -142,6 +149,40 @@ export interface ChangesAnswer {
   /** Messages up to this sequence are not visible to the own user. */
   visibleAfter: number;
 }
+
+export interface ChannelItem {
+  /** `public` (every user finds and joins it) or `private` (only its members know it). */
+  visibility: ChannelVisibility;
+  /** One line; `null` if it has none. */
+  topic: null | string;
+  /** Archived channels can be read, not written in; `null` while open. */
+  archivedAt: null | string;
+  /** Whether new users join it when their account is created. */
+  joinsNewUsers: boolean;
+}
+
+export interface ChannelsAnswer {
+  /** By name. */
+  channels: ChannelSummaryItem[];
+  /** Pass it as `after` for the next page; `null` on the last one. */
+  next: null | string;
+}
+
+export interface ChannelSummaryItem {
+  /** The ID of its conversation. */
+  id: string;
+  /** Unique in the installation, any case. */
+  name: string;
+  /** Visibility, topic, archive. */
+  channel: ChannelItem;
+  /** How many. */
+  members: number;
+  /** Whether the own user is a member; then the conversation is in their list. */
+  joined: boolean;
+}
+
+/** Who can find and join a channel. */
+export type ChannelVisibility = 'public' | 'private';
 
 export interface ClearRequest {
   /** The sequence of the newest message that the user has seen: newer ones stay. */
@@ -169,11 +210,11 @@ export interface ContactAnswer {
 export interface ConversationAnswer {
   /** Stays the same. */
   id: string;
-  /** `direct` or `group`. */
+  /** `direct`, `group` or `channel`. */
   kind: ConversationKind;
-  /** Of a group; `null` if it has none. */
+  /** Of a group, `null` if it has none; a channel always has one. */
   name: null | string;
-  /** What new members of a group can read: `joined` (what is written after they join) or `all`. */
+  /** What new members can read: `joined` (what is written after they join) or `all`. */
   history: HistoryRule;
   /** Of the own user. */
   role: MemberRole;
@@ -189,14 +230,16 @@ export interface ConversationAnswer {
   version: number;
   /** When it was created. */
   createdAt: string;
+  /** What only channels have; `null` for other kinds. */
+  channel: null | ChannelItem;
 }
 
 export interface ConversationItem {
   /** Stays the same. */
   id: string;
-  /** `direct` (two users, always the same) or `group`. Clients show other kinds that they do not know as not supported. */
+  /** `direct` (two users, always the same), `group` or `channel`. Clients show other kinds that they do not know as not supported. */
   kind: ConversationKind;
-  /** Of a group; `null` if it has none. Then the others name it. */
+  /** Of a group, `null` if it has none (then the others name it); a channel always has one. */
   name: null | string;
   /** Up to three other members, the earliest first. */
   others: Person[];
@@ -214,9 +257,11 @@ export interface ConversationItem {
   version: number;
   /** Of the newest message, or of the creation. */
   activeAt: string;
+  /** What only channels have; `null` for other kinds. */
+  channel: null | ChannelItem;
 }
 
-export type ConversationKind = 'direct' | 'group';
+export type ConversationKind = 'direct' | 'group' | 'channel';
 
 /** New messages from others in one conversation, as a woken device may show them: never text, file names or the name of a group. */
 export interface ConversationNews {
@@ -250,8 +295,19 @@ export interface CreateAccountRequest {
   token?: null | string;
 }
 
+export interface CreateChannelRequest {
+  /** 1 to 80 visible characters on one line, without a leading `#`; unique in the installation, any case. */
+  name: string;
+  /** `public` (the default) or `private`. */
+  visibility?: null | ChannelVisibility;
+  /** Optional, one line of up to 250 characters. */
+  topic?: null | string;
+  /** `all` (the default of public channels) or `joined` (of private ones). */
+  history?: null | HistoryRule;
+}
+
 export interface CreateConversationRequest {
-  /** `direct` or `group`. */
+  /** `direct` or `group`; channels are created with `POST /channels`. */
   kind: ConversationKind;
   /** For `direct`: the other user. Their conversation is opened if it exists. */
   with?: null | string;

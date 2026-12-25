@@ -2342,7 +2342,8 @@
           "groups",
           "direct",
           "groupsWithoutOwner",
-          "withoutMembers"
+          "withoutMembers",
+          "channels"
         ],
         "type": "object",
         "properties": {
@@ -2363,7 +2364,12 @@
           },
           "withoutMembers": {
             "type": "integer",
-            "description": "Conversations that nobody can read any more, with their messages and files: left behind when the accounts of all members were deleted before 0.5.0. Nothing removes them on its own.",
+            "description": "Conversations that nobody can read any more, with their messages and files: left behind when the accounts of all members were deleted before 0.5.0. Nothing removes them on its own. Channels without members are not counted: they last on purpose.",
+            "format": "int32"
+          },
+          "channels": {
+            "type": "integer",
+            "description": "All channels, archived ones too.",
             "format": "int32"
           }
         }

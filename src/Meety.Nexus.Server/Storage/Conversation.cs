@@ -7,6 +7,31 @@ public enum ConversationKind
 
     /// <summary>Members that its owners choose; it may have a name.</summary>
     Group,
+
+    /// <summary>Named and lasting, unique by its name: public ones are found and joined by every user, private ones by
+    /// invitation. It stays when its members leave; it is archived rather than deleted.</summary>
+    Channel,
+}
+
+/// <summary>Who can find and join a channel.</summary>
+public enum ChannelVisibility
+{
+    /// <summary>Every user of the installation finds it and joins by themselves.</summary>
+    Public,
+
+    /// <summary>Only its owners add members; others learn nothing of it.</summary>
+    Private,
+}
+
+/// <summary>Which new messages of a conversation reach a member as notifications. Unread counts are not affected.</summary>
+public enum NotifyLevel
+{
+    All,
+
+    /// <summary>Only messages that mention the member, or everybody there.</summary>
+    Mentions,
+
+    Nothing,
 }
 
 /// <summary>What new members of a group can read.</summary>
@@ -37,14 +62,30 @@ public enum MessageKind
 /// another and commit in the order of <see cref="Version"/>.</summary>
 public sealed class Conversation
 {
-    public const int MaxNameLength = 64;
+    public const int MaxNameLength = 80;
+    public const int MaxTopicLength = 250;
 
     public required Guid Id { get; init; }
 
     public required ConversationKind Kind { get; init; }
 
-    /// <summary>Of a group; a direct conversation has none.</summary>
+    /// <summary>Of a group (optional) or a channel (required); a direct conversation has none.</summary>
     public string? Name { get; set; }
+
+    /// <summary>Of a channel: its name as it is compared (lower case, see <c>Messaging.ChannelNames</c>), unique in the installation.</summary>
+    public string? NameKey { get; set; }
+
+    /// <summary>Of a channel; others have none.</summary>
+    public ChannelVisibility? Visibility { get; set; }
+
+    /// <summary>A line about a channel, shown with its name.</summary>
+    public string? Topic { get; set; }
+
+    /// <summary>Of a channel: since when it is read-only. It stays findable and can be restored.</summary>
+    public DateTimeOffset? ArchivedAt { get; set; }
+
+    /// <summary>Of a channel: every new user becomes a member.</summary>
+    public bool JoinsNewUsers { get; set; }
 
     /// <summary>Of a direct conversation: both user IDs, the smaller first, so that a pair has one conversation.</summary>
     public string? PairKey { get; init; }
@@ -80,6 +121,9 @@ public sealed class ConversationMember
 
     /// <summary>The highest sequence that the member has read on any device. It only grows.</summary>
     public long ReadUpTo { get; set; }
+
+    /// <summary>Which new messages notify the member.</summary>
+    public NotifyLevel Notify { get; set; }
 }
 
 /// <summary>One entry in a conversation. A deleted message keeps its place without text.</summary>

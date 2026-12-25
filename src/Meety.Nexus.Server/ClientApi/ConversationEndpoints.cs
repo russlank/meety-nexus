@@ -14,8 +14,8 @@ namespace Meety.Nexus.Server.ClientApi;
 public static class ConversationEndpoints
 {
     /// <param name="Id">Stays the same.</param>
-    /// <param name="Kind">`direct` (two users, always the same) or `group`. Clients show other kinds that they do not know as not supported.</param>
-    /// <param name="Name">Of a group; `null` if it has none. Then the others name it.</param>
+    /// <param name="Kind">`direct` (two users, always the same), `group` or `channel`. Clients show other kinds that they do not know as not supported.</param>
+    /// <param name="Name">Of a group, `null` if it has none (then the others name it); a channel always has one.</param>
     /// <param name="Others">Up to three other members, the earliest first.</param>
     /// <param name="Members">How many, with the own user.</param>
     /// <param name="Role">Of the own user.</param>
@@ -24,9 +24,16 @@ public static class ConversationEndpoints
     /// <param name="ReadUpTo">The sequence up to which the own user has read, on any device.</param>
     /// <param name="Version">Grows with every change in the conversation.</param>
     /// <param name="ActiveAt">Of the newest message, or of the creation.</param>
+    /// <param name="Channel">What only channels have; `null` for other kinds.</param>
     public sealed record ConversationItem(
         Guid Id, ConversationKind Kind, string? Name, IReadOnlyList<Person> Others, int Members, MemberRole Role, MessageItem? Last,
-        int Unread, long ReadUpTo, long Version, DateTimeOffset ActiveAt);
+        int Unread, long ReadUpTo, long Version, DateTimeOffset ActiveAt, ChannelItem? Channel);
+
+    /// <param name="Visibility">`public` (every user finds and joins it) or `private` (only its members know it).</param>
+    /// <param name="Topic">One line; `null` if it has none.</param>
+    /// <param name="ArchivedAt">Archived channels can be read, not written in; `null` while open.</param>
+    /// <param name="JoinsNewUsers">Whether new users join it when their account is created.</param>
+    public sealed record ChannelItem(ChannelVisibility Visibility, string? Topic, DateTimeOffset? ArchivedAt, bool JoinsNewUsers);
 
     /// <param name="Conversations">The most recently active first.</param>
     /// <param name="Next">Pass it as `after` for the next page; `null` on the last one.</param>
@@ -84,21 +91,22 @@ public static class ConversationEndpoints
     public sealed record MemberItem(Person User, MemberRole Role, DateTimeOffset JoinedAt);
 
     /// <param name="Id">Stays the same.</param>
-    /// <param name="Kind">`direct` or `group`.</param>
-    /// <param name="Name">Of a group; `null` if it has none.</param>
+    /// <param name="Kind">`direct`, `group` or `channel`.</param>
+    /// <param name="Name">Of a group, `null` if it has none; a channel always has one.</param>
     /// <param name="CreatedAt">When it was created.</param>
-    /// <param name="History">What new members of a group can read: `joined` (what is written after they join) or `all`.</param>
+    /// <param name="History">What new members can read: `joined` (what is written after they join) or `all`.</param>
     /// <param name="Role">Of the own user.</param>
     /// <param name="Members">The earliest first, with the own user.</param>
     /// <param name="VisibleAfter">The own user sees the messages after this sequence.</param>
     /// <param name="ReadUpTo">The sequence up to which the own user has read.</param>
     /// <param name="LastSequence">Of the newest message; 0 before the first.</param>
     /// <param name="Version">Grows with every change.</param>
+    /// <param name="Channel">What only channels have; `null` for other kinds.</param>
     public sealed record ConversationAnswer(
         Guid Id, ConversationKind Kind, string? Name, HistoryRule History, MemberRole Role, IReadOnlyList<MemberItem> Members,
-        long VisibleAfter, long ReadUpTo, long LastSequence, long Version, DateTimeOffset CreatedAt);
+        long VisibleAfter, long ReadUpTo, long LastSequence, long Version, DateTimeOffset CreatedAt, ChannelItem? Channel);
 
-    /// <param name="Kind">`direct` or `group`.</param>
+    /// <param name="Kind">`direct` or `group`; channels are created with `POST /channels`.</param>
     /// <param name="With">For `direct`: the other user. Their conversation is opened if it exists.</param>
     /// <param name="Name">For `group`: optional, 1 to 64 characters.</param>
     /// <param name="Members">For `group`: the other users; the own user becomes owner. At most 100 with it, unless the operator chose another limit.</param>
@@ -106,9 +114,10 @@ public static class ConversationEndpoints
     public sealed record CreateConversationRequest(
         ConversationKind? Kind, Guid? With = null, string? Name = null, Guid[]? Members = null, HistoryRule? History = null);
 
-    /// <param name="Name">New name, or `""` to remove it. Left out: unchanged.</param>
+    /// <param name="Name">New name; `""` removes it from a group, a channel keeps one. Left out: unchanged.</param>
     /// <param name="History">For later members. Left out: unchanged.</param>
-    public sealed record ChangeConversationRequest(string? Name = null, HistoryRule? History = null);
+    /// <param name="Topic">Of a channel, one line of up to 250 characters; `""` removes it. Left out: unchanged.</param>
+    public sealed record ChangeConversationRequest(string? Name = null, HistoryRule? History = null, string? Topic = null);
 
     /// <param name="Users">To add. Who is a member already stays as they are.</param>
     public sealed record AddMembersRequest(Guid[]? Users);
@@ -161,19 +170,19 @@ public static class ConversationEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status429TooManyRequests);
         conversations.MapGet("/{id:guid}", GetAsync).WithName("Conversation").WithSummary("A conversation with its members")
             .Produces<ConversationAnswer>().ProducesProblem(StatusCodes.Status404NotFound);
-        conversations.MapPatch("/{id:guid}", ChangeAsync).WithName("ChangeConversation").WithSummary("Rename a group, or change its history rule")
-            .WithDescription("Owners only. The history rule applies to members who join later.")
+        conversations.MapPatch("/{id:guid}", ChangeAsync).WithName("ChangeConversation").WithSummary("Rename a group or channel, change its history rule or topic")
+            .WithDescription("Owners only. The history rule applies to members who join later. Channel names are unique: `409 channel-name-taken`.")
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         conversations.MapDelete("/{id:guid}", DeleteConversationAsync).WithName("DeleteConversation").WithSummary("Delete a conversation for everybody")
-            .WithDescription("Owners of a group, or either member of a direct conversation. Its messages, threads and reactions go with it; "
+            .WithDescription("Owners of a group or channel, or either member of a direct conversation. Its messages, threads and reactions go with it; "
                 + "the members get an event `conversations`. A direct conversation can be opened again afterwards, empty.")
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         conversations.MapPut("/{id:guid}/cleared", ClearAsync).WithName("ClearConversation").WithSummary("Clear the history for the own user")
             .WithDescription("Messages up to `upTo` and their threads are no longer shown to the own user, on all devices, and count as read; "
                 + "the other members keep them. It only moves forward. Afterwards `visibleAfter` of the conversation is raised.")
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound);
-        conversations.MapPost("/{id:guid}/members", AddMembersAsync).WithName("AddMembers").WithSummary("Add users to a group")
+        conversations.MapPost("/{id:guid}/members", AddMembersAsync).WithName("AddMembers").WithSummary("Add users to a group or channel")
             .WithDescription("Owners only. New members see the messages that the history rule allows them.")
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
@@ -181,9 +190,9 @@ public static class ConversationEndpoints
             .WithDescription("Owners only. The last owner stays one.")
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
-        conversations.MapDelete("/{id:guid}/members/{user:guid}", RemoveMemberAsync).WithName("RemoveMember").WithSummary("Remove a member from a group, or leave it")
+        conversations.MapDelete("/{id:guid}/members/{user:guid}", RemoveMemberAsync).WithName("RemoveMember").WithSummary("Remove a member from a group or channel, or leave it")
             .WithDescription("Owners remove others; everybody can remove themselves. Without owners, the longest member becomes owner; without "
-                + "members, the conversation is deleted.")
+                + "members, a group is deleted, while a channel stays.")
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         conversations.MapGet("/{id:guid}/messages", MessagesAsync).WithName("Messages").WithSummary("Messages of a conversation, a page at a time")
             .WithDescription($"The newest page; with `before` the page before a sequence; `limit` up to {ConversationMessages.MaxPageSize}. Replies are "
@@ -306,18 +315,19 @@ public static class ConversationEndpoints
 
     private static async Task<IResult> ChangeAsync(Guid id, ChangeConversationRequest? request, Conversations conversations, HttpContext context)
     {
-        if (request is null || (request.Name is null && request.History is null))
+        if (request is null || (request.Name is null && request.History is null && request.Topic is null))
         {
-            return Invalid("Give `name` or `history`.");
+            return Invalid("Give `name`, `history` or `topic`.");
         }
 
-        string? name = request.Name;
-        if (name is { Length: > 0 } && (name = Names.Clean(name)) is null)
+        string? topic = null;
+        if (request.Topic is not null && (topic = ChannelNames.CleanTopic(request.Topic)) is null)
         {
-            return InvalidName();
+            return InvalidTopic();
         }
 
-        return Done(await conversations.ChangeAsync(context.Device(), id, name, request.History, context.RequestAborted).ConfigureAwait(false));
+        return Done(await conversations.ChangeAsync(context.Device(), id, request.Name, request.History, topic, context.RequestAborted)
+            .ConfigureAwait(false));
     }
 
     private static async Task<IResult> AddMembersAsync(Guid id, AddMembersRequest? request, Conversations conversations, HttpContext context) =>
@@ -483,7 +493,10 @@ public static class ConversationEndpoints
 
     private static ConversationItem Item(ConversationSummary summary) =>
         new(summary.Id, summary.Kind, summary.Name, summary.Others, summary.Members, summary.Role, summary.Last is { } last ? Item(last) : null,
-            summary.Unread, summary.ReadUpTo, summary.Version, summary.ActiveAt);
+            summary.Unread, summary.ReadUpTo, summary.Version, summary.ActiveAt, Item(summary.Channel));
+
+    internal static ChannelItem? Item(ChannelFacts? channel) =>
+        channel is null ? null : new(channel.Visibility, channel.Topic, channel.ArchivedAt, channel.JoinsNewUsers);
 
     private static MessageItem Item(MessageView message) =>
         new(message.Id, message.Sequence, message.Author, message.Kind, message.Text, message.CreatedAt, message.EditedAt, message.DeletedAt,
@@ -491,10 +504,10 @@ public static class ConversationEndpoints
             [.. message.Reactions.Select(reaction => new ReactionItem(reaction.Emoji, reaction.Count, reaction.Mine, reaction.Users))],
             [.. message.Attachments.Select(AttachmentEndpoints.Item)], message.ContentRevision);
 
-    private static ConversationAnswer Answer(ConversationDetails details) =>
+    internal static ConversationAnswer Answer(ConversationDetails details) =>
         new(details.Id, details.Kind, details.Name, details.History, details.Role,
             [.. details.Members.Select(member => new MemberItem(member.Person, member.Role, member.JoinedAt))],
-            details.VisibleAfter, details.ReadUpTo, details.LastSequence, details.Version, details.CreatedAt);
+            details.VisibleAfter, details.ReadUpTo, details.LastSequence, details.Version, details.CreatedAt, Item(details.Channel));
 
     private static (DateTimeOffset, Guid)? ParseCursor(string text)
     {
@@ -513,8 +526,10 @@ public static class ConversationEndpoints
 
     private static ProblemHttpResult Invalid(string detail) => Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidConversation, detail);
 
-    private static ProblemHttpResult InvalidName() =>
-        Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidName, $"The name needs 1 to {Conversation.MaxNameLength} visible characters.");
+    private static ProblemHttpResult InvalidName() => ConversationProblems.InvalidName();
+
+    internal static ProblemHttpResult InvalidTopic() =>
+        Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidConversation, $"A topic is one line of up to {Conversation.MaxTopicLength} characters.");
 
     private static ProblemHttpResult InvalidText() =>
         Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidMessage, $"Give `requestId` and a `text` of 1 to {Message.MaxTextLength} characters, without control characters; it may be empty with files.");

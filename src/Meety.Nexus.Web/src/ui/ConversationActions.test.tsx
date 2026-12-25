@@ -19,6 +19,7 @@ const group = (role: 'owner' | 'member'): ConversationDetails => ({
   lastSequence: 0,
   version: 1,
   createdAt: '2026-12-21T09:00:00Z',
+  channel: null,
 });
 
 const shown = (details: ConversationDetails) => {

@@ -455,6 +455,10 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("active_at");
 
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("archived_at");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -464,6 +468,10 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("history");
+
+                    b.Property<bool>("JoinsNewUsers")
+                        .HasColumnType("boolean")
+                        .HasColumnName("joins_new_users");
 
                     b.Property<string>("Kind")
                         .IsRequired()
@@ -476,31 +484,53 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .HasColumnName("last_sequence");
 
                     b.Property<string>("Name")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
                         .HasColumnName("name");
+
+                    b.Property<string>("NameKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name_key");
 
                     b.Property<string>("PairKey")
                         .HasMaxLength(73)
                         .HasColumnType("character varying(73)")
                         .HasColumnName("pair_key");
 
+                    b.Property<string>("Topic")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("topic");
+
                     b.Property<long>("Version")
                         .HasColumnType("bigint")
                         .HasColumnName("version");
 
+                    b.Property<string>("Visibility")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("visibility");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("NameKey")
+                        .IsUnique();
 
                     b.HasIndex("PairKey")
                         .IsUnique();
 
                     b.ToTable("conversations", null, t =>
                         {
-                            t.HasCheckConstraint("ck_conversations_direct_pair", "(kind = 'direct') = (pair_key IS NOT NULL) AND (kind = 'group' OR name IS NULL)");
+                            t.HasCheckConstraint("ck_conversations_channel", "(kind = 'channel') = (visibility IS NOT NULL) AND (kind = 'channel') = (name_key IS NOT NULL) AND (kind <> 'channel' OR name IS NOT NULL) AND (kind = 'channel' OR (topic IS NULL AND archived_at IS NULL AND NOT joins_new_users))");
+
+                            t.HasCheckConstraint("ck_conversations_direct_pair", "(kind = 'direct') = (pair_key IS NOT NULL) AND (kind <> 'direct' OR name IS NULL)");
 
                             t.HasCheckConstraint("ck_conversations_history", "history IN ('joined', 'all')");
 
-                            t.HasCheckConstraint("ck_conversations_kind", "kind IN ('direct', 'group')");
+                            t.HasCheckConstraint("ck_conversations_kind", "kind IN ('direct', 'group', 'channel')");
+
+                            t.HasCheckConstraint("ck_conversations_visibility", "visibility IS NULL OR visibility IN ('public', 'private')");
                         });
                 });
 
@@ -517,6 +547,14 @@ namespace Meety.Nexus.Server.Storage.Migrations
                     b.Property<DateTimeOffset>("JoinedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("joined_at");
+
+                    b.Property<string>("Notify")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("all")
+                        .HasColumnName("notify");
 
                     b.Property<long>("ReadUpTo")
                         .HasColumnType("bigint")
@@ -538,6 +576,8 @@ namespace Meety.Nexus.Server.Storage.Migrations
 
                     b.ToTable("conversation_members", null, t =>
                         {
+                            t.HasCheckConstraint("ck_conversation_members_notify", "notify IN ('all', 'mentions', 'nothing')");
+
                             t.HasCheckConstraint("ck_conversation_members_role", "role IN ('member', 'owner')");
                         });
                 });

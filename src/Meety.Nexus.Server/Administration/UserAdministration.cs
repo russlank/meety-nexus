@@ -5,6 +5,7 @@ using Meety.Nexus.Server.Events;
 using Meety.Nexus.Server.Messaging;
 using Meety.Nexus.Server.Storage;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Meety.Nexus.Server.Administration;
@@ -45,7 +46,8 @@ public enum AdministrationOutcome
 /// <summary>What operators do with users, their codes and their devices. Every change has the same effects as
 /// one by the user: calls end, streams close, others are told.</summary>
 public sealed class UserAdministration(
-    Changes changes, CallService calls, EmailService emails, IDbContextFactory<NexusDbContext> contexts, Subscriptions streams, TimeProvider time)
+    Changes changes, CallService calls, EmailService emails, IDbContextFactory<NexusDbContext> contexts, Subscriptions streams, TimeProvider time,
+    IOptions<MessagingOptions> messaging)
 {
     public const int PageSize = 50;
 
@@ -98,6 +100,8 @@ public sealed class UserAdministration(
                 EmailKey = email is null ? null : EmailAddresses.Key(email),
                 RemovesPhotoLocation = await change.Database.NewUsersRemovePhotoLocationAsync().ConfigureAwait(false),
             });
+            await change.Database.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
+            await DefaultChannels.JoinAsync(change, id, messaging.Value.MaxMembers).ConfigureAwait(false);
             await change.RecordAsync(actor, AuditAction.CreateUser, id).ConfigureAwait(false);
             return (AdministrationOutcome.Done, change.Now);
         }, cancellationToken), taken => (taken, default)).ConfigureAwait(false);

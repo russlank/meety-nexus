@@ -36,7 +36,7 @@ internal static class DeletedAccounts
             .ToListAsync(CancellationToken.None).ConfigureAwait(false);
         ILookup<Guid, ConversationMember> byConversation = members.ToLookup(member => member.ConversationId);
         List<ConversationMember> promoted = [.. conversations
-            .Where(conversation => conversation.Kind == ConversationKind.Group && WasLastOwner(byConversation[conversation.Id], user))
+            .Where(conversation => conversation.Kind != ConversationKind.Direct && WasLastOwner(byConversation[conversation.Id], user))
             .SelectMany(conversation => byConversation[conversation.Id].Where(member => member.UserId != user))];
         change.RequireLocked([.. promoted.Select(member => member.UserId)]);
 
@@ -45,7 +45,7 @@ internal static class DeletedAccounts
             member.Role = MemberRole.Owner;
         }
 
-        Guid[] groups = [.. conversations.Where(conversation => conversation.Kind == ConversationKind.Group).Select(conversation => conversation.Id)];
+        Guid[] groups = [.. conversations.Where(conversation => conversation.Kind != ConversationKind.Direct).Select(conversation => conversation.Id)];
         await database.ConversationMembers.Where(member => member.UserId == user && groups.Contains(member.ConversationId))
             .ExecuteDeleteAsync(CancellationToken.None).ConfigureAwait(false);
         Guid[] others = [.. members.Select(member => member.UserId).Where(id => id != user).Distinct()];
@@ -54,9 +54,9 @@ internal static class DeletedAccounts
         foreach (Conversation conversation in conversations)
         {
             Guid[] remaining = [.. byConversation[conversation.Id].Select(member => member.UserId).Where(present.Contains)];
-            if (remaining.Length == 0)
+            if (remaining.Length == 0 && conversation.Kind != ConversationKind.Channel)
             {
-                // Nobody is left to read it.
+                // Nobody is left to read it. A channel lasts, for whoever joins later.
                 await database.Conversations.Where(row => row.Id == conversation.Id).ExecuteDeleteAsync(CancellationToken.None).ConfigureAwait(false);
                 continue;
             }

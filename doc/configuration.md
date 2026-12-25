@@ -208,7 +208,8 @@ services:
 | `Nexus:Meetings:InviteOthers` | `false` | Users can mail a meeting's link to addresses other than their own (`NEXUS_INVITATIONS`) |
 | `Nexus:Meetings:InvitationsPerDay` | `50` | Such mails per user in 24 hours (`NEXUS_INVITATIONS_PER_DAY`) |
 | `Nexus:Messages:Enabled` | `true` | Users can write to each other in private conversations |
-| `Nexus:Messages:MaxMembers` | `100` | Members of a group, the creator included. 2 to 1000 |
+| `Nexus:Messages:MaxMembers` | `100` | Members of a group or channel, the creator included. 2 to 1000 |
+| `Nexus:Messages:Channels:Creators` | `Everyone` | Who creates channels: `Everyone` or `Administrators`. With `Administrators`, users get `403 channels-by-administrators` |
 | `Nexus:Messages:MessagesPerMinute` | `60` | Messages that a user can send |
 | `Nexus:Messages:ConversationsPerHour` | `30` | Conversations that a user can start |
 | `Nexus:Attachments:Enabled` | `true` | Users can send files in messages. Off, nothing is deleted |

@@ -18,10 +18,10 @@ public static partial class Names
         loginName is not null && LoginName().IsMatch(loginName) ? loginName.ToLowerInvariant() : null;
 
     /// <summary>Display names and names of devices: trimmed, one form per character, 1 to 64
-    /// characters. Control and invisible characters are refused, because they could imitate another
-    /// name.</summary>
+    /// characters (or <paramref name="longest"/>). Control and invisible characters are refused, because
+    /// they could imitate another name.</summary>
     /// <returns>The name as it is stored, or <c>null</c>.</returns>
-    public static string? Clean(string? input)
+    public static string? Clean(string? input, int longest = User.MaxNameLength)
     {
         string name;
         try
@@ -46,7 +46,7 @@ public static partial class Names
             remaining = remaining[consumed..];
         }
 
-        return length is >= 1 and <= User.MaxNameLength ? name : null;
+        return length >= 1 && length <= longest ? name : null;
     }
 
     private static bool IsAllowed(Rune rune) => Rune.GetUnicodeCategory(rune) switch

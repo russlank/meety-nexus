@@ -330,7 +330,7 @@ public static class CommandLine
             Calls     {(status.Calls is { } calls ? $"{calls.CurrentCount} now, {calls.LastDay.Sum(outcome => outcome.Count)} in the last 24 hours" : Unknown)}
             Meety     {meety}
             Mail      {mail}
-            Messages  {(status.Conversations is { } conversations ? $"{conversations.Groups} groups, {conversations.Direct} direct conversations{Left(conversations)}" : Unknown)}
+            Messages  {(status.Conversations is { } conversations ? $"{conversations.Channels} channels, {conversations.Groups} groups, {conversations.Direct} direct conversations{Left(conversations)}" : Unknown)}
             """).ConfigureAwait(false);
     }
 

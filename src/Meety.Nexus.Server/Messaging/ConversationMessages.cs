@@ -164,9 +164,9 @@ public sealed partial class ConversationMessages(
                 return await RepeatedAsync(scope, known, thread, text, files, Fingerprint(id, thread, text, files)).ConfigureAwait(false);
             }
 
-            if (await DeletedAccounts.HasRemovedPartnerAsync(scope).ConfigureAwait(false))
+            if (await ClosedAsync(scope).ConfigureAwait(false) is { } closed)
             {
-                return ConversationOutcome.PersonRemoved;
+                return closed;
             }
 
             Message? root = null;
@@ -267,9 +267,9 @@ public sealed partial class ConversationMessages(
                 return ConversationOutcome.MessageNotFound; // Nothing left to edit.
             }
 
-            if (await DeletedAccounts.HasRemovedPartnerAsync(scope).ConfigureAwait(false))
+            if (await ClosedAsync(scope).ConfigureAwait(false) is { } closed)
             {
-                return ConversationOutcome.PersonRemoved; // Read-only, as for new messages.
+                return closed; // Read-only, as for new messages.
             }
 
             if (message.ContentRevision != expected)
@@ -311,6 +311,14 @@ public sealed partial class ConversationMessages(
     }
 
     /// <summary>What a send asked for, whatever became of the message since.</summary>
+    /// <summary>Why nothing can be written in the conversation now: an archived channel, or a direct conversation whose
+    /// other person was deleted. Both can still be read.</summary>
+    /// <returns><c>null</c> if it can be written in.</returns>
+    private static async Task<ConversationOutcome?> ClosedAsync(MemberScope scope) =>
+        scope.Conversation.ArchivedAt is not null ? ConversationOutcome.Archived
+        : await DeletedAccounts.HasRemovedPartnerAsync(scope).ConfigureAwait(false) ? ConversationOutcome.PersonRemoved
+        : null;
+
     internal static byte[] Fingerprint(Guid conversation, Guid? thread, string text, IReadOnlyCollection<Guid> files)
     {
         string named = string.Join(',', files.Distinct().Order().Select(file => file.ToString("N")));
@@ -370,6 +378,11 @@ public sealed partial class ConversationMessages(
                 return ConversationOutcome.Done;
             }
 
+            if (scope.Conversation.ArchivedAt is not null)
+            {
+                return ConversationOutcome.Archived; // Read-only. Deleting stays possible where the other person was removed.
+            }
+
             message.Text = null;
             message.EditedAt = null;
             message.DeletedAt = scope.Change.Now;
@@ -408,9 +421,9 @@ public sealed partial class ConversationMessages(
                 return ConversationOutcome.MessageNotFound;
             }
 
-            if (await DeletedAccounts.HasRemovedPartnerAsync(scope).ConfigureAwait(false))
+            if (await ClosedAsync(scope).ConfigureAwait(false) is { } closed)
             {
-                return ConversationOutcome.PersonRemoved; // Read-only, as for new messages.
+                return closed; // Read-only, as for new messages.
             }
 
             NexusDbContext database = scope.Database;

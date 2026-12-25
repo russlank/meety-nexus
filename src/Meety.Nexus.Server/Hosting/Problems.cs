@@ -70,6 +70,10 @@ public static class Problems
     public const string NotTheAuthor = Prefix + "not-the-author";
     public const string NestedThread = Prefix + "nested-thread";
     public const string PersonRemoved = Prefix + "person-removed";
+    public const string ChannelArchived = Prefix + "channel-archived";
+    public const string ChannelNameTaken = Prefix + "channel-name-taken";
+    public const string NotAChannel = Prefix + "not-a-channel";
+    public const string ChannelsByAdministrators = Prefix + "channels-by-administrators";
     public const string ClientTooOld = Prefix + "client-too-old";
     public const string JobRunning = Prefix + "job-running";
     public const string JobNotFound = Prefix + "job-not-found";

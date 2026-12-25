@@ -210,7 +210,7 @@ Under **Messages** you write to other people. Only the members of a conversation
   **Ctrl+Shift+X** (struck through) add or remove the markers; on a Mac use **⌘**. **Shift+Enter** in a list starts
   the next item; in an empty item it ends the list. Headings, tables, pictures and HTML are shown as typed.
 - Web addresses in messages can be clicked. They open in a tab of their own, or in your browser in the app. Paste an
-  address over selected text to make that text a link (`[text](address)`); a link shows its address when you point at
+  address over selected text to make that text a link (`[text](https://example.com)`); a link shows its address when you point at
   it.
 - What you have written but not sent stays in its conversation or thread while you look at others, until you sign
   out or close the page.

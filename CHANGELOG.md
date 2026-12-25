@@ -6,6 +6,14 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Channels in the Client API: conversations of kind `channel` with a unique name, a topic, public (found with
+  `GET /channels` and joined with `POST /channels/{id}/membership`) or private; they stay when the last member leaves and
+  can be archived (read-only) and restored by owners (`PUT /channels/{id}/archived`). New users join the channels marked
+  for them. New setting `Nexus:Messages:Channels:Creators` (`Everyone` or `Administrators`). New problems
+  `channel-archived`, `channel-name-taken`, `not-a-channel`, `channels-by-administrators`. A migration adds the columns.
+
 ## [0.5.1] - 2026-12-25
 
 Corrections from the review of 0.5.0: push for messages while a window is open but out of sight, edits that no

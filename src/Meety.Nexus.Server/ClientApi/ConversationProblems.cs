@@ -30,9 +30,18 @@ internal static class ConversationProblems
         ConversationOutcome.QuotaExceeded => Conflict(Problems.QuotaExceeded, "Your files would take more room than you have."),
         ConversationOutcome.NoRoom => Problems.Create(StatusCodes.Status507InsufficientStorage, Problems.StorageFull, "The server has no room for the file."),
         ConversationOutcome.EmptyMessage => Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidMessage, "A message needs a text or files."),
+        ConversationOutcome.Archived => Conflict(Problems.ChannelArchived, "The channel is archived: it can be read, not written in."),
+        ConversationOutcome.NameTaken => Conflict(Problems.ChannelNameTaken, "Another channel has this name."),
+        ConversationOutcome.NameRequired => Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidConversation, "A channel needs a name."),
+        ConversationOutcome.InvalidName => InvalidName(),
+        ConversationOutcome.NotAChannel => Conflict(Problems.NotAChannel, "Only channels have this."),
+        ConversationOutcome.ChannelsByAdministrators => Problems.Create(StatusCodes.Status403Forbidden, Problems.ChannelsByAdministrators, "Administrators create the channels here."),
         ConversationOutcome.AttachmentRefused => Problems.Create(StatusCodes.Status422UnprocessableEntity, Problems.AttachmentRefused, refusal ?? "The file is not accepted."),
         _ => throw new ArgumentOutOfRangeException(nameof(outcome)),
     };
+
+    public static ProblemHttpResult InvalidName() => Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidName,
+        $"A group name has 1 to {User.MaxNameLength} visible characters, a channel name 1 to {Conversation.MaxNameLength}.");
 
     public static ProblemHttpResult NotFound() =>
         Problems.Create(StatusCodes.Status404NotFound, Problems.ConversationNotFound, "There is no such conversation, or you are not in it.");

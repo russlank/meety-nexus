@@ -13,6 +13,9 @@ All notable changes are recorded here. The format follows
   can be archived (read-only) and restored by owners (`PUT /channels/{id}/archived`). New users join the channels marked
   for them. New setting `Nexus:Messages:Channels:Creators` (`Everyone` or `Administrators`). New problems
   `channel-archived`, `channel-name-taken`, `not-a-channel`, `channels-by-administrators`. A migration adds the columns.
+- Channels in Nexus Admin and the Admin API (`/channels`): list by name with members and activity (never messages),
+  create for an owner, rename, change the topic and whether new users join, archive and restore, make somebody
+  owner, delete with the password. Each is an audit record; audit records name the channel.
 
 ## [0.5.1] - 2026-12-25
 

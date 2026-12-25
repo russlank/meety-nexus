@@ -297,6 +297,7 @@ public sealed class OperationTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(0, (await scene.Server.CommandAsync("invitation", "create")).ExitCode);
         Guid invitation = await PostgresServer.ReadAsync<Guid>(scene.Connection, "SELECT id FROM invitations");
         await scene.Server.Services.GetRequiredService<Meety.Nexus.Server.Messaging.AttachmentStore>().CheckAsync(TestContext.Current.CancellationToken);
+        string channel = $"channels/{(await scene.Bob.PostAsync("/api/v1/channels", new { name = "General" })).Body.GetProperty("id").GetGuid()}";
         (HttpMethod Method, string Path, object? Content)[] changes =
         [
             (HttpMethod.Post, "invitations", new { note = "Dave" }),
@@ -317,6 +318,10 @@ public sealed class OperationTests(PostgresServer postgres) : IAsyncLifetime
             (HttpMethod.Post, "files/quarantine/restore", null),
             (HttpMethod.Post, "files/quarantine/empty", null),
             (HttpMethod.Put, "settings", new { newUsersRemovePhotoLocation = false }),
+            (HttpMethod.Post, "channels", new { name = "Other", owner = scene.Bob.User }),
+            (HttpMethod.Patch, channel, new { topic = "New", archived = true }),
+            (HttpMethod.Put, $"{channel}/owners/{scene.Carol.User}", null),
+            (HttpMethod.Delete, channel, null),
             (HttpMethod.Post, "session/confirmation", new { password = AdminPage.Password }),
             (HttpMethod.Put, "me/password", new { password = "another long password" }),
             (HttpMethod.Post, "session", new { name = "root", password = AdminPage.Password }),

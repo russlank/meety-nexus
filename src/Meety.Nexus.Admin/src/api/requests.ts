@@ -1,5 +1,7 @@
 import type {
   AuditAnswer,
+  ChannelInfo,
+  ChannelListAnswer,
   CodeAnswer,
   EmptiedAnswer,
   FileStatus,
@@ -99,6 +101,9 @@ export class Requests {
 
   users = (search: string, after?: string, signal?: AbortSignal) =>
     this.#send<UsersAnswer>('GET', `users?${query({ search, after })}`, undefined, signal);
+  /** The user with exactly this login name, any case; `undefined` if there is none. */
+  userNamed = async (loginName: string) =>
+    (await this.#send<UsersAnswer>('GET', `users?${query({ loginName })}`)).users[0];
   user = (id: string, signal?: AbortSignal) =>
     this.#send<UserInfo>('GET', `users/${id}`, undefined, signal);
   createUser = (loginName: string, displayName: string, email: string) =>
@@ -130,6 +135,25 @@ export class Requests {
       note: wanted.note || null,
     });
   withdrawInvitation = (id: string) => this.#send<undefined>('DELETE', `invitations/${id}`);
+
+  channels = (search: string, after?: string, signal?: AbortSignal) =>
+    this.#send<ChannelListAnswer>('GET', `channels?${query({ search, after })}`, undefined, signal);
+  channel = (id: string, signal?: AbortSignal) =>
+    this.#send<ChannelInfo>('GET', `channels/${id}`, undefined, signal);
+  createChannel = (wanted: {
+    name: string;
+    owner: string;
+    visibility: 'public' | 'private';
+    topic: string;
+    joinsNewUsers: boolean;
+  }) => this.#send<ChannelInfo>('POST', 'channels', wanted);
+  changeChannel = (
+    id: string,
+    change: { name?: string; topic?: string; joinsNewUsers?: boolean; archived?: boolean },
+  ) => this.#send<ChannelInfo>('PATCH', `channels/${id}`, change);
+  makeChannelOwner = (id: string, user: string) =>
+    this.#send<ChannelInfo>('PUT', `channels/${id}/owners/${user}`);
+  deleteChannel = (id: string) => this.#send<undefined>('DELETE', `channels/${id}`);
 
   settings = (signal?: AbortSignal) =>
     this.#send<InstallationDefaultsInfo>('GET', 'settings', undefined, signal);

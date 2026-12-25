@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Session } from '../api';
 import { Account } from './Account';
 import { Audit } from './Audit';
+import { Channel } from './Channel';
+import { Channels } from './Channels';
 import { useAction, useRoute } from './hooks';
 import { Overview } from './Overview';
 import { Invitations } from './Invitations';
@@ -15,6 +17,7 @@ const pages = [
   ['', 'Overview'],
   ['users', 'Users'],
   ['invitations', 'Invitations'],
+  ['channels', 'Channels'],
   ['files', 'Files'],
   ['audit', 'Audit records'],
   ['recovery', 'Recovery'],
@@ -117,6 +120,8 @@ function Page({ session }: { session: Session }) {
       return id ? <User key={id} session={session} id={id} /> : <Users session={session} />;
     case 'invitations':
       return <Invitations session={session} />;
+    case 'channels':
+      return id ? <Channel key={id} session={session} id={id} /> : <Channels session={session} />;
     case 'files':
       return <Files session={session} />;
     case 'audit':

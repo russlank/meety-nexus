@@ -1,4 +1,4 @@
-import type { AuditEntry, InvitationInfo, Status, UserInfo } from '../api';
+import type { AuditEntry, ChannelInfo, InvitationInfo, Status, UserInfo } from '../api';
 import type { JobInfo } from '../api/generated';
 
 export interface Asked {
@@ -103,6 +103,7 @@ export class Server {
   user: UserInfo = alice;
   newUsersRemovePhotoLocation = true;
   invitations: InvitationInfo[] = [];
+  channels: ChannelInfo[] = [];
   mail = true;
   readonly asked: Asked[] = [];
 
@@ -174,11 +175,36 @@ export class Server {
         path === 'me/password' ||
         (method === 'PATCH' && content?.email !== undefined) ||
         request === 'POST invitations' ||
+        (method === 'DELETE' && path.startsWith('channels/')) ||
         request === `DELETE users/${alice.id}`)
     ) {
       return problem(403, 'confirmation-required', 'Enter your password again.');
     }
     const url = new URL(path, 'http://nexus.test/');
+    const channel = this.channels.find(({ id }) => url.pathname.startsWith(`/channels/${id}`));
+    if (channel && url.pathname === `/channels/${channel.id}`) {
+      if (method === 'DELETE') {
+        this.channels = this.channels.filter(({ id }) => id !== channel.id);
+        return [204];
+      }
+      if (method === 'PATCH') {
+        const archived = content?.archived as unknown as boolean | undefined;
+        Object.assign(channel, {
+          ...(content?.name !== undefined && { name: content.name }),
+          ...(content?.topic !== undefined && { topic: content.topic || null }),
+          ...(archived !== undefined && { archivedAt: archived ? '2026-12-18T09:00:00Z' : null }),
+        });
+      }
+      return [200, channel];
+    }
+    if (
+      channel &&
+      method === 'PUT' &&
+      url.pathname === `/channels/${channel.id}/owners/${alice.id}`
+    ) {
+      channel.owners += 1;
+      return [200, channel];
+    }
     switch (`${method} ${url.pathname}`) {
       case 'GET /session':
         return [200, { name: 'root' }];
@@ -204,6 +230,24 @@ export class Server {
       case `DELETE /users/${alice.id}/picture`:
         this.user = { ...this.user, picture: null };
         return [204];
+      case 'GET /channels':
+        return [200, { channels: this.channels, next: null }];
+      case 'POST /channels': {
+        const channel: ChannelInfo = {
+          id: `44444444-0000-0000-0000-00000000000${this.channels.length}`,
+          name: String(content?.name).replace(/^#/, ''),
+          visibility: content?.visibility === 'private' ? 'private' : 'public',
+          topic: content?.topic || null,
+          archivedAt: null,
+          joinsNewUsers: String(content?.joinsNewUsers) === 'true',
+          members: 1,
+          owners: 1,
+          createdAt: '2026-12-18T09:00:00Z',
+          activeAt: '2026-12-18T09:00:00Z',
+        };
+        this.channels = [...this.channels, channel];
+        return [201, channel];
+      }
       case 'GET /invitations':
         return [
           200,

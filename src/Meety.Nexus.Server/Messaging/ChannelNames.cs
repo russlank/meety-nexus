@@ -1,3 +1,5 @@
+using System.Buffers.Text;
+using System.Text;
 using Meety.Nexus.Server.Accounts;
 using Meety.Nexus.Server.Storage;
 
@@ -29,5 +31,21 @@ public static class ChannelNames
     {
         string topic = (input ?? string.Empty).Trim();
         return topic.Length == 0 ? string.Empty : Names.Clean(topic, Conversation.MaxTopicLength);
+    }
+
+    /// <summary>Where the next page of channels by name begins: after this one. Opaque to clients.</summary>
+    public static string Cursor(Guid id, string name) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes($"{id:N}{Key(name)}"));
+
+    /// <returns><c>null</c> if <paramref name="text"/> is not a <see cref="Cursor"/>.</returns>
+    public static (string NameKey, Guid Id)? ParseCursor(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (text.Length > 512 || !Base64Url.IsValid(text))
+        {
+            return null;
+        }
+
+        string plain = Encoding.UTF8.GetString(Base64Url.DecodeFromChars(text));
+        return plain.Length > 32 && Guid.TryParseExact(plain[..32], "N", out Guid id) ? (plain[32..], id) : null;
     }
 }

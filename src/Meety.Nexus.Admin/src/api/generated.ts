@@ -53,7 +53,13 @@ export type AuditAction =
   | 'jobFailed'
   | 'restoreFiles'
   | 'emptyQuarantine'
-  | 'changeSettings';
+  | 'changeSettings'
+  | 'createChannel'
+  | 'changeChannel'
+  | 'archiveChannel'
+  | 'restoreChannel'
+  | 'makeChannelOwner'
+  | 'deleteChannel';
 
 export interface AuditAnswer {
   /** The newest first. */
@@ -82,7 +88,7 @@ export interface AuditEntry {
   userId: null | string;
   /** The login name; `null` if the user was deleted. */
   userName: null | string;
-  /** The device, administrator or call that it is about. */
+  /** The device, administrator, call or channel that it is about. */
   subjectId: null | string;
   /** `null` if it does not exist any more. */
   subjectName: null | string;
@@ -128,6 +134,52 @@ export interface ChangeUserRequest {
   /** E-mail address, or an empty text to remove it. It counts as confirmed, and the address from before gets a mail. Needs a confirmation. */
   email?: null | string;
 }
+
+/** Only what is named changes. */
+export interface ChannelChangeRequest {
+  /** New name, unique in any case. */
+  name?: null | string;
+  /** One line of up to 250 characters; `""` removes it. */
+  topic?: null | string;
+  /** Whether new users join it. Those who have accounts already do not. */
+  joinsNewUsers?: null | boolean;
+  /** `true` archives (read-only, still found), `false` restores. */
+  archived?: null | boolean;
+}
+
+/** A channel as administrators see it: what it is and who runs it, never what is written in it. */
+export interface ChannelInfo {
+  /** The ID of its conversation. */
+  id: string;
+  /** Unique in the installation, any case. */
+  name: string;
+  /** Public channels are found by every user; private ones only by their members. */
+  visibility: ChannelVisibility;
+  /** One line, or `null`. */
+  topic: null | string;
+  /** Read-only since then; `null` while open. */
+  archivedAt: null | string;
+  /** New users join it when their account is created. */
+  joinsNewUsers: boolean;
+  /** How many. */
+  members: number;
+  /** How many of them are owners; without one, only administrators can make somebody owner. */
+  owners: number;
+  /** When it was created. */
+  createdAt: string;
+  /** Of its newest message, or of the creation. */
+  activeAt: string;
+}
+
+export interface ChannelListAnswer {
+  /** By name. */
+  channels: ChannelInfo[];
+  /** Pass it as `after` for the next page; `null` on the last one. */
+  next: null | string;
+}
+
+/** Who can find and join a channel. */
+export type ChannelVisibility = 'public' | 'private';
 
 export interface CodeAnswer {
   /** Shown only in this answer. */
@@ -401,6 +453,19 @@ export interface MeetyStatus {
   checkedAt: string;
   /** Since the start of Nexus; `null` if there was none. */
   lastRequest: null | LastMeetingRequest;
+}
+
+export interface NewChannelRequest {
+  /** 1 to 80 visible characters on one line, without a leading `#`; unique in any case. */
+  name: string;
+  /** The user who runs it; they become its first member. */
+  owner: string;
+  /** `public` (the default) or `private`. */
+  visibility?: null | ChannelVisibility;
+  /** One line of up to 250 characters. */
+  topic?: null | string;
+  /** New users join it when their account is created. */
+  joinsNewUsers?: boolean;
 }
 
 export interface NewInvitationAnswer {

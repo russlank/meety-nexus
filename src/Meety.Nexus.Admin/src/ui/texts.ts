@@ -77,6 +77,12 @@ export const actionTexts: Record<AuditAction, string> = {
   restoreFiles: 'Put back files',
   emptyQuarantine: 'Delete files set aside',
   changeSettings: 'Change defaults',
+  createChannel: 'Create channel',
+  changeChannel: 'Change channel',
+  archiveChannel: 'Archive channel',
+  restoreChannel: 'Restore channel',
+  makeChannelOwner: 'Make channel owner',
+  deleteChannel: 'Delete channel',
 };
 
 export const mailTexts: Record<MailFailure, string> = {

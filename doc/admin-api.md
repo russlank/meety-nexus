@@ -191,11 +191,32 @@ A user looks like this:
 - Like codes, the code appears only in the answer. Lost it? Withdraw the invitation and create a new one.
   `POST /recovery/revoke-all` withdraws all open invitations too.
 
+### Channels
+
+| Request | Body → answer | Problems |
+|---|---|---|
+| `GET /channels` | → `channels` (each with `id`, `name`, `visibility`, `topic`, `archivedAt`, `joinsNewUsers`, `members`, `owners`, `createdAt`, `activeAt`), `next`. By name, 50 at a time, private and archived ones too; `search` a part of the name, `after={next}` for more | `invalid-search` |
+| `POST /channels` | `name`, `owner` (a user ID), optional `visibility` (`public`, the default, or `private`), `topic`, `joinsNewUsers` → `201` the channel | `invalid-name`, `invalid-conversation`, `user-not-found`, `channel-name-taken` |
+| `GET /channels/{id}` | → the channel | `conversation-not-found` |
+| `PATCH /channels/{id}` | Any of `name`, `topic` (`""` removes it), `joinsNewUsers`, `archived` → the channel | `invalid-name`, `invalid-conversation`, `channel-name-taken`, `conversation-not-found` |
+| `PUT /channels/{id}/owners/{user}` | → the channel. Makes the user owner, adding them if they are not a member | `user-not-found`, `too-many-members`, `conversation-not-found` |
+| `DELETE /channels/{id}` | → `204`. Deletes it for everybody, with its messages and files | `conversation-not-found`, `confirmation-required` |
+
+- **Never content:** administrators see names, topics, members and activity, not messages.
+- **Archiving** keeps the channel, its members and messages, read-only; deleting cannot be undone, so archive first.
+- **`joinsNewUsers`:** accounts created afterwards join the channel (unless it is archived or full); existing users
+  do not. A channel for everybody therefore starts with the flag, before people get accounts.
+- **Owners:** when the last owner leaves, the member there longest becomes owner; `owners` `0` happens only when nobody
+  is left. `PUT /owners/{user}` hands it to somebody, for example after people left.
+- **Who creates them:** with `Nexus:Messages:Channels:Creators` `Administrators`, only this API creates channels.
+- Each change is an audit record: `createchannel`, `changechannel`, `archivechannel`, `restorechannel`,
+  `makechannelowner`, `deletechannel`.
+
 ### State and audit records
 
 | Request | Answer | Problems |
 |---|---|---|
-| `GET /status` | `server`, `database`, `accounts` (`users`, `disabledUsers`, `devices`, `connectedDevices`, `removedUsers`: deleted accounts kept without anything personal, so that their messages keep an author), `calls` (`current` with `id`, `caller` and `recipient` (display names), `type`, `state`, `startedAt`; `currentCount`, `lastDay`, `lastWeek`), `meety`, `mail`, `conversations` (`groups`, `direct`, and `groupsWithoutOwner` and `withoutMembers`: left by accounts deleted before 0.5.0). A part that is `null` could not be determined | |
+| `GET /status` | `server`, `database`, `accounts` (`users`, `disabledUsers`, `devices`, `connectedDevices`, `removedUsers`: deleted accounts kept without anything personal, so that their messages keep an author), `calls` (`current` with `id`, `caller` and `recipient` (display names), `type`, `state`, `startedAt`; `currentCount`, `lastDay`, `lastWeek`), `meety`, `mail`, `conversations` (`channels`, `groups`, `direct`, and `groupsWithoutOwner` and `withoutMembers`: left by accounts deleted before 0.5.0). A part that is `null` could not be determined | |
 | `POST /mail/test` | `address` → `failure`: why the mail server has not taken the mail, or `null` | `invalid-email`, `switched-off` |
 | `GET /audit` | `records`, `more`. The newest first, 50 at a time. `from`, `to`, `action`, `user` choose, `before` continues with older ones | `invalid-search` |
 

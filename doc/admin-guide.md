@@ -122,6 +122,26 @@ it in their own settings; existing accounts keep their choice.
 Signing out a device, disabling and deleting are asked for twice. For deleting,
 Nexus also wants your password, as for changing the e-mail address, if you have not entered it in the last 10 minutes.
 
+## Channels
+
+**Channels** lists every channel by name, private and archived ones too, with its members, last activity and state.
+You see names and members, never messages. **New channel** creates one for an owner (by login name); **Private** keeps
+it to its members, **New users join it** makes every account created later a member, which suits a channel for
+everybody.
+
+Click on a channel:
+
+| You want to | Do this | What happens |
+|---|---|---|
+| Rename it, change its topic | Edit them and press **Save** | Members see it at once. Names are unique, in any case |
+| Stop it taking new members by default | Clear **New users join it** | People who joined stay |
+| Give it somebody to run it | **Make owner** with a login name | They join if they were not a member |
+| Freeze it | **Archive** | Read-only for everybody, still found; **Restore** opens it again |
+| Remove it for good | **Delete** | Its messages and files go too, for everybody. **It cannot be undone**: archive instead if in doubt. Nexus wants your password as for deleting a user |
+
+Whether users can create channels themselves is a setting: `Nexus:Messages:Channels:Creators`, see
+[configuration](configuration.md).
+
 ## Overview
 
 <img src="images/admin-overview.png" width="700" alt="The overview: Nexus, database, Meety, mail, users, calls">

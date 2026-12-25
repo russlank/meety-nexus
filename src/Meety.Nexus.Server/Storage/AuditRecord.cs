@@ -50,6 +50,21 @@ public enum AuditAction
 
     /// <summary>The defaults of the installation changed.</summary>
     ChangeSettings,
+
+    /// <summary>A channel created by an administrator; <see cref="AuditRecord.UserId"/> is its owner.</summary>
+    CreateChannel,
+
+    /// <summary>Name, topic or the default for new users of a channel changed.</summary>
+    ChangeChannel,
+
+    ArchiveChannel,
+    RestoreChannel,
+
+    /// <summary><see cref="AuditRecord.UserId"/> was made owner of the channel, joining it if need be.</summary>
+    MakeChannelOwner,
+
+    /// <summary>With its messages; <see cref="AuditRecord.Count"/> says how many members it had.</summary>
+    DeleteChannel,
 }
 
 /// <summary>Who did what, when, and about whom. Contains IDs instead of names, and never a code, a token

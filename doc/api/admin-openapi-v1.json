@@ -626,6 +626,144 @@
         ]
       }
     },
+    "/admin/v1/channels": {
+      "get": {
+        "tags": [
+          "ChannelAdministrationEndpoints"
+        ],
+        "summary": "Channels by name, 50 at a time",
+        "description": "Public and private ones, archived too. `search`: a part of the name. Never their messages.",
+        "operationId": "AdminChannels",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelListAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "ChannelAdministrationEndpoints"
+        ],
+        "summary": "Create a channel for a user",
+        "description": "Whatever users may create; the owner becomes its first member.",
+        "operationId": "AdminCreateChannel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewChannelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
+      }
+    },
     "/admin/v1/status": {
       "get": {
         "tags": [
@@ -1717,6 +1855,285 @@
         ]
       }
     },
+    "/admin/v1/channels/{id}": {
+      "get": {
+        "tags": [
+          "ChannelAdministrationEndpoints"
+        ],
+        "summary": "One channel",
+        "operationId": "AdminChannel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelInfo"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "ChannelAdministrationEndpoints"
+        ],
+        "summary": "Rename, change the topic, archive or restore a channel",
+        "description": "Its members are told as for a change by an owner.",
+        "operationId": "AdminChangeChannel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "ChannelAdministrationEndpoints"
+        ],
+        "summary": "Delete a channel for everybody",
+        "description": "With its messages, threads, reactions and files; archiving keeps them. Needs a confirmation.",
+        "operationId": "AdminDeleteChannel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
+      }
+    },
+    "/admin/v1/channels/{id}/owners/{user}": {
+      "put": {
+        "tags": [
+          "ChannelAdministrationEndpoints"
+        ],
+        "summary": "Make a user owner of a channel",
+        "description": "Adds them first if they are not a member; they see what the history rule allows.",
+        "operationId": "AdminMakeChannelOwner",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelInfo"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
+      }
+    },
     "/admin/v1/files": {
       "get": {
         "tags": [
@@ -2099,7 +2516,13 @@
           "jobFailed",
           "restoreFiles",
           "emptyQuarantine",
-          "changeSettings"
+          "changeSettings",
+          "createChannel",
+          "changeChannel",
+          "archiveChannel",
+          "restoreChannel",
+          "makeChannelOwner",
+          "deleteChannel"
         ],
         "type": "string",
         "description": "What was done. Stored and shown as words, so existing names stay as they are."
@@ -2198,7 +2621,7 @@
               "null",
               "string"
             ],
-            "description": "The device, administrator or call that it is about.",
+            "description": "The device, administrator, call or channel that it is about.",
             "format": "uuid"
           },
           "subjectName": {
@@ -2313,6 +2736,141 @@
           }
         },
         "description": "Only what is named changes."
+      },
+      "ChannelChangeRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New name, unique in any case."
+          },
+          "topic": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "One line of up to 250 characters; `\"\"` removes it."
+          },
+          "joinsNewUsers": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether new users join it. Those who have accounts already do not."
+          },
+          "archived": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "`true` archives (read-only, still found), `false` restores."
+          }
+        },
+        "description": "Only what is named changes."
+      },
+      "ChannelInfo": {
+        "required": [
+          "id",
+          "name",
+          "visibility",
+          "topic",
+          "archivedAt",
+          "joinsNewUsers",
+          "members",
+          "owners",
+          "createdAt",
+          "activeAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The ID of its conversation.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Unique in the installation, any case."
+          },
+          "visibility": {
+            "description": "Public channels are found by every user; private ones only by their members.",
+            "$ref": "#/components/schemas/ChannelVisibility"
+          },
+          "topic": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "One line, or `null`."
+          },
+          "archivedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Read-only since then; `null` while open.",
+            "format": "date-time"
+          },
+          "joinsNewUsers": {
+            "type": "boolean",
+            "description": "New users join it when their account is created."
+          },
+          "members": {
+            "type": "integer",
+            "description": "How many.",
+            "format": "int32"
+          },
+          "owners": {
+            "type": "integer",
+            "description": "How many of them are owners; without one, only administrators can make somebody owner.",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created.",
+            "format": "date-time"
+          },
+          "activeAt": {
+            "type": "string",
+            "description": "Of its newest message, or of the creation.",
+            "format": "date-time"
+          }
+        },
+        "description": "A channel as administrators see it: what it is and who runs it, never what is written in it."
+      },
+      "ChannelListAnswer": {
+        "required": [
+          "channels",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelInfo"
+            },
+            "description": "By name."
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pass it as `after` for the next page; `null` on the last one."
+          }
+        }
+      },
+      "ChannelVisibility": {
+        "enum": [
+          "public",
+          "private"
+        ],
+        "type": "string",
+        "description": "Who can find and join a channel."
       },
       "CodeAnswer": {
         "required": [
@@ -3144,6 +3702,47 @@
           }
         }
       },
+      "NewChannelRequest": {
+        "required": [
+          "name",
+          "owner"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1 to 80 visible characters on one line, without a leading `#`; unique in any case."
+          },
+          "owner": {
+            "type": "string",
+            "description": "The user who runs it; they become its first member.",
+            "format": "uuid"
+          },
+          "visibility": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`public` (the default) or `private`.",
+                "$ref": "#/components/schemas/ChannelVisibility"
+              }
+            ]
+          },
+          "topic": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "One line of up to 250 characters."
+          },
+          "joinsNewUsers": {
+            "type": "boolean",
+            "description": "New users join it when their account is created.",
+            "default": false
+          }
+        }
+      },
       "NewInvitationAnswer": {
         "required": [
           "invitation",
@@ -3789,6 +4388,9 @@
     },
     {
       "name": "InvitationEndpoints"
+    },
+    {
+      "name": "ChannelAdministrationEndpoints"
     },
     {
       "name": "OperationEndpoints"

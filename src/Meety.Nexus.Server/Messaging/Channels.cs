@@ -67,18 +67,40 @@ public sealed partial class Channels(
         }
 
         Guid me = device.User.Id;
-        return await CreateAsync(name, visibility, topic, history, me, async change =>
+        try
         {
-            await change.RequireSignedInAsync(device).ConfigureAwait(false);
-            return true;
-        }, cancellationToken).ConfigureAwait(false);
+            Guid id = await changes.RunAsync([me], async change =>
+            {
+                await change.RequireSignedInAsync(device).ConfigureAwait(false);
+                Guid created = Conversations.Create(change, New(change, name, visibility, topic, history), [(me, MemberRole.Owner)]);
+                await change.Database.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false); // The name is checked here.
+                return created;
+            }, cancellationToken).ConfigureAwait(false);
+            Created(logger, visibility);
+            return (ConversationOutcome.Done, id);
+        }
+        catch (DbUpdateException exception) when (Conversations.IsUnique(exception))
+        {
+            return (ConversationOutcome.NameTaken, Guid.Empty);
+        }
     }
 
-    /// <summary>A new channel that an administrator creates for <paramref name="owner"/>, whatever the setting for users.</summary>
-    public Task<(ConversationOutcome Outcome, Guid Id)> CreateForAsync(
-        Guid owner, string name, ChannelVisibility visibility, string topic, CancellationToken cancellationToken) =>
-        CreateAsync(name, visibility, topic, history: null, owner,
-            change => Conversations.FindableAsync(change.Database, [owner]), cancellationToken);
+    /// <summary>The row of a new channel, for users and administrators alike. Without <paramref name="history"/>, public
+    /// channels show everything to whoever joins, private ones what comes after.</summary>
+    internal static Conversation New(
+        Change change, string name, ChannelVisibility visibility, string topic, HistoryRule? history, bool joinsNewUsers = false) => new()
+        {
+            Id = Guid.CreateVersion7(),
+            Kind = ConversationKind.Channel,
+            Name = name,
+            NameKey = ChannelNames.Key(name),
+            Visibility = visibility,
+            Topic = topic.Length == 0 ? null : topic,
+            History = history ?? (visibility == ChannelVisibility.Public ? HistoryRule.All : HistoryRule.Joined),
+            JoinsNewUsers = joinsNewUsers,
+            CreatedAt = change.Now,
+            ActiveAt = change.Now,
+        };
 
     /// <summary>The own user joins a public channel. Joining one of the own channels again changes nothing; a private channel
     /// of others is not found, as if it did not exist.</summary>
@@ -104,8 +126,7 @@ public sealed partial class Channels(
                 return Task.FromResult(ConversationOutcome.TooManyMembers);
             }
 
-            long visibleAfter = channel.History == HistoryRule.All ? 0 : channel.LastSequence;
-            scope.Database.ConversationMembers.Add(Conversations.Membership(channel, me, MemberRole.Member, scope.Change.Now, visibleAfter));
+            scope.Database.ConversationMembers.Add(Conversations.Membership(channel, me, MemberRole.Member, scope.Change.Now, VisibleAfter(channel)));
             new ConversationScope(scope.Change, channel, [.. scope.Members, me]).Advance();
             return Task.FromResult(ConversationOutcome.Done);
         }, cancellationToken);
@@ -129,6 +150,9 @@ public sealed partial class Channels(
             return Task.FromResult(ConversationOutcome.Done);
         }, cancellationToken);
 
+    /// <summary>Where a new member's view begins, by the history rule.</summary>
+    internal static long VisibleAfter(Conversation channel) => channel.History == HistoryRule.All ? 0 : channel.LastSequence;
+
     /// <summary>Archives or restores, also for an administrator. Archiving again keeps the first time.</summary>
     internal static void Archive(ConversationScope scope, bool archived)
     {
@@ -138,48 +162,6 @@ public sealed partial class Channels(
         if (channel.ArchivedAt != before)
         {
             scope.Advance();
-        }
-    }
-
-    private async Task<(ConversationOutcome Outcome, Guid Id)> CreateAsync(
-        string name, ChannelVisibility visibility, string topic, HistoryRule? history, Guid owner, Func<Change, Task<bool>> ownerFound,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            Guid id = await changes.RunAsync([owner], async change =>
-            {
-                if (!await ownerFound(change).ConfigureAwait(false))
-                {
-                    return Guid.Empty;
-                }
-
-                Guid created = Conversations.Create(change, new Conversation
-                {
-                    Id = Guid.CreateVersion7(),
-                    Kind = ConversationKind.Channel,
-                    Name = name,
-                    NameKey = ChannelNames.Key(name),
-                    Visibility = visibility,
-                    Topic = topic.Length == 0 ? null : topic,
-                    History = history ?? (visibility == ChannelVisibility.Public ? HistoryRule.All : HistoryRule.Joined),
-                    CreatedAt = change.Now,
-                    ActiveAt = change.Now,
-                }, [(owner, MemberRole.Owner)]);
-                await change.Database.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false); // The name is checked here.
-                return created;
-            }, cancellationToken).ConfigureAwait(false);
-            if (id == Guid.Empty)
-            {
-                return (ConversationOutcome.UserNotFound, id);
-            }
-
-            Created(logger, visibility);
-            return (ConversationOutcome.Done, id);
-        }
-        catch (DbUpdateException exception) when (Conversations.IsUnique(exception))
-        {
-            return (ConversationOutcome.NameTaken, Guid.Empty);
         }
     }
 
@@ -214,8 +196,7 @@ public static class DefaultChannels
                 continue;
             }
 
-            long visibleAfter = channel.History == HistoryRule.All ? 0 : channel.LastSequence;
-            change.Database.ConversationMembers.Add(Conversations.Membership(channel, user, MemberRole.Member, change.Now, visibleAfter));
+            change.Database.ConversationMembers.Add(Conversations.Membership(channel, user, MemberRole.Member, change.Now, Channels.VisibleAfter(channel)));
             new ConversationScope(change, channel, [.. members, user]).Advance();
         }
     }

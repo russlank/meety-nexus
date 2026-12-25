@@ -363,3 +363,43 @@ describe('invitations', () => {
     });
   });
 });
+
+describe('channels', () => {
+  it('creates one for an owner, archives it, and deletes it after the password', async () => {
+    await openSignedIn('#/channels');
+    expect(await screen.findByText('No channels found.')).toBeVisible();
+
+    type('Name', '#Announcements');
+    type('Owner', 'alice');
+    type('Topic (optional)', 'News');
+    fireEvent.click(screen.getByLabelText('New users join it'));
+    click('Create');
+    expect(await screen.findByRole('heading', { name: '#Announcements' })).toBeVisible();
+    expect(
+      server.asked.find((asked) => asked.method === 'POST' && asked.path === 'channels')?.content,
+    ).toEqual({
+      name: '#Announcements',
+      owner: alice.id,
+      visibility: 'public',
+      topic: 'News',
+      joinsNewUsers: true,
+    });
+    expect(server.asked.some(({ path }) => path === 'users?loginName=alice')).toBe(true);
+
+    click('Archive');
+    expect(await screen.findByRole('button', { name: 'Restore' })).toBeVisible();
+    expect(screen.getByText(/^Public, 1 member, 1 owner\..*Archived/)).toBeVisible();
+
+    type('Login name', 'alice');
+    click('Make owner');
+    expect(await screen.findByText(/2 owners/)).toBeVisible();
+
+    server.confirmed = false;
+    click('Delete…');
+    click('Delete');
+    const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.change(dialog.getByLabelText('Password'), { target: { value: 'right' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('No channels found.')).toBeVisible();
+  });
+});

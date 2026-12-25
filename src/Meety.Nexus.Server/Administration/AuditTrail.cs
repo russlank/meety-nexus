@@ -13,7 +13,7 @@ namespace Meety.Nexus.Server.Administration;
 /// <param name="AdministratorName"><c>null</c> if there is no such administrator any more.</param>
 /// <param name="UserId">Whom it is about.</param>
 /// <param name="UserName">The login name; <c>null</c> if the user was deleted.</param>
-/// <param name="SubjectId">The device, administrator or call that it is about.</param>
+/// <param name="SubjectId">The device, administrator, call or channel that it is about.</param>
 /// <param name="SubjectName"><c>null</c> if it does not exist any more.</param>
 /// <param name="Count">How many, for actions about many.</param>
 public sealed record AuditEntry(
@@ -51,7 +51,9 @@ public sealed class AuditTrail(IDbContextFactory<NexusDbContext> contexts)
                     record.UserId, database.Users.Where(row => row.Id == record.UserId).Select(row => row.LoginName).SingleOrDefault(),
                     record.SubjectId,
                     database.Administrators.Where(row => row.Id == record.SubjectId).Select(row => row.Name).SingleOrDefault()
-                        ?? database.Devices.Where(row => row.Id == record.SubjectId).Select(row => row.Name).SingleOrDefault(),
+                        ?? database.Devices.Where(row => row.Id == record.SubjectId).Select(row => row.Name).SingleOrDefault()
+                        ?? database.Conversations.Where(row => row.Id == record.SubjectId && row.Kind == ConversationKind.Channel)
+                            .Select(row => "#" + row.Name).SingleOrDefault(),
                     record.Count))
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
             return ([.. found.Take(PageSize)], found.Count > PageSize);

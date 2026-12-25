@@ -1,5 +1,3 @@
-using System.Buffers.Text;
-using System.Text;
 using Meety.Nexus.Server.Accounts;
 using Meety.Nexus.Server.Hosting;
 using Meety.Nexus.Server.Messaging;
@@ -70,7 +68,7 @@ public static class ChannelEndpoints
         (string, Guid)? from = null;
         if (after is not null)
         {
-            if (ParseCursor(after) is not { } cursor)
+            if (ChannelNames.ParseCursor(after) is not { } cursor)
             {
                 return Invalid("This is not a value of `next`.");
             }
@@ -85,7 +83,7 @@ public static class ChannelEndpoints
 
         IReadOnlyList<ChannelView> page = await channels.FindAsync(context.Device(), query, from, Channels.PageSize, context.RequestAborted)
             .ConfigureAwait(false);
-        string? next = page.Count == Channels.PageSize ? Cursor(page[^1]) : null;
+        string? next = page.Count == Channels.PageSize ? ChannelNames.Cursor(page[^1].Id, page[^1].Name) : null;
         return TypedResults.Ok(new ChannelsAnswer(
             [.. page.Select(channel => new ChannelSummaryItem(channel.Id, channel.Name, ConversationEndpoints.Item(channel.Facts)!, channel.Members, channel.Joined))],
             next));
@@ -129,19 +127,4 @@ public static class ChannelEndpoints
         outcome == ConversationOutcome.Done ? TypedResults.NoContent() : ConversationProblems.Refused(outcome);
 
     private static ProblemHttpResult Invalid(string detail) => Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidConversation, detail);
-
-    /// <summary>The name key and ID of the last channel of a page, opaque to clients.</summary>
-    private static string Cursor(ChannelView last) =>
-        Base64Url.EncodeToString(Encoding.UTF8.GetBytes($"{last.Id:N}{ChannelNames.Key(last.Name)}"));
-
-    private static (string NameKey, Guid Id)? ParseCursor(string text)
-    {
-        if (text.Length > 512 || !Base64Url.IsValid(text))
-        {
-            return null;
-        }
-
-        string plain = Encoding.UTF8.GetString(Base64Url.DecodeFromChars(text));
-        return plain.Length > 32 && Guid.TryParseExact(plain[..32], "N", out Guid id) ? (plain[32..], id) : null;
-    }
 }

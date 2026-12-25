@@ -45,6 +45,7 @@ All notable changes are recorded here. The format follows
   browsers get a new cookie, programs the header `Nexus-Token`; they are refused from 0.7. Rotation with
   `NEXUS_PREVIOUS_SIGNING_KEY`; the dashboard counts devices still on an older key; metric `nexus.secrets.refused`.
   A migration adds the key of each device's token.
+- The web client uses UI library 0.9.0 (formatted messages, mentions, formatting in the composer, drafts).
 
 ## [0.5.1] - 2026-12-25
 

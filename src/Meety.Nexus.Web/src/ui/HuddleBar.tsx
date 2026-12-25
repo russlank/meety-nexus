@@ -25,11 +25,12 @@ export function HuddleBar({
   owner: boolean;
   connected: boolean;
   /** Missing where this client cannot open its meeting. Runs inside the click. */
-  onJoin: (() => void) | undefined;
+  onJoin: (() => Promise<void>) | undefined;
   onEnd: () => Promise<void>;
 }) {
   const [asking, setAsking] = useState(false);
   const ending = useAction();
+  const joining = useAction();
   const endsSoon = useEndsSoon(huddle.endsAt);
   const people = huddle.people.flatMap(
     (id) => members.find(({ user }) => user.id === id)?.user ?? [],
@@ -53,7 +54,11 @@ export function HuddleBar({
               : `Huddle · ${peopleText(huddle.count)}`}
         </span>
         {onJoin && !starting && (
-          <Button variant={huddle.youAreIn ? 'secondary' : 'primary'} onClick={onJoin}>
+          <Button
+            variant={huddle.youAreIn ? 'secondary' : 'primary'}
+            disabled={joining.busy}
+            onClick={() => void joining.run(onJoin)}
+          >
             {huddle.youAreIn ? 'Join here' : 'Join'}
           </Button>
         )}
@@ -81,7 +86,7 @@ export function HuddleBar({
           Everybody leaves the huddle.
         </InlineConfirm>
       )}
-      <ErrorMessage>{ending.problem}</ErrorMessage>
+      <ErrorMessage>{ending.problem || joining.problem}</ErrorMessage>
     </section>
   );
 }

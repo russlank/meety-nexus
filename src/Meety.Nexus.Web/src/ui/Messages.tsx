@@ -61,6 +61,7 @@ export function MessagesPage({
     threadOf && threadOf.chat === openId && shown?.mode === 'chat' ? threadOf.root : null;
   useEffect(() => (root ? client.openThread(root) : undefined), [client, root, openId]);
   const listing = useAction();
+  const starting = useAction();
   const chat = state.open?.id === openId ? state.open : null;
   const details = chat?.details ?? null;
   const names = useMemo(
@@ -187,8 +188,8 @@ export function MessagesPage({
               <IconButton
                 label="Start huddle"
                 icon={<Icon name="huddle" />}
-                disabled={!connected}
-                onClick={() => client.startHuddle(chat.id)}
+                disabled={!connected || starting.busy}
+                onClick={() => void starting.run(() => client.startHuddle(chat.id))}
               />
             )}
             {(details?.kind === 'group' || details?.kind === 'channel') && (
@@ -221,8 +222,9 @@ export function MessagesPage({
         closed={closed}
         actions={actions(false)}
         bar={
-          huddle &&
-          details && (
+          !huddle || !details ? (
+            starting.problem && <ErrorMessage>{starting.problem}</ErrorMessage>
+          ) : (
             <HuddleBar
               huddle={huddle}
               members={details.members}

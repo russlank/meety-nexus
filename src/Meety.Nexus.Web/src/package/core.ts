@@ -7,11 +7,13 @@ export {
   ringTones,
   type ClientState,
   type HistoryState,
+  type HuddleTarget,
   type Notifications,
   type Platform,
   type Ringing,
   type RingTone,
   type ShownCall,
+  type ShownHuddle,
   type Sound,
 } from '../app';
 export {

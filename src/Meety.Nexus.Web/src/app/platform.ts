@@ -116,6 +116,9 @@ export interface Platform {
   /** Opens a page beside this one that becomes the meeting of a huddle; directly in a click, as `openMeetingPage`.
    * Missing where the client has no such page: huddles can then only be seen. Returns what closes the page again. */
   openHuddlePage?(target: HuddleTarget): () => void;
+  /** This page asks for the link of a huddle itself, and the program opens the meeting from the answer, as the desktop
+   * program does: `openHuddlePage` then only says that a meeting is coming. */
+  readonly joinsHuddlesHere?: boolean;
   /** Whenever this page is opened with a one-time code in its address, also the first time. */
   onCode(listener: (code: string) => void): () => void;
   /** Removes the code from the address. */

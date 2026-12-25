@@ -429,12 +429,25 @@ export class Client {
    * join as the user while it is valid: show it on request only, and keep it only in memory. */
   linkForAnotherDevice = (id: string) => this.#api.joinElsewhere(id, this.#life.signal);
 
-  /** Starts the huddle of a group or channel, or joins the one that runs there, on a page of its own. Call this directly
-   * in the click. */
-  startHuddle = (conversation: string) => this.#platform.openHuddlePage?.({ start: conversation });
+  /** Starts the huddle of a group or channel, or joins the one that runs there. Call this directly in the click. */
+  startHuddle = (conversation: string) => this.#openHuddle({ start: conversation });
 
-  /** Joins a running huddle on a page of its own. Call this directly in the click. */
-  joinHuddle = (id: string) => this.#platform.openHuddlePage?.({ join: id });
+  /** Joins a running huddle. Call this directly in the click. */
+  joinHuddle = (id: string) => this.#openHuddle({ join: id });
+
+  /** On a page of its own, which does the rest; or, where the program opens meetings from the answers, here. */
+  async #openHuddle(target: HuddleTarget) {
+    const close = this.#platform.openHuddlePage?.(target);
+    if (!close || !this.#platform.joinsHuddlesHere) return;
+    try {
+      await this.#huddles.link(target, this.#platform.departure, this.#life.signal);
+    } catch (error) {
+      close();
+      throw error;
+    } finally {
+      this.#conversations.refresh();
+    }
+  }
 
   /** Closes the page that would have become a huddle. */
   closeHuddlePage = () => this.#finish(() => this.#platform.leave());

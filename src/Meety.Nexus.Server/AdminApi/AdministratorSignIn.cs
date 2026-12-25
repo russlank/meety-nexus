@@ -59,9 +59,14 @@ public sealed class AdministratorSignIn(
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (Context.Entrance() != Entrance.Admin || !Request.Cookies.TryGetValue(CookieName, out string? token)
-            || await sessions.FindAsync(token, Request.Headers.ContainsKey(ByPersonHeader), Context.RequestAborted).ConfigureAwait(false) is not { } who)
+            || await sessions.FindAsync(token, Request.Headers.ContainsKey(ByPersonHeader), Context.RequestAborted).ConfigureAwait(false) is not ({ } who, var replacement))
         {
             return AuthenticateResult.NoResult();
+        }
+
+        if (replacement is not null)
+        {
+            Response.Cookies.Append(CookieName, replacement, Cookie(null));
         }
 
         Context.Features.Set(who);

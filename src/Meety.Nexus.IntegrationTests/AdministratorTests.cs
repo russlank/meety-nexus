@@ -33,7 +33,7 @@ public sealed class AdministratorTests(PostgresServer postgres)
 
         AdminPage.Answer answer = await page.SetupAsync(code);
         Assert.Equal((HttpStatusCode.Created, "root"), (answer.Status, answer.Body.GetProperty("name").GetString()));
-        Assert.Matches("^__Host-nexus-admin=[A-Za-z0-9_-]{43}; path=/; secure; samesite=strict; httponly$", answer.SetCookie);
+        Assert.Matches("^__Host-nexus-admin=[A-Za-z0-9_-]{64}; path=/; secure; samesite=strict; httponly$", answer.SetCookie);
         Assert.Equal(HttpStatusCode.OK, (await page.GetAsync("session")).Status);
         Assert.Equal(Problems.CodeNotValid, (await new AdminPage(server).SetupAsync(code)).Type);
 
@@ -154,7 +154,7 @@ public sealed class AdministratorTests(PostgresServer postgres)
         await using RunningServer server = await StartAsync();
         AdminPage page = await AdminPage.SignInAsync(server);
         string token = page.Cookie!.Split('=')[1];
-        SignedInAdministrator who = (await server.Services.GetRequiredService<AdminSessions>().FindAsync(token, true, Cancelled))!;
+        SignedInAdministrator who = (await server.Services.GetRequiredService<AdminSessions>().FindAsync(token, true, Cancelled))!.Value.Who;
         await server.CommandAsync("admin", "reset", "root");
         await Assert.ThrowsAsync<SignedOutException>(() =>
             server.Services.GetRequiredService<UserAdministration>().CreateAsync(who.Actor, "alice", "Alice", null, Cancelled));

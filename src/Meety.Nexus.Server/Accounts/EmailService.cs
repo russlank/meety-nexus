@@ -24,7 +24,7 @@ public enum EmailOutcome
 /// <summary>The e-mail addresses of users: confirming, changing and removing them, and the codes to sign in with.</summary>
 public sealed partial class EmailService(
     Changes changes, IDbContextFactory<NexusDbContext> contexts, Mailer mailer, EmailMessages messages, EmailLimits limits,
-    IOptions<EmailOptions> options, TimeProvider time, ILogger<EmailService> logger)
+    IOptions<EmailOptions> options, TimeProvider time, Secrets secrets, ILogger<EmailService> logger)
 {
     /// <summary>Users can give an address.</summary>
     public bool IsOn => mailer.IsOn;
@@ -73,7 +73,7 @@ public sealed partial class EmailService(
         }
 
         Guid me = device.User.Id;
-        (string code, byte[] hash) = Secrets.NewCodeWithHash();
+        (string code, byte[] hash) = secrets.NewCodeWithHash(SecretPurpose.Email);
         DateTimeOffset expires = await changes.RunAsync([me], async change =>
         {
             await change.RequireSignedInAsync(device).ConfigureAwait(false);
@@ -100,7 +100,7 @@ public sealed partial class EmailService(
     public async Task<EmailOutcome> ConfirmAsync(SignedInDevice device, string? typedCode, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(device);
-        if (Secrets.HashCode(typedCode) is not { } hash)
+        if (secrets.HashCode(SecretPurpose.Email, typedCode) is not { } hash)
         {
             return EmailOutcome.CodeNotValid;
         }
@@ -191,7 +191,7 @@ public sealed partial class EmailService(
             return;
         }
 
-        (string code, byte[] hash) = Secrets.NewCodeWithHash();
+        (string code, byte[] hash) = secrets.NewCodeWithHash(SecretPurpose.Enrolment);
         (string Email, DateTimeOffset ExpiresAt)? sent = await changes.RunAsync<(string, DateTimeOffset)?>([], async change =>
         {
             if (await change.Database.Users.AsNoTracking().SingleOrDefaultAsync(row => row.EmailKey == key, CancellationToken.None).ConfigureAwait(false) is not { } user)

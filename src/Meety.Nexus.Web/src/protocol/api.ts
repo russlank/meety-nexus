@@ -123,6 +123,9 @@ export interface ApiOptions {
   baseUrl?: string;
   /** For programs. A browser uses its cookie. */
   token?: string;
+  /** For programs: the server replaced the token (header `Nexus-Token`). Store it at once; this client sends it
+   * from now on. */
+  onToken?: (token: string) => void;
   fetch?: typeof fetch;
   /** For files, with their progress. By default with `fetch` if it is given. */
   upload?: Uploader;
@@ -130,6 +133,9 @@ export interface ApiOptions {
    * counts. Nothing else depends on it. */
   client?: string;
 }
+
+/** The token to use from now on, when the server replaces it. */
+const tokenHeader = 'Nexus-Token';
 
 const answerTimeout = 10_000;
 /** Nexus waits for Meety, at most 20 seconds. */
@@ -150,7 +156,8 @@ const ids = isListOf('users', isIdText);
 
 export class Api {
   readonly #baseUrl: string;
-  readonly #token: string | undefined;
+  #token: string | undefined;
+  readonly #onToken: ((token: string) => void) | undefined;
   readonly #fetch: typeof fetch;
   readonly #upload: Uploader;
   readonly #client: string | undefined;
@@ -158,6 +165,7 @@ export class Api {
   constructor(options: ApiOptions = {}) {
     this.#baseUrl = options.baseUrl ?? '';
     this.#token = options.token;
+    this.#onToken = options.onToken;
     this.#client = options.client === undefined ? undefined : clientHeader(options.client);
     this.#fetch = options.fetch ?? ((...request) => fetch(...request));
     this.#upload = options.upload ?? uploader(options.fetch);
@@ -806,14 +814,14 @@ export class Api {
     };
   }
 
-  #send(method: string, path: string, request: ApiRequest) {
+  async #send(method: string, path: string, request: ApiRequest) {
     const headers = this.#authorization();
     if (request.file) {
       headers['Content-Type'] = request.file.type;
     } else if (request.content !== undefined) {
       headers['Content-Type'] = 'application/json';
     }
-    return this.#fetch(`${this.#baseUrl}/api/v1${path}`, {
+    const response = await this.#fetch(`${this.#baseUrl}/api/v1${path}`, {
       method,
       headers,
       body:
@@ -821,6 +829,15 @@ export class Api {
       signal: request.signal ?? null,
       cache: 'no-store',
     });
+    this.#renewed(response.headers.get(tokenHeader));
+    return response;
+  }
+
+  /** Only a program has a token to replace; a browser gets a new cookie instead. */
+  #renewed(token: string | null) {
+    if (!token || !this.#token || token === this.#token) return;
+    this.#token = token;
+    this.#onToken?.(token);
   }
 }
 

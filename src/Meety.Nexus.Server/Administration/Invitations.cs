@@ -57,7 +57,7 @@ public enum InvitationOutcome
 /// <see cref="AccountService.RegisterAsync"/>.</summary>
 public sealed partial class Invitations(
     Changes changes, IDbContextFactory<NexusDbContext> contexts, Mailer mailer, EmailMessages messages, PublicAddress address, TimeProvider time,
-    ILogger<Invitations> logger)
+    Secrets secrets, ILogger<Invitations> logger)
 {
     /// <summary>The newest so many are listed. Housekeeping keeps the list short anyway.</summary>
     public const int ListLimit = 200;
@@ -110,7 +110,7 @@ public sealed partial class Invitations(
         }
 
         string? key = email is null ? null : EmailAddresses.Key(email);
-        (string code, byte[] hash) = Secrets.NewCodeWithHash();
+        (string code, byte[] hash) = secrets.NewCodeWithHash(SecretPurpose.Invitation);
         Guid id = Guid.NewGuid();
         (InvitationOutcome outcome, Invitation? made) = await changes.RunAsync<(InvitationOutcome, Invitation?)>([], async change =>
         {

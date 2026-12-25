@@ -34,6 +34,7 @@ fill() { if grep -q "^$1=\$" <<<"$text"; then text="$(sed "s|^$1=\$|$1=$2|" <<<"
 secret() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
 
 fill NEXUS_DATABASE_PASSWORD "$(secret)"
+fill NEXUS_SIGNING_KEY "$(head -c32 /dev/urandom | base64)"
 fill MEETY_LIVEKIT_API_SECRET "$(secret)"
 fill MEETY_CREATION_CODE "$(secret | cut -c1-12)"
 fill MEETY_SCHEDULING_SIGNING_SECRET "$(head -c32 /dev/urandom | base64)"

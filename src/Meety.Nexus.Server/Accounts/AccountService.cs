@@ -38,7 +38,7 @@ public enum RegistrationOutcome
 /// <summary>Signing in, and finding others.</summary>
 public sealed partial class AccountService(
     Changes changes, IDbContextFactory<NexusDbContext> contexts, EmailService emails, IOptions<MessagingOptions> messaging,
-    ILogger<AccountService> logger)
+    Secrets secrets, ILogger<AccountService> logger)
 {
     public const int MinSearchLength = 2;
     public const int MaxSearchResults = 20;
@@ -50,7 +50,7 @@ public sealed partial class AccountService(
     public async Task<NewCode> CreateCodeAsync(SignedInDevice device, TimeSpan validity, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(device);
-        (string code, byte[] hash) = Secrets.NewCodeWithHash();
+        (string code, byte[] hash) = secrets.NewCodeWithHash(SecretPurpose.Enrolment);
         NewCode created = await changes.RunAsync([device.User.Id], async change =>
         {
             await change.RequireSignedInAsync(device).ConfigureAwait(false);
@@ -63,20 +63,21 @@ public sealed partial class AccountService(
     /// <summary>Uses a code to sign in a device.</summary>
     /// <param name="typedCode">As the person typed it.</param>
     /// <param name="deviceName">Result of <see cref="Names.Clean"/>.</param>
-    /// <param name="chosenToken">A token that the program has made itself, accepted by <see cref="Secrets.HashToken"/>. If the answer
+    /// <param name="chosenToken">The random part of a token that the program has chosen itself, accepted by
+    /// <see cref="Secrets.CompleteToken"/>; the answer has the whole token. If the answer
     /// is lost, the same request again gives the same device: only who was here the first time knows the token.</param>
     /// <param name="cancellationToken">See <see cref="Changes.RunAsync"/>.</param>
     /// <returns><c>null</c> if the code is unknown, used, replaced or too old. Which of these it was
     /// is not told to anybody.</returns>
     public async Task<Enrolment?> EnrolAsync(string? typedCode, string deviceName, string? chosenToken, CancellationToken cancellationToken)
     {
-        if (Secrets.HashCode(typedCode) is not { } hash)
+        if (secrets.HashCode(SecretPurpose.Enrolment, typedCode) is not { } hash)
         {
             return null;
         }
 
-        string token = chosenToken ?? Secrets.NewToken();
-        byte[] tokenHash = Secrets.HashToken(token) ?? throw new ArgumentException("Not a token.", nameof(chosenToken));
+        string token = IssueToken(chosenToken);
+        byte[] tokenHash = Secrets.HashOfIssued(token);
         Guid deviceId = Guid.NewGuid();
         Enrolment? enrolment = await changes.RunAsync([], async change =>
         {
@@ -116,6 +117,7 @@ public sealed partial class AccountService(
                 UserId = user.Id,
                 Name = deviceName,
                 TokenHash = tokenHash,
+                TokenKey = secrets.CurrentKeyId,
                 EnrolledAt = change.Now,
                 LastContactAt = change.Now,
             });
@@ -139,7 +141,7 @@ public sealed partial class AccountService(
     /// <returns><c>null</c> if it is no invitation that can still be used. Which reason it was is not told.</returns>
     public async Task<(DateTimeOffset ExpiresAt, string? Email)?> CheckInvitationAsync(string? typedCode, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (Secrets.HashCode(typedCode) is not { } hash)
+        if (secrets.HashCode(SecretPurpose.Invitation, typedCode) is not { } hash)
         {
             return null;
         }
@@ -165,13 +167,13 @@ public sealed partial class AccountService(
         string? typedCode, string loginName, string displayName, string deviceName, string? chosenToken, CancellationToken cancellationToken)
     {
         string key = Names.LoginKey(loginName) ?? throw new ArgumentException("Not a login name.", nameof(loginName));
-        if (Secrets.HashCode(typedCode) is not { } hash)
+        if (secrets.HashCode(SecretPurpose.Invitation, typedCode) is not { } hash)
         {
             return (RegistrationOutcome.CodeNotValid, null);
         }
 
-        string token = chosenToken ?? Secrets.NewToken();
-        byte[] tokenHash = Secrets.HashToken(token) ?? throw new ArgumentException("Not a token.", nameof(chosenToken));
+        string token = IssueToken(chosenToken);
+        byte[] tokenHash = Secrets.HashOfIssued(token);
         Guid userId = Guid.NewGuid();
         Guid deviceId = Guid.NewGuid();
         bool withEmail = true;
@@ -226,6 +228,7 @@ public sealed partial class AccountService(
                         UserId = userId,
                         Name = deviceName,
                         TokenHash = tokenHash,
+                        TokenKey = secrets.CurrentKeyId,
                         EnrolledAt = change.Now,
                         LastContactAt = change.Now,
                     });
@@ -256,24 +259,51 @@ public sealed partial class AccountService(
         }
     }
 
-    /// <returns><c>null</c> if the token belongs to no device.</returns>
-    public async Task<SignedInDevice?> FindDeviceAsync(string token, CancellationToken cancellationToken)
+    /// <summary>The device of a token: form and tag first, in memory, then the database. A token without a tag, or
+    /// signed with an older key, is replaced: the device keeps the replacement from now on, and the old one still finds
+    /// it, so requests already on their way are not refused.</summary>
+    /// <returns><c>null</c> if the token belongs to no device; otherwise the device, and the token to use from now on if
+    /// it is to change.</returns>
+    public async Task<(SignedInDevice Device, string? Replacement)?> FindDeviceAsync(string token, CancellationToken cancellationToken)
     {
-        if (Secrets.HashToken(token) is not { } hash)
+        if (secrets.CheckToken(SecretPurpose.Device, token) is not { } check)
         {
             return null;
         }
 
+        byte[] hash = check.Hash;
+        byte[] former = check.Former ?? check.Hash;
         NexusDbContext database = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (database.ConfigureAwait(false))
         {
-            return await database.Devices
-                .Where(device => device.TokenHash == hash)
+            var found = await database.Devices
+                .Where(device => device.TokenHash == hash || device.TokenHash == former)
                 .Join(database.Users.Where(user => !user.Disabled), device => device.UserId, user => user.Id,
-                    (device, user) => new SignedInDevice(device.Id, device.Name, new Person(user.Id, user.LoginName, user.DisplayName, user.Picture)))
+                    (device, user) => new { device.TokenHash, Device = new SignedInDevice(device.Id, device.Name, new Person(user.Id, user.LoginName, user.DisplayName, user.Picture)) })
                 .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+            if (found is null)
+            {
+                return null;
+            }
+
+            if (check.Replacement is not null && found.TokenHash.AsSpan().SequenceEqual(former))
+            {
+                Guid id = found.Device.DeviceId;
+                string key = check.KeyId;
+                await changes.RunAsync([], change => change.Database.Devices.Where(device => device.Id == id && device.TokenHash == former)
+                    .ExecuteUpdateAsync(set => set.SetProperty(device => device.TokenHash, hash).SetProperty(device => device.TokenKey, key), CancellationToken.None),
+                    cancellationToken).ConfigureAwait(false);
+                TokenReplaced(logger, id);
+            }
+
+            return (found.Device, check.Replacement);
         }
     }
+
+    /// <summary>A new token, or the whole one for the random part a program chose.</summary>
+    private string IssueToken(string? chosen) =>
+        chosen is null ? secrets.NewToken(SecretPurpose.Device)
+            : secrets.CompleteToken(SecretPurpose.Device, chosen) ?? throw new ArgumentException("Not the random part of a token.", nameof(chosen));
 
     /// <summary>Checks a device again that was found earlier in the same request.</summary>
     /// <exception cref="SignedOutException">It was removed meanwhile, or its user disabled.</exception>
@@ -346,4 +376,7 @@ public sealed partial class AccountService(
 
     [LoggerMessage(EventId = 2002, Level = LogLevel.Information, Message = "Device {DeviceId} signed in for user {UserId}")]
     private static partial void DeviceEnrolled(ILogger logger, Guid deviceId, Guid userId);
+
+    [LoggerMessage(EventId = 2042, Level = LogLevel.Information, Message = "Device {DeviceId} got a token signed with the current key")]
+    private static partial void TokenReplaced(ILogger logger, Guid deviceId);
 }

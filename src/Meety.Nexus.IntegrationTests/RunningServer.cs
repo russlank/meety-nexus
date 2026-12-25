@@ -35,6 +35,12 @@ public sealed class RunningServer : ITestServer, IAsyncDisposable
     };
 
     /// <summary>The address under which browsers would reach the client.</summary>
+
+    /// <summary>What a program sends when it chooses its token: 32 random bytes as Base64url.</summary>
+    public static string RandomPart() => System.Buffers.Text.Base64Url.EncodeToString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+
+    /// <summary>For tests only: tokens and codes are signed with it.</summary>
+    public const string SigningKey = "dGVzdC1zaWduaW5nLWtleS1ub3QtZm9yLXByb2R1Y3Rpb24=";
     public const string Origin = "https://nexus.test";
 
     /// <summary>The address of Nexus Admin.</summary>
@@ -85,6 +91,7 @@ public sealed class RunningServer : ITestServer, IAsyncDisposable
                 ["Nexus:Meety:PublicUrl"] = FakeMeety.PublicUrl,
                 ["Nexus:Meety:ApiUrl"] = "http://127.0.0.1:9", // Nobody answers there.
                 ["Nexus:Meety:ApiKey"] = FakeMeety.Key,
+                ["Nexus:Secrets:SigningKeys:0"] = SigningKey,
                 ["Nexus:Admin:SocketPath"] = socketPath,
                 ["Nexus:Admin:PublicBaseUrl"] = AdminOrigin,
                 ["Nexus:Admin:ListenUrl"] = $"http://127.0.0.1:{FreePort()}", // The server tells its entrances apart by the port.

@@ -24,6 +24,10 @@ public static class Metrics
     public static Counter<long> Admissions { get; } =
         Nexus.CreateCounter<long>("nexus.meetings.admissions", "{request}", "Requests to Meety to let somebody in, by outcome");
 
+    /// <summary>Label: <c>purpose</c>. Tokens and codes whose tag does not fit: forged, guessed, or of a key that was removed.</summary>
+    public static Counter<long> SecretsRefused { get; } =
+        Nexus.CreateCounter<long>("nexus.secrets.refused", "{secret}", "Tokens and codes refused by their tag, before the database");
+
     public static Counter<long> MessagesSent { get; } = Nexus.CreateCounter<long>("nexus.messages.sent", "{message}", "Messages written in conversations");
 
     public static Counter<long> AttachmentsStored { get; } = Nexus.CreateCounter<long>("nexus.attachments.stored", "{file}", "Files uploaded and stored");

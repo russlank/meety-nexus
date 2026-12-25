@@ -257,7 +257,8 @@ If somebody may have had a copy of **the server, the database or `.env`**:
    database](#change-the-password-of-the-database), and the key of Meety's
    integration API and the notification secret, in Meety and here. If LiveKit belongs to this
    installation, also `MEETY_LIVEKIT_API_SECRET`. With notifications, also
-   `NEXUS_WEB_PUSH_PRIVATE_KEY`: browsers subscribe again when their users open Nexus. Then
+   `NEXUS_WEB_PUSH_PRIVATE_KEY`: browsers subscribe again when their users open Nexus. And a new
+   `NEXUS_SIGNING_KEY`, with no previous one: everybody is signed out already. Then
    `docker compose up -d --wait` and `./verify.sh`.
 5. **Read the audit records** for actions that nobody of you has done. Somebody with access to the
    server could have changed them, too.
@@ -311,6 +312,7 @@ Besides the metrics of ASP.NET Core, .NET and Npgsql there are these:
 | `nexus.streams.open` | | Open event streams |
 | `nexus.streams.closed` | `reason` | Streams that were closed |
 | `nexus.sign_ins` | `who`, `outcome` | Attempts of devices and administrators |
+| `nexus.secrets.refused` | `purpose` | Tokens and codes refused by their signature, before the database: forged, guessed, or of a removed key. Many at once mean somebody is trying |
 | `nexus.mails` | `outcome` | Attempts to deliver a mail |
 | `nexus.admin.actions` | `action` | What administrators do |
 | `nexus.client.requests` | `kind`, `contract` | Requests to the Client API by the [kind of client](client-api.md#discovery-document) (`web`, `desktop`, `other`, `none`) and contract (the current one, `older`, `newer`, `unknown`, `none`). Many `older` after an update: clients wait for their update |

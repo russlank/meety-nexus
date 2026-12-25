@@ -220,20 +220,22 @@ public sealed class EmailTests(PostgresServer postgres)
     {
         await using Scene scene = await Scene.CreateAsync(await postgres.CreateDatabaseAsync(), arguments: ["--Nexus:Accounts:EnrolmentsPerMinute=100"]);
         string code = await scene.Server.CreateCodeAsync("alice");
-        string token = Server.Accounts.Secrets.NewToken();
+        string token = RunningServer.RandomPart();
         Accounts.Answer[] answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => scene.Server.EnrolAsync(code, "Laptop", chosen: token)));
-        Assert.All(answers, answer => Assert.Equal((HttpStatusCode.Created, token), (answer.Status, answer.Body.GetProperty("token").GetString())));
+        string whole = answers[0].Body.GetProperty("token").GetString()!;
+        Assert.Equal(64, whole.Length);
+        Assert.All(answers, answer => Assert.Equal((HttpStatusCode.Created, whole), (answer.Status, answer.Body.GetProperty("token").GetString())));
         Assert.Single(answers.Select(answer => answer.Body.GetProperty("device").GetProperty("id").GetGuid()).Distinct());
         Assert.Equal(4L, await scene.CountAsync("devices"));
 
-        Assert.Equal((HttpStatusCode.BadRequest, Problems.CodeNotValid), Short(await scene.Server.EnrolAsync(code, "Thief", chosen: Server.Accounts.Secrets.NewToken())));
+        Assert.Equal((HttpStatusCode.BadRequest, Problems.CodeNotValid), Short(await scene.Server.EnrolAsync(code, "Thief", chosen: RunningServer.RandomPart())));
         Assert.Equal((HttpStatusCode.BadRequest, Problems.CodeNotValid), Short(await scene.Server.EnrolAsync(code, "Thief")));
         string another = await scene.Server.CreateCodeAsync("bob");
         Assert.Equal((HttpStatusCode.BadRequest, Problems.InvalidToken), Short(await scene.Server.EnrolAsync(another, chosen: "short")));
         Assert.Equal((HttpStatusCode.BadRequest, Problems.InvalidToken), Short(await scene.Server.EnrolAsync(another, origin: RunningServer.Origin, chosen: token)));
 
         // Signed out is signed out.
-        await scene.Server.SendAsync(HttpMethod.Delete, "/api/v1/devices/current", token: token);
+        await scene.Server.SendAsync(HttpMethod.Delete, "/api/v1/devices/current", token: whole);
         Assert.Equal((HttpStatusCode.BadRequest, Problems.CodeNotValid), Short(await scene.Server.EnrolAsync(code, "Laptop", chosen: token)));
     }
 

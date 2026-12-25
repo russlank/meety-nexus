@@ -103,7 +103,7 @@ public sealed class PageTests(PostgresServer postgres) : IDisposable
     [InlineData("0.0.0.0/0")]
     [InlineData("::/0")]
     public async Task NetworksThatCannotBeMeant_StopTheStart(string network) => Assert.Equal(ExitCodes.SettingsRefused, await NexusServer.RunAsync(
-        ["--Nexus:Database:ConnectionString=Host=db;Database=nexus", "--Nexus:PublicBaseUrl=https://nexus.test", "--Nexus:Meety:PublicUrl=https://meet.test", "--Nexus:Meety:ApiKey=key",
+        ["--Nexus:Database:ConnectionString=Host=db;Database=nexus", "--Nexus:PublicBaseUrl=https://nexus.test", "--Nexus:Meety:PublicUrl=https://meet.test", "--Nexus:Meety:ApiKey=key", $"--Nexus:Secrets:SigningKeys:0={RunningServer.SigningKey}",
          $"--Nexus:Proxy:TrustedNetworks:0={network}"]));
 
     private static async Task<HttpStatusCode> SignInFromAsync(RunningServer server, string forwardedFor)

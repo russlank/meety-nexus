@@ -50,6 +50,13 @@ spec:
             - name: Nexus__Meety__ApiKey
               valueFrom:
                 secretKeyRef: { name: meety-nexus-secrets, key: meety-api-key }
+            # Signs device tokens and codes; previous-signing-key only while replacing it (doc/deployment.md).
+            - name: Nexus__Secrets__SigningKeys__0
+              valueFrom:
+                secretKeyRef: { name: meety-nexus-secrets, key: signing-key }
+            - name: Nexus__Secrets__SigningKeys__1
+              valueFrom:
+                secretKeyRef: { name: meety-nexus-secrets, key: previous-signing-key, optional: true }
             - name: Nexus__Meety__NotificationSecret
               valueFrom:
                 secretKeyRef: { name: meety-nexus-secrets, key: meety-notification-secret, optional: true }

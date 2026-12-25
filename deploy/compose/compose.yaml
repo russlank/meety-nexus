@@ -22,6 +22,10 @@ services:
       Nexus__Meety__PublicUrl: ${NEXUS_MEETY_PUBLIC_URL:?set NEXUS_MEETY_PUBLIC_URL in .env (for example https://meet.example.com)}
       Nexus__Meety__ApiUrl: ${NEXUS_MEETY_API_URL:-}
       Nexus__Meety__ApiKey: ${NEXUS_MEETY_API_KEY:?set NEXUS_MEETY_API_KEY in .env (a key of Meety's integration API)}
+      # Signs device tokens and codes, so forged ones are refused before the database. To replace it, move it to
+      # NEXUS_PREVIOUS_SIGNING_KEY and set a new one: devices move to the new key as they connect (doc/deployment.md).
+      Nexus__Secrets__SigningKeys__0: ${NEXUS_SIGNING_KEY:?set NEXUS_SIGNING_KEY in .env (openssl rand -base64 32)}
+      Nexus__Secrets__SigningKeys__1: ${NEXUS_PREVIOUS_SIGNING_KEY:-}
       # Meety's notifications for Nexus: the secret and key id of the integration there. Empty: none.
       Nexus__Meety__NotificationSecret: ${NEXUS_MEETY_NOTIFICATION_SECRET:-}
       Nexus__Meety__NotificationKeyId: ${NEXUS_MEETY_NOTIFICATION_KEY_ID:-}

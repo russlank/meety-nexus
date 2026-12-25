@@ -47,7 +47,7 @@ public enum AdministrationOutcome
 /// one by the user: calls end, streams close, others are told.</summary>
 public sealed class UserAdministration(
     Changes changes, CallService calls, EmailService emails, IDbContextFactory<NexusDbContext> contexts, Subscriptions streams, TimeProvider time,
-    IOptions<MessagingOptions> messaging)
+    IOptions<MessagingOptions> messaging, Secrets secrets)
 {
     public const int PageSize = 50;
 
@@ -214,7 +214,7 @@ public sealed class UserAdministration(
     /// user, so an administrator has to have entered the password recently.</summary>
     public async Task<(AdministrationOutcome Outcome, NewCode? Code)> CreateCodeAsync(Actor actor, Guid id, TimeSpan validity, CancellationToken cancellationToken)
     {
-        (string code, byte[] hash) = Secrets.NewCodeWithHash();
+        (string code, byte[] hash) = secrets.NewCodeWithHash(SecretPurpose.Enrolment);
         return await changes.RunAsync<(AdministrationOutcome, NewCode?)>([id], async change =>
         {
             bool? disabled = await change.Database.Users.Where(user => user.Id == id).Select(user => (bool?)user.Disabled)

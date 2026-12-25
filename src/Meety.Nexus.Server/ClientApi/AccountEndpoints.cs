@@ -12,8 +12,9 @@ public static class AccountEndpoints
 {
     /// <param name="Code">From the operator, another device of the user, or a mail.</param>
     /// <param name="DeviceName">For the list of devices.</param>
-    /// <param name="Token">Only for programs: a token that the program has made itself, 32 random bytes as base64url without padding. If the answer is
-    /// lost, the same request again gives the same device. Without it, the server makes one.</param>
+    /// <param name="Token">Only for programs: the random part of the token, which the program chooses itself: 32 random bytes as base64url
+    /// without padding. The answer has the whole token, which the program keeps. If the answer is lost, the same request again gives the
+    /// same device and token. Without it, the server makes one.</param>
     public sealed record EnrolRequest(string? Code, string? DeviceName, string? Token = null);
 
     /// <param name="ByEmail">A code to sign in can be sent to the e-mail address of a user.</param>
@@ -40,7 +41,7 @@ public static class AccountEndpoints
 
     /// <param name="Device">This device.</param>
     /// <param name="User">The account it is signed in to.</param>
-    /// <param name="Token">Only for programs. A browser gets a cookie that its pages cannot read.</param>
+    /// <param name="Token">Only for programs: the token to send from now on, 64 characters. A browser gets a cookie that its pages cannot read.</param>
     public sealed record SignInAnswer(
         DeviceAnswer Device, Person User, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Token = null);
 
@@ -90,7 +91,7 @@ public static class AccountEndpoints
         signedIn.MapEventEndpoints();
     }
 
-    private static async Task<IResult> EnrolAsync(EnrolRequest request, AccountService accounts, HttpContext context)
+    private static async Task<IResult> EnrolAsync(EnrolRequest request, AccountService accounts, Secrets secrets, HttpContext context)
     {
         // Otherwise the earlier device would stay behind without anybody who holds its token.
         if (context.User.Identity?.IsAuthenticated == true)
@@ -105,7 +106,7 @@ public static class AccountEndpoints
 
         // A token that a page knows would be worth less than the cookie that it cannot read.
         bool browser = context.Request.Headers.Origin.Count > 0;
-        if (request.Token is not null && (browser || Secrets.HashToken(request.Token) is null))
+        if (request.Token is not null && (browser || secrets.CompleteToken(SecretPurpose.Device, request.Token) is null))
         {
             return Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidToken, "Only programs choose a token: 32 random bytes as base64url.");
         }
@@ -130,7 +131,7 @@ public static class AccountEndpoints
             ? TypedResults.Ok(new InvitationAnswer(open.ExpiresAt, open.Email))
             : CodeNotValid();
 
-    private static async Task<IResult> RegisterAsync(CreateAccountRequest request, AccountService accounts, HttpContext context)
+    private static async Task<IResult> RegisterAsync(CreateAccountRequest request, AccountService accounts, Secrets secrets, HttpContext context)
     {
         if (context.User.Identity?.IsAuthenticated == true)
         {
@@ -153,7 +154,7 @@ public static class AccountEndpoints
         }
 
         bool browser = context.Request.Headers.Origin.Count > 0;
-        if (request.Token is not null && (browser || Secrets.HashToken(request.Token) is null))
+        if (request.Token is not null && (browser || secrets.CompleteToken(SecretPurpose.Device, request.Token) is null))
         {
             return Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidToken, "Only programs choose a token: 32 random bytes as base64url.");
         }
@@ -198,7 +199,7 @@ public static class AccountEndpoints
 
     private static Ok<SignInAnswer> Me(HttpContext context)
     {
-        if (DeviceSignIn.UsesCookie(context.Request))
+        if (DeviceSignIn.UsesCookie(context.Request) && !DeviceSignIn.HasRenewedCookie(context))
         {
             DeviceSignIn.WriteCookie(context.Response, context.Request.Cookies[DeviceSignIn.CookieName]!);
         }

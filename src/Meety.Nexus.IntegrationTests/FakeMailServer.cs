@@ -129,6 +129,6 @@ internal sealed partial class FakeMailServer : IAsyncDisposable
         }
     }
 
-    [GeneratedRegex("[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}")]
+    [GeneratedRegex("[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}")]
     private static partial Regex Code();
 }

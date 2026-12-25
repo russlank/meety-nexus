@@ -65,7 +65,7 @@ Python, without other packages. It follows the rules on this page.
 
 ```console
 $ export NEXUS_URL=http://127.0.0.1:8090
-$ python3 example-client.py sign-in 3AWD-G33T-AVCQ        # once for each user
+$ python3 example-client.py sign-in 3AWD-G33T-AVCQ-7KQ2        # once for each user
 kX0v…                                                     # the token of this device
 
 $ NEXUS_TOKEN=<token of Bob> python3 example-client.py listen
@@ -106,7 +106,7 @@ Sign in. The answer contains the token of the new device:
 
 ```bash
 curl -X POST "$NEXUS_URL/api/v1/devices" -H "Content-Type: application/json" \
-  -d '{"code":"3AWD-G33T-AVCQ","deviceName":"Terminal"}'
+  -d '{"code":"3AWD-G33T-AVCQ-7KQ2","deviceName":"Terminal"}'
 ```
 
 ```json
@@ -216,7 +216,7 @@ sequenceDiagram
     participant N as Nexus
     participant D as Your client
     O->>N: Create a code
-    N-->>O: 3AWD-G33T-AVCQ
+    N-->>O: 3AWD-G33T-AVCQ-7KQ2
     O->>D: The person types it, or scans it
     D->>N: POST /devices (code, name of the device)
     N-->>D: Token
@@ -227,7 +227,7 @@ sequenceDiagram
 - A code works once. One from an administrator is valid for 24 hours, one from
   an own device or a mail for 10 minutes; the server can have other values.
 - People may type it as they like: any case, with or without hyphens.
-- The link to a code is `<address>/#code=3AWD-G33T-AVCQ`. An app can accept
+- The link to a code is `<address>/#code=3AWD-G33T-AVCQ-7KQ2`. An app can accept
   that link or its QR code, and take the address and the code from it. Show the address
   and let the person agree before you sign in.
 - Store the token where the system keeps secrets, for example in the Keystore
@@ -235,10 +235,16 @@ sequenceDiagram
 - The token does not expire. After `401` **with the type `sign-in-required`** it is of no use
   any more: delete it and ask for a new code. A `401` without this type comes from something between you
   and Nexus, such as a proxy. Keep the token and try again later.
+- Tokens have 64 characters and codes 16, both with a signature of the server: Nexus refuses forged ones before it
+  looks anything up. Treat both as opaque text.
+- **`Nexus-Token`:** an answer with this header carries the token to use from now on, for example after the operator
+  replaced the server's key. Store it at once, in place of the old one; requests already on their way with the old
+  one still work. Tokens from before 0.6 (43 characters) are replaced like this and refused from 0.7.
 - **Choose the token yourself**, so that a lost answer does no harm: send `token` with the code, 32 random
-  bytes from the random generator of the system as base64url without padding (43 characters). Repeat the same request until there is
-  an answer. It gives the same device, and nobody else can use the code again. Without `token` the
-  server makes one; then a lost answer means asking for a new code.
+  bytes from the random generator of the system as base64url without padding (43 characters). The answer has the
+  whole token, which you keep. Repeat the same request until there is an answer. It gives the same device and token,
+  and nobody else can use the code again. Without `token` the server makes one; then a lost answer means asking for a
+  new code.
 - `GET /sign-in` says whether the server sends codes by e-mail (`byEmail`). Then let the person enter an
   address, send it to `POST /sign-in/email`, and ask for the code from the mail. The answer is always the same: do not
   say that the mail was sent, but that it comes **if** the address is known. A mail for another person signs in that person.
@@ -246,7 +252,7 @@ sequenceDiagram
   (`409 already-signed-in`). Sign out first: `DELETE /devices/current`.
 
 **Invitations.** An administrator can invite a person who has no account yet. The link is
-`<address>/#invite=3AWD-G33T-AVCQ`; the mail also has the code and the link as a QR code.
+`<address>/#invite=3AWD-G33T-AVCQ-7KQ2`; the mail also has the code and the link as a QR code.
 `POST /invitations/check` with the `code` says whether it can still be used, until when (`expiresAt`),
 and which `email` the account gets. `POST /accounts` with the `code`, a `loginName`, an optional
 `displayName` and the `deviceName` makes the account and signs in the device, like `POST /devices`:
@@ -471,22 +477,23 @@ Show only what `features` offers. A server without `messages` refuses every requ
 Signing in with a token of your own, so a lost answer can be repeated:
 
 ```bash
-TOKEN=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=')
-curl -s -X POST "$NEXUS_URL/api/v1/devices" -H "Content-Type: application/json" \
-  -d "{\"code\":\"3AWD-G33T-AVCQ\",\"deviceName\":\"Terminal\",\"token\":\"$TOKEN\"}"
+CHOSEN=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=')
+TOKEN=$(curl -s -X POST "$NEXUS_URL/api/v1/devices" -H "Content-Type: application/json" \
+  -d "{\"code\":\"3AWD-G33T-AVCQ-7KQ2\",\"deviceName\":\"Terminal\",\"token\":\"$CHOSEN\"}" | jq -r .token)
 curl -s "$NEXUS_URL/api/v1/account" -H "Authorization: Bearer $TOKEN"
 ```
 
 ```js
-function newToken() {
+function randomPart() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 async function signIn(server, code, deviceName, secrets) {
-  const token = newToken();
-  await secrets.save(server, token); // Before sending: a repeat after a lost answer needs the same token.
-  const { device, user } = await nexus(server, 'POST', '/devices', { body: { code, deviceName, token } });
+  const chosen = randomPart();
+  await secrets.save(server, { chosen }); // Before sending: a repeat after a lost answer needs the same part.
+  const { device, user, token } = await nexus(server, 'POST', '/devices', { body: { code, deviceName, token: chosen } });
+  await secrets.save(server, { token }); // The whole token, signed by the server.
   const account = await nexus(server, 'GET', '/account', { token });
   return { token, device, user, features: account.features };
 }
@@ -1874,6 +1881,7 @@ The [changelog](../CHANGELOG.md) names every change.
 ## Checklist for a client
 
 - [ ] The token is stored safely, and deleted only after `401` with `sign-in-required`.
+- [ ] A `Nexus-Token` header replaces the stored token at once.
 - [ ] Nothing secret is in a log: code, token, link, media credentials.
 - [ ] One `requestId` for each press of the button, the same when repeating.
 - [ ] The stream is opened again after 12 seconds of silence, with the same stream ID.

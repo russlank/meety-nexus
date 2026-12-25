@@ -127,6 +127,7 @@ function Parts({
               ['Removed users', accounts.removedUsers],
               ['Devices', accounts.devices],
               ['Connected now', accounts.connectedDevices],
+              ['On an older key', accounts.devicesOnOlderKeys],
             ]
           }
         />

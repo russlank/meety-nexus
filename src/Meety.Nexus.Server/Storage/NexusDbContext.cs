@@ -129,6 +129,7 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
             device.Property(row => row.Id).ValueGeneratedNever();
             device.Property(row => row.Name).HasMaxLength(Device.MaxNameLength);
             device.HasIndex(row => row.TokenHash).IsUnique();
+            device.Property(row => row.TokenKey).HasMaxLength(16);
             device.HasOne<User>().WithMany().HasForeignKey(row => row.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 

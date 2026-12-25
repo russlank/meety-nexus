@@ -63,6 +63,10 @@ def send(method, path, body=None):
         wait = 2**attempt
         try:
             with open_request(method, path, body) as answer:
+                if renewed := answer.headers.get("Nexus-Token"):
+                    # The server signed the token anew, for example with a new key. A real client stores it.
+                    os.environ["NEXUS_TOKEN"] = renewed
+                    print(f"New token: export NEXUS_TOKEN={renewed}", file=sys.stderr)
                 return json.loads(answer.read() or b"null")
         except urllib.error.HTTPError as error:
             try:

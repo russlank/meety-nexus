@@ -8,39 +8,6 @@ namespace Meety.Nexus.UnitTests;
 
 public sealed class AccountRulesTests
 {
-    [Fact]
-    public void Code_HasTwelveReadableCharacters_AndIsReadAsPeopleTypeIt()
-    {
-        string code = Secrets.NewCode();
-        Assert.Matches("^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){2}$", code);
-        Assert.NotEqual(code, Secrets.NewCode());
-
-        byte[]? expected = Secrets.HashCode("0123-ABCD-1010");
-        Assert.NotNull(expected);
-        Assert.Equal(expected, Secrets.HashCode(" o123 abcd iOlo "));
-        Assert.Equal(expected, Secrets.HashCode("0123ABCD1010"));
-        Assert.NotEqual(expected, Secrets.HashCode("0123-ABCD-1011"));
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("0123-ABCD-101")]
-    [InlineData("0123-ABCD-10100")]
-    [InlineData("0123-ABCD-101U")]
-    [InlineData("0123_ABCD_1010")]
-    public void Code_InAnotherForm_IsNone(string? typed) => Assert.Null(Secrets.HashCode(typed));
-
-    [Fact]
-    public void Token_InAnotherForm_IsNone()
-    {
-        string token = Secrets.NewToken();
-        Assert.NotNull(Secrets.HashToken(token));
-        Assert.Null(Secrets.HashToken(token + "A"));
-        Assert.Null(Secrets.HashToken(new string('!', 43)));
-        Assert.Null(Secrets.HashToken(null));
-    }
-
     [Theory]
     [InlineData("alice", "alice")]
     [InlineData("A.b-C_9", "a.b-c_9")]

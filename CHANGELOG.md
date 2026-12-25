@@ -27,6 +27,18 @@ All notable changes are recorded here. The format follows
   conversation (**All messages**, **Mentions**, **Nothing**), which the sound and the notifications of the open page
   follow too.
 
+### Changed
+
+- Signed secrets: device tokens, administrator sessions and every code carry a signature made with a configured key,
+  and forged or guessed ones are refused before the database. New required setting
+  `Nexus:Secrets:SigningKeys` (`NEXUS_SIGNING_KEY` with Docker Compose, `signing-key` on Kubernetes; `setup.sh` makes
+  one for new installations). **Upgrading: add `NEXUS_SIGNING_KEY` (`openssl rand -base64 32`) to `.env` first**;
+  nobody is signed out. Tokens have 64 characters and codes `XXXX-XXXX-XXXX-XXXX`. A program that chooses its token
+  sends the random part and keeps the whole token from the answer. Older tokens are replaced as devices connect:
+  browsers get a new cookie, programs the header `Nexus-Token`; they are refused from 0.7. Rotation with
+  `NEXUS_PREVIOUS_SIGNING_KEY`; the dashboard counts devices still on an older key; metric `nexus.secrets.refused`.
+  A migration adds the key of each device's token.
+
 ## [0.5.1] - 2026-12-25
 
 Corrections from the review of 0.5.0: push for messages while a window is open but out of sight, edits that no

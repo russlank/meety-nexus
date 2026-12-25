@@ -14,7 +14,7 @@ public sealed record AdministratorInfo(Guid Id, string Name, DateTimeOffset Crea
 
 /// <summary>Who may administer. Only the command line on the server changes that, so a stolen session
 /// cannot make itself a permanent entrance.</summary>
-public sealed class Administrators(Changes changes, IDbContextFactory<NexusDbContext> contexts, TimeProvider time)
+public sealed class Administrators(Changes changes, IDbContextFactory<NexusDbContext> contexts, TimeProvider time, Secrets secrets)
 {
     private static readonly TimeSpan SetupTime = TimeSpan.FromMinutes(30);
 
@@ -36,7 +36,7 @@ public sealed class Administrators(Changes changes, IDbContextFactory<NexusDbCon
     public async Task<NewCode?> CreateAsync(string name, CancellationToken cancellationToken)
     {
         string key = Names.LoginKey(name) ?? throw new ArgumentException("Not a login name.", nameof(name));
-        (string code, byte[] hash) = Secrets.NewCodeWithHash();
+        (string code, byte[] hash) = secrets.NewCodeWithHash(SecretPurpose.AdminSetup);
         Guid id = Guid.NewGuid();
         try
         {
@@ -66,7 +66,7 @@ public sealed class Administrators(Changes changes, IDbContextFactory<NexusDbCon
     /// <returns>The code for a new setup, or <c>null</c> if there is no such administrator.</returns>
     public async Task<NewCode?> ResetAsync(Guid id, CancellationToken cancellationToken)
     {
-        (string code, byte[] hash) = Secrets.NewCodeWithHash();
+        (string code, byte[] hash) = secrets.NewCodeWithHash(SecretPurpose.AdminSetup);
         return await changes.RunAsync([], async change =>
         {
             if (await change.LockAdministratorAsync(id).ConfigureAwait(false) is not { } administrator)

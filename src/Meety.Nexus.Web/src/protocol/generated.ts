@@ -366,7 +366,7 @@ export interface EnrolRequest {
   code: string;
   /** For the list of devices. */
   deviceName: string;
-  /** Only for programs: a token that the program has made itself, 32 random bytes as base64url without padding. If the answer is lost, the same request again gives the same device. Without it, the server makes one. */
+  /** Only for programs: the random part of the token, which the program chooses itself: 32 random bytes as base64url without padding. The answer has the whole token, which the program keeps. If the answer is lost, the same request again gives the same device and token. Without it, the server makes one. */
   token?: null | string;
 }
 
@@ -736,7 +736,7 @@ export interface SignInAnswer {
   device: DeviceAnswer;
   /** The account it is signed in to. */
   user: Person;
-  /** Only for programs. A browser gets a cookie that its pages cannot read. */
+  /** Only for programs: the token to send from now on, 64 characters. A browser gets a cookie that its pages cannot read. */
   token?: null | string;
 }
 

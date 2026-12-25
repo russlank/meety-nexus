@@ -12,7 +12,11 @@ public sealed class Device
     public required string Name { get; set; }
 
     /// <summary>SHA-256 of the token. The token itself is only on the device.</summary>
-    public required byte[] TokenHash { get; init; }
+    public required byte[] TokenHash { get; set; }
+
+    /// <summary>Of the key whose tag the token has (<see cref="Accounts.Secrets.CurrentKeyId"/>); <c>null</c> for a
+    /// token from before signing.</summary>
+    public string? TokenKey { get; set; }
 
     public required DateTimeOffset EnrolledAt { get; init; }
 

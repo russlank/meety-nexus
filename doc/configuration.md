@@ -43,6 +43,8 @@ flowchart LR
 | `NEXUS_ADMIN_URL` | `http://127.0.0.1:8091` | Address of Nexus Admin as you open it. Empty: there is no Nexus Admin |
 | `NEXUS_BIND`, `NEXUS_PORT` | `127.0.0.1`, `8090` | Where this machine listens for Nexus. Only the reverse proxy needs it |
 | `NEXUS_ADMIN_BIND`, `NEXUS_ADMIN_PORT` | `127.0.0.1`, `8091` | The same for Nexus Admin. **Leave it at `127.0.0.1`** |
+| `NEXUS_SIGNING_KEY` 🔑 | Required; `setup.sh` makes one | Signs device tokens, sessions and codes, so forged ones are refused before the database: `openssl rand -base64 32`. Not the key of anything else |
+| `NEXUS_PREVIOUS_SIGNING_KEY` 🔑 | Empty | Only while [replacing the key](deployment.md#replacing-the-signing-key): the one before. Its tokens still work and are replaced |
 | `NEXUS_REMOVE_DEVICES_AFTER_DAYS` | Empty: never. The presets for servers suggest `180` | Signs out devices that had no contact for so many days. Every contact starts the days again; a device in use stays signed in for ever |
 | `NEXUS_HISTORY_DAYS` | `30` | How long calls stay in the history |
 | `NEXUS_AUDIT_DAYS` | `365` | How long audit records stay |
@@ -178,6 +180,7 @@ services:
 | `Nexus:Meety:PublicUrl` | Required | Address of Meety as people open it, without a path. Links to meetings must have it. HTTPS, except on this machine |
 | `Nexus:Meety:ApiUrl` | The public one | Address for requests of the server, for example in a container network |
 | `Nexus:Meety:ApiKey` 🔑 | Required | Key of Meety's integration API |
+| `Nexus:Secrets:SigningKeys:0`, `:1`, … 🔑 | Required: one | Base64 of at least 32 random bytes each. The first signs, all are accepted; empty entries do not count. The server does not start without one and never shows them |
 | `Nexus:Meety:NotificationSecret` 🔑, `NotificationKeyId` | Empty: Nexus takes no notifications | Meety's [notifications](architecture.md#meetings) end calls sooner. The integration's `NotificationSecret` (at least 32 characters) and `NotificationKeyId` (1 to 32 letters or digits) in Meety, set together. Its `NotificationUrl` there is `<Nexus:PublicBaseUrl>/integration/meety/v1/notifications` |
 | `Nexus:Proxy:TrustedNetworks:0`, `:1`, … | None | Networks of the reverse proxies, like `172.19.0.0/16`. Only they may say where a request comes from |
 | `Nexus:Admin:PublicBaseUrl` | Empty: no Nexus Admin, and its port is closed | Address of Nexus Admin as browsers use it, without a path. Not the one of the web client. HTTPS, except on this machine |

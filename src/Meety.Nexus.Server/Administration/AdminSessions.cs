@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Threading.RateLimiting;
 using Meety.Nexus.Server.Accounts;
 using Meety.Nexus.Server.Diagnostics;
@@ -50,6 +51,7 @@ public sealed partial class AdminSessions : IDisposable
     private readonly IDbContextFactory<NexusDbContext> _contexts;
     private readonly TimeProvider _time;
     private readonly ILogger<AdminSessions> _logger;
+    private readonly Secrets _secrets;
     private readonly PasswordHasher<Administrator> _passwords =
         new(Options.Create(new PasswordHasherOptions { IterationCount = 210_000 }));
 
@@ -71,10 +73,10 @@ public sealed partial class AdminSessions : IDisposable
         QueueLimit = 0,
     });
 
-    public AdminSessions(Changes changes, IDbContextFactory<NexusDbContext> contexts, TimeProvider time, ILogger<AdminSessions> logger)
+    public AdminSessions(Changes changes, IDbContextFactory<NexusDbContext> contexts, TimeProvider time, Secrets secrets, ILogger<AdminSessions> logger)
     {
-        (_changes, _contexts, _time, _logger) = (changes, contexts, time, logger);
-        _nobodysHash = _passwords.HashPassword(null!, Secrets.NewToken());
+        (_changes, _contexts, _time, _secrets, _logger) = (changes, contexts, time, secrets, logger);
+        _nobodysHash = _passwords.HashPassword(null!, Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
     }
 
     public static bool IsPossiblePassword(string? password) => password is { Length: >= MinPasswordLength and <= MaxPasswordLength };
@@ -99,7 +101,7 @@ public sealed partial class AdminSessions : IDisposable
             return (PasswordOutcome.Refused, null);
         }
 
-        string token = Secrets.NewToken();
+        string token = _secrets.NewToken(SecretPurpose.AdminSession);
         NewSession? session = await _changes.RunAsync([], async change =>
         {
             Administrator? now = await change.LockAdministratorAsync(administrator!.Id).ConfigureAwait(false);
@@ -118,11 +120,11 @@ public sealed partial class AdminSessions : IDisposable
     /// <returns><c>null</c> if the code is unknown, used or too old.</returns>
     public async Task<NewSession?> FinishSetupAsync(string? code, string password, CancellationToken cancellationToken)
     {
-        byte[]? codeHash = Secrets.HashCode(code);
+        byte[]? codeHash = _secrets.HashCode(SecretPurpose.AdminSetup, code);
         Guid? id = codeHash is null ? null : await ReadAsync(
             database => database.Administrators.Where(row => row.SetupCodeHash == codeHash).Select(row => (Guid?)row.Id).SingleOrDefaultAsync(cancellationToken),
             cancellationToken).ConfigureAwait(false);
-        string token = Secrets.NewToken();
+        string token = _secrets.NewToken(SecretPurpose.AdminSession);
         string? passwordHash = id is null ? null : _passwords.HashPassword(null!, password);
         NewSession? session = id is null ? null : await _changes.RunAsync([], async change =>
         {
@@ -147,16 +149,19 @@ public sealed partial class AdminSessions : IDisposable
     /// <param name="byPerson">The request was caused by somebody at the page, so the session goes on. A page
     /// that only asks for news does not keep it alive.</param>
     /// <param name="cancellationToken">Cancels the search.</param>
-    /// <returns><c>null</c> if the session is unknown or has ended.</returns>
-    public async Task<SignedInAdministrator?> FindAsync(string? token, bool byPerson, CancellationToken cancellationToken)
+    /// <returns><c>null</c> if the session is unknown or has ended; otherwise who it is, and the token for the cookie from
+    /// now on if it is replaced (see <see cref="AccountService.FindDeviceAsync"/>).</returns>
+    public async Task<(SignedInAdministrator Who, string? Replacement)?> FindAsync(string? token, bool byPerson, CancellationToken cancellationToken)
     {
-        if (Secrets.HashToken(token) is not { } hash)
+        if (_secrets.CheckToken(SecretPurpose.AdminSession, token) is not { } check)
         {
             return null;
         }
 
+        byte[] hash = check.Hash;
+        byte[] former = check.Former ?? check.Hash;
         var found = await ReadAsync(
-            database => database.AdminSessions.Where(session => session.TokenHash == hash)
+            database => database.AdminSessions.Where(session => session.TokenHash == hash || session.TokenHash == former)
                 .Join(database.Administrators, session => session.AdministratorId, administrator => administrator.Id, (session, administrator) => new { Session = session, administrator.Name })
                 .SingleOrDefaultAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
         DateTimeOffset now = _time.GetUtcNow();
@@ -171,8 +176,15 @@ public sealed partial class AdminSessions : IDisposable
             used = await TouchAsync(found.Session, now, cancellationToken).ConfigureAwait(false);
         }
 
-        return new SignedInAdministrator(
-            Actor.Administrator(found.Session.AdministratorId, found.Session.Id), found.Name, EndOf(found.Session.CreatedAt, used));
+        if (check.Replacement is not null && found.Session.TokenHash.AsSpan().SequenceEqual(former))
+        {
+            Guid id = found.Session.Id;
+            await _changes.RunAsync([], change => change.Database.AdminSessions.Where(row => row.Id == id && row.TokenHash == former)
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.TokenHash, hash), CancellationToken.None), cancellationToken).ConfigureAwait(false);
+        }
+
+        return (new SignedInAdministrator(
+            Actor.Administrator(found.Session.AdministratorId, found.Session.Id), found.Name, EndOf(found.Session.CreatedAt, used)), check.Replacement);
     }
 
     /// <summary>The password again, before something dangerous.</summary>
@@ -252,7 +264,7 @@ public sealed partial class AdminSessions : IDisposable
         {
             Id = Guid.NewGuid(),
             AdministratorId = administrator.Id,
-            TokenHash = Secrets.HashToken(token)!,
+            TokenHash = Secrets.HashOfIssued(token),
             CreatedAt = change.Now,
             LastUsedAt = change.Now,
             ConfirmedAt = change.Now,

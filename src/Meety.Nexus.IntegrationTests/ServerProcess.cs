@@ -30,6 +30,7 @@ internal sealed class ServerProcess : ITestServer, IAsyncDisposable
             ["Nexus__Meety__PublicUrl"] = FakeMeety.PublicUrl,
             ["Nexus__Meety__ApiUrl"] = meety?.ApiUrl ?? "http://127.0.0.1:9", // Nobody answers there.
             ["Nexus__Meety__ApiKey"] = FakeMeety.Key,
+            ["Nexus__Secrets__SigningKeys__0"] = RunningServer.SigningKey,
             ["Nexus__Admin__SocketPath"] = SocketPath,
             ["Nexus__Files__Folder"] = RunningServer.FilesFolder(connectionString),
         };

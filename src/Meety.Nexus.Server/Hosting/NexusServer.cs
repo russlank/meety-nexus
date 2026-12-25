@@ -56,6 +56,7 @@ public static partial class NexusServer
                     _ = app.Services.GetRequiredService<IOptions<AdminOptions>>().Value;
                     _ = app.Services.GetRequiredService<IOptions<ProxyOptions>>().Value;
                     _ = app.Services.GetRequiredService<IOptions<AccountOptions>>().Value;
+                    _ = app.Services.GetRequiredService<IOptions<SecretOptions>>().Value;
                     _ = app.Services.GetRequiredService<IOptions<DeviceOptions>>().Value;
                     _ = app.Services.GetRequiredService<IOptions<AuditOptions>>().Value;
                     _ = app.Services.GetRequiredService<IOptions<CallOptions>>().Value;
@@ -120,6 +121,9 @@ public static partial class NexusServer
         builder.Services.AddOptions<AdminOptions>().Bind(builder.Configuration.GetSection(AdminOptions.SectionName));
         builder.Services.AddSingleton<IValidateOptions<ProxyOptions>, ProxyOptionsValidator>();
         builder.Services.AddOptions<ProxyOptions>().Bind(builder.Configuration.GetSection(ProxyOptions.SectionName));
+        builder.Services.AddSingleton<IValidateOptions<SecretOptions>, SecretOptionsValidator>();
+        builder.Services.AddOptions<SecretOptions>().Bind(builder.Configuration.GetSection(SecretOptions.SectionName));
+        builder.Services.AddSingleton<Secrets>();
         builder.Services.AddOptions<AccountOptions>().Bind(builder.Configuration.GetSection(AccountOptions.SectionName)).ValidateDataAnnotations();
         builder.Services.AddOptions<AuditOptions>().Bind(builder.Configuration.GetSection(AuditOptions.SectionName)).ValidateDataAnnotations();
         builder.Services.AddOptions<DeviceOptions>().Bind(builder.Configuration.GetSection(DeviceOptions.SectionName)).ValidateDataAnnotations();

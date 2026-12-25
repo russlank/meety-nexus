@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using Meety.Nexus.Server.Accounts;
 using Meety.Nexus.Server.Diagnostics;
 using Meety.Nexus.Server.Events;
 using Meety.Nexus.Server.Mail;
@@ -61,7 +62,9 @@ public sealed record DatabaseStatus(double AnswerMilliseconds, string Version, l
 /// <param name="Devices">That are signed in.</param>
 /// <param name="ConnectedDevices">With an open event stream. It does not say that somebody looks at them.</param>
 /// <param name="RemovedUsers">Deleted accounts, kept without anything personal so that their messages keep an author.</param>
-public sealed record AccountStatus(int Users, int DisabledUsers, int Devices, int ConnectedDevices, int RemovedUsers);
+/// <param name="DevicesOnOlderKeys">Devices whose token is not signed with the current key: from before signing, or of a
+/// key that was replaced. They get a new token when they next connect; removing their key signs them out.</param>
+public sealed record AccountStatus(int Users, int DisabledUsers, int Devices, int ConnectedDevices, int RemovedUsers, int DevicesOnOlderKeys);
 
 /// <param name="Current">That are not over, the oldest first, at most 100.</param>
 /// <param name="CurrentCount">How many there are.</param>
@@ -105,6 +108,7 @@ public sealed partial class Dashboard : IDisposable
     private readonly Mailer _mailer;
     private readonly TimeProvider _time;
     private readonly ILogger<Dashboard> _logger;
+    private readonly string _currentKey;
     private readonly Kept<ServerStatus> _server;
     private readonly Kept<DatabaseStatus> _database;
     private readonly Kept<AccountStatus> _accounts;
@@ -115,9 +119,11 @@ public sealed partial class Dashboard : IDisposable
     private (long At, TimeSpan Used)? _processor;
 
     public Dashboard(
-        IDbContextFactory<NexusDbContext> contexts, DatabaseOwner owner, Subscriptions streams, MeetyClient meety, Mailer mailer, TimeProvider time, ILogger<Dashboard> logger)
+        IDbContextFactory<NexusDbContext> contexts, DatabaseOwner owner, Subscriptions streams, MeetyClient meety, Mailer mailer, TimeProvider time, Secrets secrets,
+        ILogger<Dashboard> logger)
     {
         (_contexts, _owner, _streams, _meety, _mailer, _time, _logger) = (contexts, owner, streams, meety, mailer, time, logger);
+        _currentKey = secrets.CurrentKeyId;
         _server = new(Cheap, () => Task.FromResult<ServerStatus?>(Server()));
         _database = new(Expensive, () => ReadAsync("database", DatabaseAsync));
         _accounts = new(Cheap, () => ReadAsync("accounts", AccountsAsync));
@@ -191,7 +197,8 @@ public sealed partial class Dashboard : IDisposable
             disabled,
             await database.Devices.CountAsync().ConfigureAwait(false),
             _streams.Devices.Count,
-            await database.Users.IgnoreQueryFilters().CountAsync(user => user.RemovedAt != null).ConfigureAwait(false));
+            await database.Users.IgnoreQueryFilters().CountAsync(user => user.RemovedAt != null).ConfigureAwait(false),
+            await database.Devices.CountAsync(device => device.TokenKey == null || device.TokenKey != _currentKey).ConfigureAwait(false));
     }
 
     private async Task<(IReadOnlyList<OutcomeCount> Day, IReadOnlyList<OutcomeCount> Week)> OutcomesAsync(NexusDbContext database)

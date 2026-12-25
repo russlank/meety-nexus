@@ -21,8 +21,16 @@ public sealed class DeviceSignIn(
 
     private const string Bearer = "Bearer ";
 
+    /// <summary>The token to use from now on, when the one presented is replaced.</summary>
+    public const string TokenHeader = "Nexus-Token";
+
     /// <summary>Longest time browsers accept. It starts anew whenever the client is opened.</summary>
     private static readonly TimeSpan CookieLifetime = TimeSpan.FromDays(400);
+
+    private static readonly object RenewedCookie = new();
+
+    /// <summary>The cookie of this answer has a new token already.</summary>
+    internal static bool HasRenewedCookie(HttpContext context) => context.Items.ContainsKey(RenewedCookie);
 
     internal static bool UsesCookie(HttpRequest request) =>
         request.Headers.Authorization.Count == 0 && request.Cookies.ContainsKey(CookieName);
@@ -56,9 +64,23 @@ public sealed class DeviceSignIn(
             token = cookie;
         }
 
-        if (token is null || await accounts.FindDeviceAsync(token, Context.RequestAborted).ConfigureAwait(false) is not { } device)
+        if (token is null || await accounts.FindDeviceAsync(token, Context.RequestAborted).ConfigureAwait(false) is not ({ } device, var replacement))
         {
             return AuthenticateResult.NoResult();
+        }
+
+        if (replacement is not null)
+        {
+            // The browser's page never sees its token; a program keeps the new one from the header.
+            if (Request.Headers.Authorization.Count > 0)
+            {
+                Response.Headers[TokenHeader] = replacement;
+            }
+            else
+            {
+                WriteCookie(Response, replacement);
+                Context.Items[RenewedCookie] = true;
+            }
         }
 
         contacts.Note(device.DeviceId);

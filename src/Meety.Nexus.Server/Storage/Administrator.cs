@@ -32,7 +32,7 @@ public sealed class AdminSession
     public required Guid AdministratorId { get; init; }
 
     /// <summary>SHA-256 of the token in the cookie.</summary>
-    public required byte[] TokenHash { get; init; }
+    public required byte[] TokenHash { get; set; }
 
     public required DateTimeOffset CreatedAt { get; init; }
 

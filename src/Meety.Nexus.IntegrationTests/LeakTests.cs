@@ -16,7 +16,7 @@ public sealed class LeakTests(PostgresServer postgres)
 {
     private const string NewPassword = "another long password";
     private const string WrongPassword = "a wrong long password";
-    private const string WrongCode = "ZZZZ-ZZZZ-ZZZZ";
+    private const string WrongCode = "ZZZZ-ZZZZ-ZZZZ-ZZZZ";
     private const string Address = "wonderland@private-address.test";
     private const string Administrator = "olga-operator";
 
@@ -81,7 +81,7 @@ public sealed class LeakTests(PostgresServer postgres)
             Assert.Equal(HttpStatusCode.NoContent, (await scene.Alice.PostAsync("/api/v1/account/email/confirmation", new { code = secrets["the code for an address"] })).Status);
             await server.SendAsync(HttpMethod.Post, "/api/v1/sign-in/email", new { address = Address });
             secrets["the code to sign in"] = await mail.CodeAsync(Address, 2);
-            string chosen = secrets["the token of the program's choice"] = Server.Accounts.Secrets.NewToken();
+            string chosen = secrets["the token of the program's choice"] = RunningServer.RandomPart();
             Assert.Equal(HttpStatusCode.Created, (await server.EnrolAsync(secrets["the code to sign in"], chosen: chosen)).Status);
             await server.SendAsync(HttpMethod.Post, "/api/v1/sign-in/email", new { address = Address });
             secrets["an unused code to sign in"] = await mail.CodeAsync(Address, 3);

@@ -41,6 +41,9 @@ IResourceBuilder<DotnetProjectResource> server = builder.AddDotnetProject("serve
     .WithEnvironment("Nexus__PublicBaseUrl", Ports.Url(Ports.Web))
     .WithEnvironment("Nexus__Admin__PublicBaseUrl", Ports.Url(Ports.Admin))
     .WithEnvironment("Nexus__Admin__ListenUrl", Ports.Url(Ports.AdminServer))
+    // Kept between starts, so devices stay signed in. 44 letters and digits are Base64 of 33 bytes.
+    .WithEnvironment("Nexus__Secrets__SigningKeys__0", builder.AddParameter(
+        "nexus-signing-key", new GenerateParameterDefault { MinLength = 44, Special = false }, secret: true, persist: true))
     .WithEnvironment("Nexus__Database__ConnectionString", ReferenceExpression.Create(
         $"Host=127.0.0.1;Port={Ports.Text(Ports.Database)};Database=nexus;Username=nexus;Password={databasePassword}"))
     .WithHttpHealthCheck("/health/ready")

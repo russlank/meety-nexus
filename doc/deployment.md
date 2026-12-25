@@ -491,6 +491,7 @@ docker compose up -d --wait
   [Restore](operations.md#restore).
 - Compare your `.env` with the preset after an update; the changelog names new
   settings.
+- Coming from 0.5: add `NEXUS_SIGNING_KEY`, see [Replacing the signing key](#replacing-the-signing-key).
 
 | `NEXUS_VERSION` | Follows |
 |---|---|
@@ -521,6 +522,25 @@ Before its version 1.0.0, Meety may change the API that Nexus uses. So give Meet
 a fixed version too, not `latest`. Before you take one with other first numbers, read its
 [changelog](https://github.com/russlank/meety/blob/main/CHANGELOG.md): a change of the integration API is at the top of the
 release. After every update run `./verify.sh`, which makes a whole call.
+
+### Replacing the signing key
+
+`NEXUS_SIGNING_KEY` signs the tokens of devices and sessions and the codes people type, so Nexus refuses forged ones
+before it asks the database. Installations from before it have none: add one to `.env`
+(`openssl rand -base64 32`) before the update. Devices stay signed in: each gets a signed token when it next connects.
+
+To replace the key, for example after a copy of `.env` went astray:
+
+1. Move the key to `NEXUS_PREVIOUS_SIGNING_KEY`, put a new one in `NEXUS_SIGNING_KEY`, and
+   `docker compose up -d --wait`. Codes and sessions made before keep working until they expire.
+2. Devices move to the new key as they connect. The dashboard counts those that have not.
+3. Empty `NEXUS_PREVIOUS_SIGNING_KEY` and start again: devices still on the old key are signed out and need a new
+   code.
+
+The key only keeps forged secrets away from the database; a token still works only while the database knows it.
+Someone with the key alone cannot sign in. After a suspected leak, do all three steps at once.
+
+On Kubernetes the keys are `signing-key` and `previous-signing-key` in the secret.
 
 ## Problems
 

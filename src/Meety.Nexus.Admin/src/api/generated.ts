@@ -11,6 +11,8 @@ export interface AccountStatus {
   connectedDevices: number;
   /** Deleted accounts, kept without anything personal so that their messages keep an author. */
   removedUsers: number;
+  /** Devices whose token is not signed with the current key: from before signing, or of a key that was replaced. They get a new token when they next connect; removing their key signs them out. */
+  devicesOnOlderKeys: number;
 }
 
 export interface AdminSignInRequest {

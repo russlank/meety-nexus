@@ -423,4 +423,23 @@ describe('channels', () => {
     click('Remove');
     expect(await screen.findByText('No webhooks.')).toBeVisible();
   });
+
+  it('lists running huddles by where they run, never who is in them, and ends one', async () => {
+    server.huddles = [
+      {
+        id: '66666666-0000-0000-0000-000000000000',
+        conversationId: '44444444-0000-0000-0000-000000000000',
+        kind: 'channel',
+        conversationName: 'Alerts',
+        state: 'running',
+        startedAt: '2026-12-25T10:00:00Z',
+        people: 3,
+      },
+    ];
+    await openSignedIn('#/huddles');
+    expect(await screen.findByRole('link', { name: '#Alerts' })).toBeVisible();
+    expect(screen.getByText('3')).toBeVisible();
+    click('End');
+    expect(await screen.findByText('No huddles.')).toBeVisible();
+  });
 });

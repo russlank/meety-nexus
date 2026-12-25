@@ -16,6 +16,10 @@ internal static class MessageViews
         from author in authors.DefaultIfEmpty()
         join webhook in database.ChannelWebhooks on message.WebhookId equals webhook.Id into webhooks
         from app in webhooks.DefaultIfEmpty()
+        join huddle in database.Huddles on message.HuddleId equals huddle.Id into huddles
+        from told in huddles.DefaultIfEmpty()
+        join user in database.Users.IgnoreQueryFilters() on told.StartedBy equals user.Id into starters
+        from starter in starters.DefaultIfEmpty()
         select new MessageView(
             message.Id, message.Sequence,
             author == null ? null : new Person(author.Id, author.LoginName, author.DisplayName, author.Picture, author.RemovedAt != null),
@@ -23,6 +27,9 @@ internal static class MessageViews
             message.Replies, message.LastReplyAt, message.ContentRevision)
         {
             App = app == null ? null : new AppView(app.Id, app.Name, app.RemovedAt != null),
+            Huddle = told == null ? null : new HuddleEntryView(
+                told.Id, told.ReadyAt ?? told.CreatedAt, told.EndedAt ?? told.CreatedAt, told.People,
+                starter == null ? null : new Person(starter.Id, starter.LoginName, starter.DisplayName, starter.Picture, starter.RemovedAt != null)),
         };
 
     /// <summary>The messages with their reactions, as <paramref name="me"/> sees them, and their files: one query for each,

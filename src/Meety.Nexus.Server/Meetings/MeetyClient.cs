@@ -226,11 +226,23 @@ public sealed partial class MeetyClient : IDisposable
     /// Meety creates nothing after <see cref="CallMeetingRequest.CreateBefore"/>, and finds the meeting again before.</summary>
     /// <param name="request">What to create.</param>
     /// <param name="stopping">Ends the request and the waiting.</param>
-    public async Task<CallMeetingAnswer> CreateForCallAsync(CallMeetingRequest request, CancellationToken stopping)
+    public Task<CallMeetingAnswer> CreateForCallAsync(CallMeetingRequest request, CancellationToken stopping)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return CreateRestrictedAsync(request, DepartureTimeout, MaxConnections, stopping);
+    }
+
+    /// <summary>Creates a restricted meeting, or finds the one running under its reference, as for a call, but with a
+    /// departure timeout and a size of its own.</summary>
+    /// <param name="request">What to create.</param>
+    /// <param name="departure">How long it stays after the last connection has left.</param>
+    /// <param name="connections">At most; beyond Meety's limit, Meety's applies.</param>
+    /// <param name="stopping">Ends the request and the waiting.</param>
+    public async Task<CallMeetingAnswer> CreateRestrictedAsync(CallMeetingRequest request, TimeSpan departure, int connections, CancellationToken stopping)
     {
         ArgumentNullException.ThrowIfNull(request);
         CreateBody wanted = new(
-            request.Reference, "restricted", request.CreateBefore, (int)StartTimeout.TotalSeconds, (int)DepartureTimeout.TotalSeconds, MaxConnections,
+            request.Reference, "restricted", request.CreateBefore, (int)StartTimeout.TotalSeconds, (int)departure.TotalSeconds, connections,
             request.MaxDuration is { } most ? (int)Math.Ceiling(most.TotalMinutes) : null);
         (string? body, CallFailure? failure) = await CreatePatientlyAsync(wanted, request.CreateBefore, stopping).ConfigureAwait(false);
         return failure is null && Text(body!, "occurrence") is { Length: > 0 } occurrence

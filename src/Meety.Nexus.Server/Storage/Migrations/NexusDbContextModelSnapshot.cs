@@ -835,6 +835,124 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.Huddle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("Deadline")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deadline");
+
+                    b.Property<string>("EndReason")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("end_reason");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<string>("Failure")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("failure");
+
+                    b.Property<string>("MeetingOccurrence")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("meeting_occurrence");
+
+                    b.Property<int>("People")
+                        .HasColumnType("integer")
+                        .HasColumnName("people");
+
+                    b.Property<DateTimeOffset?>("ReadyAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ready_at");
+
+                    b.Property<Guid?>("StartedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("started_by");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("state");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_huddles_one_open")
+                        .HasFilter("state IN ('starting', 'running')");
+
+                    b.HasIndex("StartedBy");
+
+                    b.HasIndex("State")
+                        .HasFilter("state IN ('starting', 'running')");
+
+                    b.ToTable("huddles", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_huddles_deadline", "deadline IS NOT NULL OR state <> 'starting'");
+
+                            t.HasCheckConstraint("ck_huddles_end_reason", "(end_reason IS NOT NULL) = (state = 'ended') AND (end_reason IS NULL OR end_reason IN ('empty', 'ended', 'timelimit', 'closed', 'other'))");
+
+                            t.HasCheckConstraint("ck_huddles_failure", "(failure IS NOT NULL) = (state = 'failed') AND (failure IS NULL OR failure IN ('nofreemeeting', 'unavailable'))");
+
+                            t.HasCheckConstraint("ck_huddles_occurrence_only_while_running", "meeting_occurrence IS NULL OR state = 'running'");
+
+                            t.HasCheckConstraint("ck_huddles_open_until_ended", "(state IN ('starting', 'running')) = (ended_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_huddles_people", "people >= 0");
+
+                            t.HasCheckConstraint("ck_huddles_ready", "ready_at IS NOT NULL OR state IN ('starting', 'failed')");
+
+                            t.HasCheckConstraint("ck_huddles_state", "state IN ('starting', 'running') OR state IN ('ended', 'failed')");
+                        });
+                });
+
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.HuddlePerson", b =>
+                {
+                    b.Property<Guid>("HuddleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("huddle_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset?>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_at");
+
+                    b.Property<string>("Participant")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("participant");
+
+                    b.Property<bool>("Present")
+                        .HasColumnType("boolean")
+                        .HasColumnName("present");
+
+                    b.HasKey("HuddleId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("huddle_people", (string)null);
+                });
+
             modelBuilder.Entity("Meety.Nexus.Server.Storage.InstallationSettings", b =>
                 {
                     b.Property<short>("Id")
@@ -1026,6 +1144,10 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("edited_at");
 
+                    b.Property<Guid?>("HuddleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("huddle_id");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -1072,6 +1194,10 @@ namespace Meety.Nexus.Server.Storage.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("HuddleId")
+                        .IsUnique()
+                        .HasFilter("huddle_id IS NOT NULL");
+
                     b.HasIndex("AuthorId", "RequestId")
                         .IsUnique();
 
@@ -1089,13 +1215,15 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         {
                             t.HasCheckConstraint("ck_messages_author_or_webhook", "author_id IS NULL OR webhook_id IS NULL");
 
-                            t.HasCheckConstraint("ck_messages_kind", "kind IN ('text')");
+                            t.HasCheckConstraint("ck_messages_huddle", "(kind = 'huddle') = (huddle_id IS NOT NULL) AND (kind <> 'huddle' OR (text IS NULL AND author_id IS NULL AND webhook_id IS NULL AND thread_id IS NULL))");
+
+                            t.HasCheckConstraint("ck_messages_kind", "kind IN ('text', 'huddle')");
 
                             t.HasCheckConstraint("ck_messages_replies", "replies >= 0");
 
                             t.HasCheckConstraint("ck_messages_sequence", "sequence > 0");
 
-                            t.HasCheckConstraint("ck_messages_text_until_deleted", "(deleted_at IS NULL) = (text IS NOT NULL)");
+                            t.HasCheckConstraint("ck_messages_text_until_deleted", "kind <> 'text' OR (deleted_at IS NULL) = (text IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_messages_thread", "thread_id IS NULL OR (thread_id <> id AND replies = 0)");
                         });
@@ -1523,6 +1651,35 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.Huddle", b =>
+                {
+                    b.HasOne("Meety.Nexus.Server.Storage.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Meety.Nexus.Server.Storage.User", null)
+                        .WithMany()
+                        .HasForeignKey("StartedBy")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.HuddlePerson", b =>
+                {
+                    b.HasOne("Meety.Nexus.Server.Storage.Huddle", null)
+                        .WithMany()
+                        .HasForeignKey("HuddleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Meety.Nexus.Server.Storage.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Meety.Nexus.Server.Storage.Invitation", b =>
                 {
                     b.HasOne("Meety.Nexus.Server.Storage.User", null)
@@ -1558,6 +1715,11 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .HasForeignKey("ConversationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Meety.Nexus.Server.Storage.Huddle", null)
+                        .WithMany()
+                        .HasForeignKey("HuddleId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("Meety.Nexus.Server.Storage.Message", null)
                         .WithMany()

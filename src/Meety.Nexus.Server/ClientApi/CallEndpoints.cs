@@ -237,7 +237,7 @@ public static class CallEndpoints
 
     /// <summary>The call is ready, but Meety let nobody in now: the client asks again. A full meeting has a place again only
     /// when somebody leaves, so it is told apart and asked about less often.</summary>
-    private static ProblemHttpResult NotAdmitted(AdmissionAnswer admission, HttpContext context, string title)
+    internal static ProblemHttpResult NotAdmitted(AdmissionAnswer admission, HttpContext context, string title)
     {
         context.Response.Headers.RetryAfter = admission.Failure is AdmissionFailure.Full ? "10" : "2";
         return admission.Failure switch

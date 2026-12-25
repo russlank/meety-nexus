@@ -134,28 +134,34 @@ public sealed partial class Channels(
 
     /// <summary>Owners archive a channel, which makes it read-only and keeps it findable, or restore it.</summary>
     public Task<ConversationOutcome> ArchiveAsync(SignedInDevice device, Guid id, bool archived, CancellationToken cancellationToken) =>
-        access.AsMemberAsync(device, id, [], scope =>
+        access.AsMemberAsync(device, id, [], async scope =>
         {
             if (scope.Conversation.Kind != ConversationKind.Channel)
             {
-                return Task.FromResult(ConversationOutcome.NotAChannel);
+                return ConversationOutcome.NotAChannel;
             }
 
             if (scope.Me.Role != MemberRole.Owner)
             {
-                return Task.FromResult(ConversationOutcome.OwnersOnly);
+                return ConversationOutcome.OwnersOnly;
             }
 
-            Archive(scope, archived);
-            return Task.FromResult(ConversationOutcome.Done);
+            await ArchiveAsync(scope, archived).ConfigureAwait(false);
+            return ConversationOutcome.Done;
         }, cancellationToken);
 
     /// <summary>Where a new member's view begins, by the history rule.</summary>
     internal static long VisibleAfter(Conversation channel) => channel.History == HistoryRule.All ? 0 : channel.LastSequence;
 
-    /// <summary>Archives or restores, also for an administrator. Archiving again keeps the first time.</summary>
-    internal static void Archive(ConversationScope scope, bool archived)
+    /// <summary>Archives or restores, also for an administrator. Archiving again keeps the first time. Archiving ends the
+    /// channel's huddle.</summary>
+    internal static async Task ArchiveAsync(ConversationScope scope, bool archived)
     {
+        if (archived)
+        {
+            await HuddleEnding.CloseAsync(scope, entry: true).ConfigureAwait(false);
+        }
+
         Conversation channel = scope.Conversation;
         DateTimeOffset? before = channel.ArchivedAt;
         channel.ArchivedAt = archived ? before ?? scope.Change.Now : null;

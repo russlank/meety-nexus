@@ -119,7 +119,30 @@ public sealed record MessageView(
 
     /// <summary>The webhook that posted it; then <c>Author</c> is <c>null</c>.</summary>
     public AppView? App { get; init; }
+
+    /// <summary>For a message of the kind <see cref="MessageKind.Huddle"/>: the huddle that has ended.</summary>
+    public HuddleEntryView? Huddle { get; init; }
 }
+
+/// <summary>A huddle that has ended, as its history entry tells it: no join and leave log.</summary>
+/// <param name="Id">Of the huddle.</param>
+/// <param name="StartedAt">When its meeting was there.</param>
+/// <param name="EndedAt">When it ended.</param>
+/// <param name="People">Different people seen in it.</param>
+/// <param name="StartedBy"><c>null</c> once that account is deleted.</param>
+public sealed record HuddleEntryView(Guid Id, DateTimeOffset StartedAt, DateTimeOffset EndedAt, int People, Person? StartedBy);
+
+/// <summary>The huddle that runs in a conversation now, as a member sees it.</summary>
+/// <param name="Id">Of the huddle.</param>
+/// <param name="State"><see cref="HuddleState.Starting"/> for a moment, then <see cref="HuddleState.Running"/>.</param>
+/// <param name="StartedBy"><c>null</c> once that account is deleted.</param>
+/// <param name="StartedAt">When it was started.</param>
+/// <param name="EndsAt">Its time limit, if there is one.</param>
+/// <param name="People">Some of those in it now, at most <see cref="HuddleViews.ListedPeople"/>.</param>
+/// <param name="Count">All in it now, as Nexus last saw it.</param>
+/// <param name="YouAreIn">The own user is in it, from one of their devices.</param>
+public sealed record HuddleView(
+    Guid Id, HuddleState State, Person? StartedBy, DateTimeOffset StartedAt, DateTimeOffset? EndsAt, IReadOnlyList<Guid> People, int Count, bool YouAreIn);
 
 /// <summary>A file as members see it. <c>Available</c> is <c>false</c> once its bytes are lost: it is shown, not opened.</summary>
 public sealed record AttachmentView(Guid Id, string Name, string ContentType, long Size, int? Width, int? Height, bool Available, bool? LocationRemoved = null);
@@ -149,13 +172,13 @@ public sealed record ChannelView(Guid Id, string Name, ChannelFacts Facts, int M
 /// messages of others (at most <see cref="Conversations.UnreadCap"/>).</summary>
 public sealed record ConversationSummary(
     Guid Id, ConversationKind Kind, string? Name, IReadOnlyList<Person> Others, int Members, MemberRole Role, MessageView? Last,
-    int Unread, long ReadUpTo, long Version, DateTimeOffset ActiveAt, ChannelFacts? Channel, NotifyLevel Notify);
+    int Unread, long ReadUpTo, long Version, DateTimeOffset ActiveAt, ChannelFacts? Channel, NotifyLevel Notify, HuddleView? ActiveHuddle = null);
 
 /// <summary>A conversation with all members, as the own user sees it.</summary>
 public sealed record ConversationDetails(
     Guid Id, ConversationKind Kind, string? Name, HistoryRule History, MemberRole Role, IReadOnlyList<MemberView> Members,
     long VisibleAfter, long ReadUpTo, long LastSequence, long Version, DateTimeOffset CreatedAt, ChannelFacts? Channel,
-    NotifyLevel Notify);
+    NotifyLevel Notify, HuddleView? ActiveHuddle = null);
 
 /// <summary>A page of history, oldest first. <c>Complete</c>: there is nothing older. <c>Position</c>: where the changes begin
 /// that came after the page. For replies, <c>Root</c> is the message of the thread as it is now; it is in no page.</summary>

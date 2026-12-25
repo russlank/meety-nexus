@@ -57,6 +57,7 @@ internal static class DeletedAccounts
             if (remaining.Length == 0 && conversation.Kind != ConversationKind.Channel)
             {
                 // Nobody is left to read it. A channel lasts, for whoever joins later.
+                await HuddleEnding.CloseAsync(new ConversationScope(change, conversation, remaining), entry: false).ConfigureAwait(false);
                 await database.Conversations.Where(row => row.Id == conversation.Id).ExecuteDeleteAsync(CancellationToken.None).ConfigureAwait(false);
                 continue;
             }

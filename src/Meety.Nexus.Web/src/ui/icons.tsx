@@ -2,6 +2,7 @@ import {
   CalendarPlus,
   ChevronLeft,
   Download,
+  Headphones,
   History,
   Info,
   MessageSquare,
@@ -54,6 +55,7 @@ const icons = {
   delete: Trash2,
   download: Download,
   attach: Paperclip,
+  huddle: Headphones,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

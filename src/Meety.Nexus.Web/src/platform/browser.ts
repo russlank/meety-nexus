@@ -1,4 +1,4 @@
-import type { Platform } from '../app';
+import type { HuddleTarget, Platform } from '../app';
 import { BrowserNotifications } from './notifications';
 import { browserPush, closeShown } from './push';
 import { isSeen, onSeen } from './seen';
@@ -7,6 +7,14 @@ import { thumbnail } from './thumbnail';
 
 /** Marks the page that waits for a meeting. */
 const meetingPage = '#meeting';
+
+/** Marks the page that becomes the meeting of a huddle: `#huddle=start.<conversation>` or `#huddle=join.<huddle>`. */
+const huddlePage = (address: string): HuddleTarget | null => {
+  const [, action, id] = /^#huddle=(start|join)\.([\w-]+)$/.exec(address) ?? [];
+  return !id ? null : action === 'start' ? { start: id } : { join: id };
+};
+const huddleAddress = (target: HuddleTarget) =>
+  `#huddle=${'start' in target ? `start.${target.start}` : `join.${target.join}`}`;
 
 /** A code to sign in, or that of an invitation: the form finds out which. */
 const codeIn = (address: string) => /^#(?:code|invite)=([\w-]+)$/.exec(address)?.[1];
@@ -45,7 +53,8 @@ export const browser: Platform = {
     }, 1_000);
     return () => clearInterval(timer);
   },
-  becomesMeeting: location.hash === meetingPage,
+  becomesMeeting: location.hash === meetingPage || huddlePage(location.hash) !== null,
+  huddlePage: huddlePage(location.hash),
   // An installed web app has no tab to close: it comes back to the call.
   departure:
     typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches
@@ -53,6 +62,10 @@ export const browser: Platform = {
       : 'closeOrReturn',
   openMeetingPage: () => {
     const page = window.open(`/${meetingPage}`, '_blank');
+    return () => page?.close();
+  },
+  openHuddlePage: (target) => {
+    const page = window.open(`/${huddleAddress(target)}`, '_blank');
     return () => page?.close();
   },
   onCode: (listener) => {

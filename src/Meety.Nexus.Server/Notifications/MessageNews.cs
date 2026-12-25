@@ -12,6 +12,17 @@ namespace Meety.Nexus.Server.Notifications;
 /// <param name="Count">How many, at most 99.</param>
 public sealed record ConversationNews(Guid Id, ConversationKind Kind, string Sender, int Count);
 
+/// <summary>A huddle that somebody started in a group or channel of the user, who wants all its messages: as a woken device
+/// may show it, quietly. Never the name of the conversation.</summary>
+/// <param name="Id">Of the huddle.</param>
+/// <param name="Conversation">Where it runs.</param>
+/// <param name="Kind">A group or a channel.</param>
+/// <param name="StartedBy">The display name of whoever started it.</param>
+public sealed record HuddleNews(Guid Id, Guid Conversation, ConversationKind Kind, string StartedBy);
+
+/// <summary>A device to wake for a huddle that started.</summary>
+internal sealed record HuddleWake(Guid Huddle, MessageWake Wake);
+
 /// <summary>A device to wake for one conversation. <c>Sequence</c>: its newest message that counts.</summary>
 internal sealed record MessageWake(
     Guid DeviceId, Guid ConversationId, long Sequence, DateTimeOffset NewestAt, long ReadUpTo,
@@ -27,6 +38,12 @@ public sealed class MessageNews(IDbContextFactory<NexusDbContext> contexts, Devi
 
     /// <summary>Older messages are never told about.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromDays(1);
+
+    /// <summary>A device is woken for a huddle when it has not been connected for so long, and the huddle runs so long.</summary>
+    public static readonly TimeSpan HuddleDelay = TimeSpan.FromSeconds(10);
+
+    /// <summary>Huddles that started longer ago are not told about: whoever comes later sees them in the conversation.</summary>
+    public static readonly TimeSpan HuddleWindow = TimeSpan.FromMinutes(10);
 
     public const int MaxCount = 99;
 
@@ -48,7 +65,7 @@ public sealed class MessageNews(IDbContextFactory<NexusDbContext> contexts, Devi
                 where member.UserId == me
                 join message in database.Messages on member.ConversationId equals message.ConversationId
                 where message.Sequence > member.ReadUpTo && message.Sequence > member.VisibleAfter
-                    && message.AuthorId != me && message.DeletedAt == null && message.CreatedAt > since
+                    && message.AuthorId != me && message.DeletedAt == null && message.Kind == MessageKind.Text && message.CreatedAt > since
                     && (message.ThreadId == null || database.Messages.Any(root => root.Id == message.ThreadId && root.AuthorId == me
                         && root.Sequence > member.VisibleAfter))
                     && member.Notify != NotifyLevel.Nothing
@@ -102,7 +119,8 @@ public sealed class MessageNews(IDbContextFactory<NexusDbContext> contexts, Devi
                 join member in database.ConversationMembers on user.Id equals member.UserId
                 join message in database.Messages on member.ConversationId equals message.ConversationId
                 where message.Sequence > member.ReadUpTo && message.Sequence > member.VisibleAfter
-                    && message.AuthorId != user.Id && message.DeletedAt == null && message.CreatedAt > since && message.CreatedAt <= until
+                    && message.AuthorId != user.Id && message.DeletedAt == null && message.Kind == MessageKind.Text
+                    && message.CreatedAt > since && message.CreatedAt <= until
                     && (message.ThreadId == null || database.Messages.Any(root => root.Id == message.ThreadId && root.AuthorId == user.Id
                         && root.Sequence > member.VisibleAfter))
                     && member.Notify != NotifyLevel.Nothing
@@ -134,6 +152,71 @@ public sealed class MessageNews(IDbContextFactory<NexusDbContext> contexts, Devi
                 }).ToListAsync(cancellationToken).ConfigureAwait(false);
             return [.. rows.Select(row => new MessageWake(
                 row.DeviceId, row.ConversationId, row.Sequence, row.CreatedAt, row.ReadUpTo, row.BindingId, row.Provider, row.Format, row.Generation, row.Registration))];
+        }
+    }
+
+    /// <summary>Huddles that started while the device was not connected and run still, in conversations whose messages the
+    /// user all wants, started by somebody else, and not joined by the user. The newest first.</summary>
+    public async Task<IReadOnlyList<HuddleNews>> HuddlesForAsync(SignedInDevice device, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        Guid me = device.User.Id;
+        DateTimeOffset now = time.GetUtcNow();
+        DateTimeOffset since = Max(connections.LastConnected(device.DeviceId), now - HuddleWindow);
+        NexusDbContext database = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        await using (database.ConfigureAwait(false))
+        {
+            return await (
+                from member in database.ConversationMembers
+                where member.UserId == me && member.Notify == NotifyLevel.All
+                join huddle in database.Huddles on member.ConversationId equals huddle.ConversationId
+                where huddle.State == HuddleState.Running && huddle.ReadyAt > since && huddle.StartedBy != me
+                    && !database.HuddlePeople.Any(person => person.HuddleId == huddle.Id && person.UserId == me && person.Present)
+                join conversation in database.Conversations on huddle.ConversationId equals conversation.Id
+                join starter in database.Users.IgnoreQueryFilters() on huddle.StartedBy equals starter.Id into starters
+                from starter in starters.DefaultIfEmpty()
+                orderby huddle.ReadyAt descending
+                select new HuddleNews(huddle.Id, conversation.Id, conversation.Kind, starter == null ? User.RemovedName : starter.DisplayName))
+                .Take(MaxConversations).ToListAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>For each device with a registration of a working provider, whose user wants it, and each huddle that started
+    /// at least <see cref="HuddleDelay"/> ago in a conversation whose messages the user all wants: what a wake needs. Whether
+    /// the device was connected meanwhile is for the caller to check.</summary>
+    internal async Task<List<HuddleWake>> HuddleCandidatesAsync(string[] providers, CancellationToken cancellationToken)
+    {
+        DateTimeOffset now = time.GetUtcNow();
+        DateTimeOffset since = now - HuddleWindow;
+        DateTimeOffset until = now - HuddleDelay;
+        NexusDbContext database = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        await using (database.ConfigureAwait(false))
+        {
+            var rows = await (
+                from binding in database.NotificationBindings
+                where providers.Contains(binding.Provider)
+                join device in database.Devices on binding.DeviceId equals device.Id
+                join user in database.Users on device.UserId equals user.Id
+                where user.NotifiesMessages && !user.Disabled
+                join member in database.ConversationMembers on user.Id equals member.UserId
+                where member.Notify == NotifyLevel.All
+                join huddle in database.Huddles on member.ConversationId equals huddle.ConversationId
+                where huddle.State == HuddleState.Running && huddle.ReadyAt > since && huddle.ReadyAt <= until && huddle.StartedBy != user.Id
+                    && !database.HuddlePeople.Any(person => person.HuddleId == huddle.Id && person.UserId == user.Id && person.Present)
+                select new
+                {
+                    Huddle = huddle.Id,
+                    DeviceId = device.Id,
+                    huddle.ConversationId,
+                    ReadyAt = huddle.ReadyAt!.Value,
+                    BindingId = binding.Id,
+                    binding.Provider,
+                    binding.Format,
+                    binding.Generation,
+                    binding.Registration,
+                }).ToListAsync(cancellationToken).ConfigureAwait(false);
+            return [.. rows.Select(row => new HuddleWake(row.Huddle, new MessageWake(
+                row.DeviceId, row.ConversationId, 0, row.ReadyAt, 0, row.BindingId, row.Provider, row.Format, row.Generation, row.Registration)))];
         }
     }
 

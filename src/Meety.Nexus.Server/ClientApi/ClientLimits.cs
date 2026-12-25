@@ -1,6 +1,7 @@
 using Meety.Nexus.Server.Accounts;
 using Meety.Nexus.Server.Calls;
 using Meety.Nexus.Server.Hosting;
+using Meety.Nexus.Server.Huddles;
 using Meety.Nexus.Server.Meetings;
 using Meety.Nexus.Server.Messaging;
 using Microsoft.AspNetCore.RateLimiting;
@@ -23,6 +24,7 @@ internal static class ClientLimits
     public const string Reactions = "reactions";
     public const string Uploads = "uploads";
     public const string Hooks = "hooks";
+    public const string Huddles = "huddles";
 
     /// <summary>Clients tell every few seconds while the user types; more is of no use to anybody.</summary>
     private const int TypingPerMinute = 40;
@@ -52,6 +54,8 @@ internal static class ClientLimits
         limiter.AddPolicy(Messages, context => RequestLimits.PerMinute(context.Device().User.Id, Messaging(context).MessagesPerMinute));
         limiter.AddPolicy(Typing, context => RequestLimits.PerMinute(context.Device().User.Id, TypingPerMinute));
         limiter.AddPolicy(Reactions, context => RequestLimits.PerMinute(context.Device().User.Id, ReactionsPerMinute));
+        limiter.AddPolicy(Huddles, context => RequestLimits.PerMinute(
+            context.Device().User.Id, context.RequestServices.GetRequiredService<IOptions<HuddleOptions>>().Value.StartsPerMinute));
         limiter.AddPolicy(Hooks, context => RequestLimits.PerMinute(RequestLimits.Network(context.Connection.RemoteIpAddress), HooksPerMinute));
         limiter.AddPolicy(Uploads, context => RequestLimits.PerMinute(
             context.Device().User.Id, context.RequestServices.GetRequiredService<IOptions<AttachmentOptions>>().Value.UploadsPerMinute));

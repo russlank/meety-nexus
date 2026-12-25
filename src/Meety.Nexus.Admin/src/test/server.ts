@@ -5,6 +5,7 @@ import type {
   Status,
   UserInfo,
   WebhookInfo,
+  HuddleInfo,
 } from '../api';
 import type { JobInfo } from '../api/generated';
 
@@ -119,6 +120,7 @@ export class Server {
   invitations: InvitationInfo[] = [];
   channels: ChannelInfo[] = [];
   webhooks: WebhookInfo[] = [];
+  huddles: HuddleInfo[] = [];
   mail = true;
   readonly asked: Asked[] = [];
 
@@ -227,6 +229,11 @@ export class Server {
       this.webhooks = [...this.webhooks, webhook];
       return [201, { webhook, url: `https://nexus.test/hooks/${'t'.repeat(64)}` }];
     }
+    const huddle = this.huddles.find(({ id }) => url.pathname === `/huddles/${id}/end`);
+    if (huddle && method === 'POST') {
+      this.huddles = this.huddles.filter(({ id }) => id !== huddle.id);
+      return [204];
+    }
     const webhook = this.webhooks.find(({ id }) => url.pathname === `/webhooks/${id}`);
     if (webhook && method === 'DELETE') {
       this.webhooks = this.webhooks.filter(({ id }) => id !== webhook.id);
@@ -267,6 +274,8 @@ export class Server {
         return [204];
       case 'GET /channels':
         return [200, { channels: this.channels, next: null }];
+      case 'GET /huddles':
+        return [200, { huddles: this.huddles }];
       case 'GET /webhooks':
         return [200, { webhooks: this.webhooks, next: null }];
       case 'POST /channels': {

@@ -12,20 +12,21 @@ public sealed class FolderDependencyTests
     /// <summary>Folder and what it must not use. A new folder needs a line here.</summary>
     private static readonly Dictionary<string, string[]> Forbidden = new(StringComparer.Ordinal)
     {
-        ["Accounts"] = ["ClientApi", "AdminApi", "Administration", "Notifications"],
-        ["Calls"] = ["ClientApi", "AdminApi", "Administration", "Events", "Meetings", "Notifications"],
-        ["Events"] = ["ClientApi", "AdminApi", "Administration", "Calls", "Notifications"],
-        ["Meetings"] = ["ClientApi", "AdminApi", "Administration", "Notifications"],
-        ["Messaging"] = ["ClientApi", "AdminApi", "Administration", "Calls", "Events", "Meetings", "Mail", "Notifications"],
-        ["Notifications"] = ["ClientApi", "AdminApi", "Administration", "Events", "Meetings", "Mail"],
-        ["Mail"] = ["Accounts", "Calls", "Events", "Meetings", "Notifications", "Storage", "ClientApi", "AdminApi", "Administration"],
+        ["Accounts"] = ["ClientApi", "AdminApi", "Administration", "Notifications", "Huddles"],
+        ["Calls"] = ["ClientApi", "AdminApi", "Administration", "Events", "Meetings", "Notifications", "Huddles"],
+        ["Events"] = ["ClientApi", "AdminApi", "Administration", "Calls", "Notifications", "Huddles"],
+        ["Meetings"] = ["ClientApi", "AdminApi", "Administration", "Notifications", "Huddles"],
+        ["Messaging"] = ["ClientApi", "AdminApi", "Administration", "Calls", "Events", "Meetings", "Mail", "Notifications", "Huddles"],
+        ["Notifications"] = ["ClientApi", "AdminApi", "Administration", "Events", "Meetings", "Mail", "Huddles"],
+        ["Mail"] = ["Accounts", "Calls", "Events", "Meetings", "Notifications", "Storage", "ClientApi", "AdminApi", "Administration", "Huddles"],
+        ["Huddles"] = ["ClientApi", "AdminApi", "Administration", "Calls", "Events", "Mail", "Notifications"],
         ["ClientApi"] = ["AdminApi", "Administration"],
         ["Administration"] = ["ClientApi"],
         ["AdminApi"] = ["ClientApi"],
-        ["Storage"] = ["Accounts", "Calls", "Events", "Files", "Meetings", "Mail", "Messaging", "Notifications", "ClientApi", "AdminApi", "Administration"],
-        ["Files"] = ["Accounts", "Calls", "Events", "Meetings", "Mail", "Messaging", "Notifications", "Storage", "ClientApi", "AdminApi", "Administration", "Hosting"],
+        ["Storage"] = ["Accounts", "Calls", "Events", "Files", "Meetings", "Mail", "Messaging", "Notifications", "ClientApi", "AdminApi", "Administration", "Huddles"],
+        ["Files"] = ["Accounts", "Calls", "Events", "Meetings", "Mail", "Messaging", "Notifications", "Storage", "ClientApi", "AdminApi", "Administration", "Hosting", "Huddles"],
         ["Diagnostics"] = ["ClientApi", "AdminApi", "Administration"],
-        ["Discovery"] = ["Accounts", "Calls", "Events", "Files", "Meetings", "Mail", "Messaging", "Notifications", "Storage", "ClientApi", "AdminApi", "Administration"],
+        ["Discovery"] = ["Accounts", "Calls", "Events", "Files", "Meetings", "Mail", "Messaging", "Notifications", "Storage", "ClientApi", "AdminApi", "Administration", "Huddles"],
         ["Hosting"] = [],
     };
 

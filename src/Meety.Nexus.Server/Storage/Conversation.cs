@@ -55,6 +55,9 @@ public enum MemberRole
 public enum MessageKind
 {
     Text,
+
+    /// <summary>A huddle that has ended: no text, no author; its facts come from the huddle.</summary>
+    Huddle,
 }
 
 /// <summary>A private place to write in: its members, and their messages. The row is also the lock for everything in it,
@@ -144,12 +147,15 @@ public sealed class Message
     /// <summary>The webhook that posted it; then there is no author.</summary>
     public Guid? WebhookId { get; init; }
 
+    /// <summary>For <see cref="MessageKind.Huddle"/>: the huddle it tells about.</summary>
+    public Guid? HuddleId { get; init; }
+
     /// <summary>Chosen by the author's client, the same when it repeats the request.</summary>
     public required Guid RequestId { get; init; }
 
     public MessageKind Kind { get; init; }
 
-    /// <summary>Plain text; missing once deleted.</summary>
+    /// <summary>Plain text; missing once deleted, and for a huddle.</summary>
     public string? Text { get; set; }
 
     public required DateTimeOffset CreatedAt { get; init; }

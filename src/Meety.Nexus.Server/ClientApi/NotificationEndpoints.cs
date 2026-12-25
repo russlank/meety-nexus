@@ -16,7 +16,9 @@ public static class NotificationEndpoints
     public sealed record NotificationsAnswer(IReadOnlyList<NotificationProviderAnswer> Providers);
 
     /// <param name="Conversations">The newest first, at most 20. Empty if nothing has come since the device was last connected.</param>
-    public sealed record NewsAnswer(IReadOnlyList<ConversationNews> Conversations);
+    /// <param name="Huddles">Huddles that others started since then, in groups and channels whose messages the user all wants, and
+    /// that run still: show them quietly, without ringing. The newest first, at most 20.</param>
+    public sealed record NewsAnswer(IReadOnlyList<ConversationNews> Conversations, IReadOnlyList<HuddleNews> Huddles);
 
     /// <param name="Registration">In the provider's format; for <c>web-push</c> the browser's <c>PushSubscription</c> as JSON.</param>
     public sealed record RegisterRequest(JsonElement Registration);
@@ -30,11 +32,13 @@ public static class NotificationEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         api.MapGet("/devices/current/news", async (MessageNews news, HttpContext context) =>
-                new NewsAnswer(await news.ForAsync(context.Device(), context.RequestAborted).ConfigureAwait(false)))
+                new NewsAnswer(
+                    await news.ForAsync(context.Device(), context.RequestAborted).ConfigureAwait(false),
+                    await news.HuddlesForAsync(context.Device(), context.RequestAborted).ConfigureAwait(false)))
             .WithName("News").WithSummary("New messages from others since this device was last connected")
             .WithDescription("For a woken device that shows a notification: per conversation the sender of the newest message and how many, "
                 + "never text, file names or names of groups. Messages read on another device, deleted ones and those older than a day do not count. "
-                + "Changes nothing.");
+                + "Also the huddles that others started meanwhile, for a quiet notification. Changes nothing.");
         api.MapDelete("/devices/current/notifications/{provider}", RemoveAsync).WithName("RemoveNotifications")
             .WithSummary("Stop waking this device")
             .WithDescription("Also for a provider that is switched off.")

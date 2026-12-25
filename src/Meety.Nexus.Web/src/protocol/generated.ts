@@ -243,6 +243,8 @@ export interface ConversationAnswer {
   channel: null | ChannelItem;
   /** Which new messages notify the own user: `all`, `mentions` or `nothing`. */
   notify: NotifyLevel;
+  /** The huddle that starts or runs here; `null` if none. */
+  activeHuddle: null | HuddleItem;
 }
 
 export interface ConversationItem {
@@ -272,6 +274,9 @@ export interface ConversationItem {
   channel: null | ChannelItem;
   /** Which new messages notify the own user: `all`, `mentions` or `nothing`. */
   notify: NotifyLevel;
+  /** The huddle that starts or runs in this group or channel; `null` if none. Also after the own
+    user cleared the history. */
+  activeHuddle: null | HuddleItem;
 }
 
 export type ConversationKind = 'direct' | 'group' | 'channel';
@@ -416,6 +421,52 @@ export interface HistoryAnswer {
 /** What new members of a group can read. */
 export type HistoryRule = 'joined' | 'all';
 
+export interface HuddleEntryItem {
+  /** Of the huddle. */
+  id: string;
+  /** When its meeting was there. */
+  startedAt: string;
+  /** When it ended. */
+  endedAt: string;
+  /** How many different people were in it. */
+  people: number;
+  /** `null` once that account was deleted. */
+  startedBy: null | Person;
+}
+
+export interface HuddleItem {
+  /** Of the huddle: to join or end it. */
+  id: string;
+  /** `starting` for a moment, while its meeting is made, then `running`. */
+  state: HuddleState;
+  /** `null` once that account was deleted. */
+  startedBy: null | Person;
+  /** When it was started. */
+  startedAt: string;
+  /** Its time limit, if the server has one; show a notice 5 minutes before. */
+  endsAt: null | string;
+  /** IDs of some of those in it now, at most 8, the earliest first. */
+  people: string[];
+  /** How many are in it now, as the server last saw it. */
+  count: number;
+  /** The own user is in it from one of their devices. */
+  youAreIn: boolean;
+}
+
+/** A huddle that somebody started in a group or channel of the user, who wants all its messages: as a woken device may show it, quietly. Never the name of the conversation. */
+export interface HuddleNews {
+  /** Of the huddle. */
+  id: string;
+  /** Where it runs. */
+  conversation: string;
+  /** A group or a channel. */
+  kind: ConversationKind;
+  /** The display name of whoever started it. */
+  startedBy: string;
+}
+
+export type HuddleState = 'starting' | 'running' | 'ended' | 'failed';
+
 export interface InvitationAnswer {
   /** Until then the account can be made. */
   expiresAt: string;
@@ -496,7 +547,7 @@ export interface MessageItem {
   sequence: number;
   /** `null` once the author's account was deleted, and for messages of an app. */
   author: null | Person;
-  /** `text`. Clients show other kinds that they do not know as not supported, so later kinds do not break them. */
+  /** `text`, or `huddle`: the entry of a huddle that has ended, without text and author, told by `huddle`. Clients show other kinds that they do not know as not supported, so later kinds do not break them. */
   kind: MessageKind;
   /** Plain text, never markup; `null` once deleted. Empty if the message has only files. */
   text: null | string;
@@ -523,9 +574,11 @@ export interface MessageItem {
   /** The program that posted it through a webhook of the channel, shown by its name as an app, never as a
     person; `null` for messages of people. */
   app: null | AppItem;
+  /** For the kind `huddle`: the huddle that has ended. It never counts as unread and never notifies. */
+  huddle: null | HuddleEntryItem;
 }
 
-export type MessageKind = 'text';
+export type MessageKind = 'text' | 'huddle';
 
 export interface MessagesAnswer {
   /** Oldest first; messages of the conversation, without replies. */
@@ -539,6 +592,8 @@ export interface MessagesAnswer {
 export interface NewsAnswer {
   /** The newest first, at most 20. Empty if nothing has come since the device was last connected. */
   conversations: ConversationNews[];
+  /** Huddles that others started since then, in groups and channels whose messages the user all wants, and that run still: show them quietly, without ringing. The newest first, at most 20. */
+  huddles: HuddleNews[];
 }
 
 export interface NewWebhookAnswer {

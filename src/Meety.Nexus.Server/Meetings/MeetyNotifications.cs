@@ -29,7 +29,8 @@ public enum NotificationOutcome
 /// occurrence ends the call at once, a connection that came or went leads to a reading of the meeting. Everything else
 /// waits for the reconciliation.</summary>
 public sealed partial class MeetyNotifications(
-    IOptions<MeetyOptions> options, CallService calls, MeetingReadings readings, DatabaseOwner owner, TimeProvider time, ILogger<MeetyNotifications> logger)
+    IOptions<MeetyOptions> options, CallService calls, MeetingReadings readings, IEnumerable<IMeetingFollower> followers, DatabaseOwner owner,
+    TimeProvider time, ILogger<MeetyNotifications> logger)
 {
     public const string SignatureHeader = "Meety-Signature";
 
@@ -62,8 +63,18 @@ public sealed partial class MeetyNotifications(
             return NotificationOutcome.NotNow;
         }
 
-        if (Read(body) is not { } notification || MeetingOfCall(notification.Meeting) is not { } call || !IsNew(notification.Id, now))
+        if (Read(body) is not { } notification || !IsNew(notification.Id, now))
         {
+            return NotificationOutcome.Taken;
+        }
+
+        if (MeetingOfCall(notification.Meeting) is not { } call)
+        {
+            if (followers.FirstOrDefault(follower => notification.Meeting.StartsWith(follower.Prefix, StringComparison.Ordinal)) is { } follower)
+            {
+                await FollowAsync(follower, notification, ownership, cancellationToken).ConfigureAwait(false);
+            }
+
             return NotificationOutcome.Taken;
         }
 
@@ -78,6 +89,20 @@ public sealed partial class MeetyNotifications(
         }
 
         return NotificationOutcome.Taken;
+    }
+
+    private static Task FollowAsync(IMeetingFollower follower, Notification notification, Ownership ownership, CancellationToken cancellationToken)
+    {
+        switch (notification.Type)
+        {
+            case "meeting.ended":
+                return follower.MeetingEndedAsync(ownership, notification.Meeting, notification.Occurrence, cancellationToken);
+            case "connection.joined" or "connection.left":
+                follower.ConnectionsChanged(notification.Meeting);
+                break;
+        }
+
+        return Task.CompletedTask;
     }
 
     /// <summary>Only Nexus's own meetings: <c>call:</c> and the call's id, as <see cref="MeetingEnd.ReferenceOf"/> writes it.</summary>

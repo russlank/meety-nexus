@@ -897,7 +897,7 @@
           "Meety.Nexus.IntegrationTests"
         ],
         "summary": "New messages from others since this device was last connected",
-        "description": "For a woken device that shows a notification: per conversation the sender of the newest message and how many, never text, file names or names of groups. Messages read on another device, deleted ones and those older than a day do not count. Changes nothing.",
+        "description": "For a woken device that shows a notification: per conversation the sender of the newest message and how many, never text, file names or names of groups. Messages read on another device, deleted ones and those older than a day do not count. Also the huddles that others started meanwhile, for a quiet notification. Changes nothing.",
         "operationId": "News",
         "responses": {
           "503": {
@@ -3121,6 +3121,455 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/huddle": {
+      "post": {
+        "tags": [
+          "HuddleEndpoints"
+        ],
+        "summary": "Start a huddle in a group or channel, or find the one that runs there",
+        "description": "Every member may start one; at most one runs in a conversation. `201` with a new one, once its meeting is there; `200` with the one that starts or runs already. Nobody rings: members see it in the conversation (`activeHuddle`), and those who want all messages get a quiet notification. Join it with `POST /huddles/{id}/join`.",
+        "operationId": "StartHuddle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HuddleItem"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HuddleItem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/huddles/{id}/join": {
+      "post": {
+        "tags": [
+          "HuddleEndpoints"
+        ],
+        "summary": "A link of this device's own to a running huddle",
+        "description": "For members, from every device. Each request is a new link and a connection of its own; open it right away, it can be used to enter for 15 minutes. Leaving is leaving the meeting; the huddle goes on until it is empty.",
+        "operationId": "JoinHuddle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/JoinRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/huddles/{id}/join-elsewhere": {
+      "post": {
+        "tags": [
+          "HuddleEndpoints"
+        ],
+        "summary": "A personal link to a running huddle for another browser, which needs no Nexus",
+        "description": "As for calls: the same user, everything off, valid to enter for 5 minutes. Anyone with it can join as the user meanwhile.",
+        "operationId": "JoinHuddleElsewhere",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElsewhereAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/huddles/{id}/media-credentials": {
+      "post": {
+        "tags": [
+          "HuddleEndpoints"
+        ],
+        "summary": "Enter a running huddle with a client of your own",
+        "description": "Instead of the link, under the same conditions. Ask right before entering: each request is a connection of its own.",
+        "operationId": "HuddleMediaCredentials",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaCredentialsAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/huddles/{id}/end": {
+      "post": {
+        "tags": [
+          "HuddleEndpoints"
+        ],
+        "summary": "End a huddle for everybody",
+        "description": "Owners of the conversation only. Everybody in it is disconnected; the conversation gets its history entry.",
+        "operationId": "EndHuddle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6955,7 +7404,8 @@
           "version",
           "createdAt",
           "channel",
-          "notify"
+          "notify",
+          "activeHuddle"
         ],
         "type": "object",
         "properties": {
@@ -7029,6 +7479,17 @@
           "notify": {
             "description": "Which new messages notify the own user: `all`, `mentions` or `nothing`.",
             "$ref": "#/components/schemas/NotifyLevel"
+          },
+          "activeHuddle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The huddle that starts or runs here; `null` if none.",
+                "$ref": "#/components/schemas/HuddleItem"
+              }
+            ]
           }
         }
       },
@@ -7046,7 +7507,8 @@
           "version",
           "activeAt",
           "channel",
-          "notify"
+          "notify",
+          "activeHuddle"
         ],
         "type": "object",
         "properties": {
@@ -7127,6 +7589,17 @@
           "notify": {
             "description": "Which new messages notify the own user: `all`, `mentions` or `nothing`.",
             "$ref": "#/components/schemas/NotifyLevel"
+          },
+          "activeHuddle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The huddle that starts or runs in this group or channel; `null` if none. Also after the own\n    user cleared the history.",
+                "$ref": "#/components/schemas/HuddleItem"
+              }
+            ]
           }
         }
       },
@@ -7554,6 +8027,153 @@
         "type": "string",
         "description": "What new members of a group can read."
       },
+      "HuddleEntryItem": {
+        "required": [
+          "id",
+          "startedAt",
+          "endedAt",
+          "people",
+          "startedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Of the huddle.",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "When its meeting was there.",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "description": "When it ended.",
+            "format": "date-time"
+          },
+          "people": {
+            "type": "integer",
+            "description": "How many different people were in it.",
+            "format": "int32"
+          },
+          "startedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`null` once that account was deleted.",
+                "$ref": "#/components/schemas/Person"
+              }
+            ]
+          }
+        }
+      },
+      "HuddleItem": {
+        "required": [
+          "id",
+          "state",
+          "startedBy",
+          "startedAt",
+          "endsAt",
+          "people",
+          "count",
+          "youAreIn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Of the huddle: to join or end it.",
+            "format": "uuid"
+          },
+          "state": {
+            "description": "`starting` for a moment, while its meeting is made, then `running`.",
+            "$ref": "#/components/schemas/HuddleState"
+          },
+          "startedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`null` once that account was deleted.",
+                "$ref": "#/components/schemas/Person"
+              }
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "When it was started.",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its time limit, if the server has one; show a notice 5 minutes before.",
+            "format": "date-time"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "IDs of some of those in it now, at most 8, the earliest first."
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many are in it now, as the server last saw it.",
+            "format": "int32"
+          },
+          "youAreIn": {
+            "type": "boolean",
+            "description": "The own user is in it from one of their devices."
+          }
+        }
+      },
+      "HuddleNews": {
+        "required": [
+          "id",
+          "conversation",
+          "kind",
+          "startedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Of the huddle.",
+            "format": "uuid"
+          },
+          "conversation": {
+            "type": "string",
+            "description": "Where it runs.",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "A group or a channel.",
+            "$ref": "#/components/schemas/ConversationKind"
+          },
+          "startedBy": {
+            "type": "string",
+            "description": "The display name of whoever started it."
+          }
+        },
+        "description": "A huddle that somebody started in a group or channel of the user, who wants all its messages: as a woken device may show it, quietly. Never the name of the conversation."
+      },
+      "HuddleState": {
+        "enum": [
+          "starting",
+          "running",
+          "ended",
+          "failed"
+        ],
+        "type": "string"
+      },
       "InvitationAnswer": {
         "required": [
           "expiresAt",
@@ -7773,7 +8393,8 @@
           "reactions",
           "attachments",
           "contentRevision",
-          "app"
+          "app",
+          "huddle"
         ],
         "type": "object",
         "properties": {
@@ -7799,7 +8420,7 @@
             ]
           },
           "kind": {
-            "description": "`text`. Clients show other kinds that they do not know as not supported, so later kinds do not break them.",
+            "description": "`text`, or `huddle`: the entry of a huddle that has ended, without text and author, told by `huddle`. Clients show other kinds that they do not know as not supported, so later kinds do not break them.",
             "$ref": "#/components/schemas/MessageKind"
           },
           "text": {
@@ -7885,12 +8506,24 @@
                 "$ref": "#/components/schemas/AppItem"
               }
             ]
+          },
+          "huddle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "For the kind `huddle`: the huddle that has ended. It never counts as unread and never notifies.",
+                "$ref": "#/components/schemas/HuddleEntryItem"
+              }
+            ]
           }
         }
       },
       "MessageKind": {
         "enum": [
-          "text"
+          "text",
+          "huddle"
         ],
         "type": "string"
       },
@@ -7921,7 +8554,8 @@
       },
       "NewsAnswer": {
         "required": [
-          "conversations"
+          "conversations",
+          "huddles"
         ],
         "type": "object",
         "properties": {
@@ -7931,6 +8565,13 @@
               "$ref": "#/components/schemas/ConversationNews"
             },
             "description": "The newest first, at most 20. Empty if nothing has come since the device was last connected."
+          },
+          "huddles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HuddleNews"
+            },
+            "description": "Huddles that others started since then, in groups and channels whose messages the user all wants, and that run still: show them quietly, without ringing. The newest first, at most 20."
           }
         }
       },
@@ -8809,6 +9450,9 @@
     },
     {
       "name": "MeetingEndpoints"
+    },
+    {
+      "name": "HuddleEndpoints"
     },
     {
       "name": "EventEndpoints"

@@ -89,6 +89,7 @@ public static class AccountEndpoints
         signedIn.MapConversationEndpoints();
         signedIn.MapChannelEndpoints();
         signedIn.MapWebhookEndpoints();
+        signedIn.MapHuddleEndpoints();
         signedIn.MapEventEndpoints();
         app.MapHooks();
     }

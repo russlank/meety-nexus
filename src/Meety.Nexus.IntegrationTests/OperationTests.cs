@@ -301,6 +301,9 @@ public sealed class OperationTests(PostgresServer postgres) : IAsyncLifetime
         string channel = $"channels/{general}";
         Guid webhook = (await scene.Bob.PostAsync($"/api/v1/conversations/{general}/webhooks", new { name = "CI" }))
             .Body.GetProperty("webhook").GetProperty("id").GetGuid();
+        Guid huddle = Guid.NewGuid();
+        await PostgresServer.ExecuteAsync(scene.Connection,
+            $"INSERT INTO huddles (id, conversation_id, started_by, state, created_at, ready_at, people) VALUES ('{huddle}', '{general}', '{scene.Bob.User}', 'running', now(), now(), 0)");
         (HttpMethod Method, string Path, object? Content)[] changes =
         [
             (HttpMethod.Post, "invitations", new { note = "Dave" }),
@@ -326,6 +329,7 @@ public sealed class OperationTests(PostgresServer postgres) : IAsyncLifetime
             (HttpMethod.Put, $"{channel}/owners/{scene.Carol.User}", null),
             (HttpMethod.Post, $"{channel}/webhooks", new { name = "Monitor" }),
             (HttpMethod.Delete, $"webhooks/{webhook}", null),
+            (HttpMethod.Post, $"huddles/{huddle}/end", null),
             (HttpMethod.Delete, channel, null),
             (HttpMethod.Post, "session/confirmation", new { password = AdminPage.Password }),
             (HttpMethod.Put, "me/password", new { password = "another long password" }),

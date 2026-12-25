@@ -1,7 +1,7 @@
 import { Avatar, AvatarStack, ConversationItem, plainMessage } from '@meety-labs/ui';
 import type { ChatMessage, ConversationSummary } from '../app';
 import { PersonAvatar } from './PersonAvatar';
-import { conversationTitle, filesText, whenText } from './texts';
+import { conversationTitle, filesText, huddleEntryText, peopleText, whenText } from './texts';
 
 /** The people of a conversation, its name, the newest message and what is unread. */
 export function ConversationLine({
@@ -24,11 +24,18 @@ export function ConversationLine({
       : kind !== 'direct' && (last.author ?? last.app)
         ? `${last.author?.displayName ?? last.app?.name}: `
         : '';
-  const preview = !last
-    ? 'No messages yet.'
-    : last.deletedAt
-      ? `${who}This message was deleted.`
-      : `${who}${last.kind === 'text' ? textOf(last) : 'Not supported here.'}`;
+  const huddle = item.activeHuddle;
+  const preview = huddle
+    ? huddle.state === 'starting'
+      ? 'Huddle starting…'
+      : `Huddle now · ${peopleText(huddle.count)}`
+    : !last
+      ? 'No messages yet.'
+      : last.deletedAt
+        ? `${who}This message was deleted.`
+        : last.kind === 'huddle' && last.huddle
+          ? huddleEntryText(last.huddle)
+          : `${who}${last.kind === 'text' ? textOf(last) : 'Not supported here.'}`;
   const [other] = others;
   const avatars =
     kind === 'channel' ? (

@@ -95,8 +95,12 @@ public sealed partial class ConversationAccess(Changes changes, IDbContextFactor
     }
 
     /// <summary>Runs work that no member asked for, such as housekeeping, with the conversation locked as for a member.</summary>
+    /// <param name="id">The conversation.</param>
+    /// <param name="work">With the conversation locked.</param>
+    /// <param name="cancellationToken">Counts until the change begins.</param>
+    /// <param name="during">For work begun under an ownership of the database that may not be finished under another one.</param>
     /// <returns><c>false</c> if there is no such conversation.</returns>
-    public Task<bool> AsSystemAsync(Guid id, Func<ConversationScope, Task> work, CancellationToken cancellationToken) =>
+    public Task<bool> AsSystemAsync(Guid id, Func<ConversationScope, Task> work, CancellationToken cancellationToken, Ownership? during = null) =>
         changes.RunAsync([], async change =>
         {
             Conversation? conversation = await LockAsync(change, id).ConfigureAwait(false);
@@ -109,7 +113,7 @@ public sealed partial class ConversationAccess(Changes changes, IDbContextFactor
                 .ToListAsync(CancellationToken.None).ConfigureAwait(false);
             await work(new ConversationScope(change, conversation, members)).ConfigureAwait(false);
             return true;
-        }, cancellationToken);
+        }, cancellationToken, during);
 
     /// <summary>Reads with a context of its own, without a change.</summary>
     public async Task<T> ReadAsync<T>(Func<NexusDbContext, Task<T>> read, CancellationToken cancellationToken)

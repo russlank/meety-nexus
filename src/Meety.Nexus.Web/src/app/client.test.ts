@@ -111,6 +111,7 @@ test('finds out whether the device is signed in, also if the server is away at f
     silenced: null,
     notifications: 'default',
     wakes: 'impossible',
+    huddleRefused: null,
     soundBlocked: false,
   });
 });
@@ -209,6 +210,7 @@ test('a device that was removed forgets everything', async () => {
     silenced: null,
     notifications: 'default',
     wakes: 'impossible',
+    huddleRefused: null,
     soundBlocked: false,
   });
 });

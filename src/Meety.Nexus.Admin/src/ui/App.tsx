@@ -12,6 +12,7 @@ import { Files } from './Files';
 import { Recovery } from './Recovery';
 import { User } from './User';
 import { Users } from './Users';
+import { Huddles } from './Huddles';
 import { Webhooks } from './Webhooks';
 
 const pages = [
@@ -20,6 +21,7 @@ const pages = [
   ['invitations', 'Invitations'],
   ['channels', 'Channels'],
   ['webhooks', 'Webhooks'],
+  ['huddles', 'Huddles'],
   ['files', 'Files'],
   ['audit', 'Audit records'],
   ['recovery', 'Recovery'],
@@ -126,6 +128,8 @@ function Page({ session }: { session: Session }) {
       return id ? <Channel key={id} session={session} id={id} /> : <Channels session={session} />;
     case 'webhooks':
       return <Webhooks session={session} />;
+    case 'huddles':
+      return <Huddles session={session} />;
     case 'files':
       return <Files session={session} />;
     case 'audit':

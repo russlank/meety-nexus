@@ -6,6 +6,7 @@ using Meety.Nexus.Server.ClientApi;
 using Meety.Nexus.Server.Diagnostics;
 using Meety.Nexus.Server.Discovery;
 using Meety.Nexus.Server.Events;
+using Meety.Nexus.Server.Huddles;
 using Meety.Nexus.Server.Mail;
 using Meety.Nexus.Server.Meetings;
 using Meety.Nexus.Server.Messaging;
@@ -63,6 +64,7 @@ public static partial class NexusServer
                     _ = app.Services.GetRequiredService<IOptions<MeetyOptions>>().Value;
                     _ = app.Services.GetRequiredService<IOptions<MeetingOptions>>().Value;
                     app.Services.CheckMessagingSettings();
+                    app.Services.CheckHuddleSettings();
                     _ = app.Services.GetRequiredService<IOptions<MailOptions>>().Value;
                     _ = app.Services.GetRequiredService<IOptions<EmailOptions>>().Value;
                     _ = app.Services.GetRequiredService<IOptions<PictureOptions>>().Value;
@@ -198,6 +200,8 @@ public static partial class NexusServer
         builder.Services.AddAdminApiDescription();
         builder.Services.AddProtectionKeys(); // After the sign-in, which adds the framework's data protection too.
         builder.Services.AddMeetings();
+        builder.Services.AddHuddles(builder.Configuration);
+        builder.Services.AddSingleton<HuddleAdministration>();
         builder.Services.AddNotifications(builder.Configuration);
         builder.Services.AddAuthorization();
         builder.Services.AddRequestLimits();

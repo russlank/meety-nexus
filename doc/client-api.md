@@ -1532,6 +1532,39 @@ app, never as a person. Members reply, react and get notified as for any message
   remove the first. `ownersCreate` `false` means administrators make them here (hide the action then).
 - **Owners delete** messages of webhooks in their channel (`DELETE` of the message); nobody edits them.
 
+#### Huddles
+
+A huddle is a meeting of the members of a group or channel, without ringing: one member starts it, the others see it
+in the conversation and join and leave as they like. At most one runs in a conversation; direct conversations have
+[calls](#calls) instead. `activeHuddle` in the conversation (list and one conversation) is `null`, or has `id`, `state`
+(`starting` for a moment, then `running`), `startedBy` (a person or `null`), `startedAt`, `endsAt` (its time limit, or
+`null`), `people` (IDs of up to 8 who are in it, the earliest first), `count` (all in it) and `youAreIn`; it is there
+also after the own user cleared the history.
+
+| Request | Body → answer | Problems |
+|---|---|---|
+| `POST /conversations/{id}/huddle` | → `201` a new huddle once its meeting is there, or `200` the one that starts or runs already. Every member | `conversation-not-found`, `direct-conversation`, `channel-archived`, `huddles-off`, `no-free-meeting`, `unavailable`, `too-many-requests` |
+| `POST /huddles/{id}/join` | optional `onLeave`, as for [calls](#the-meeting) → `url`, `alsoElsewhere`, `expiresInSeconds` | `huddle-not-found`, `huddle-over`, `huddle-starting`, `meeting-full`, `unavailable` |
+| `POST /huddles/{id}/join-elsewhere` | → `url`, `expiresInSeconds`: a personal link for another browser, as for calls | as `join`, `too-many-requests` |
+| `POST /huddles/{id}/media-credentials` | → `serverUrl`, `accessToken`, `expiresInSeconds`, for a client of its own | as `join`, `too-many-requests` |
+| `POST /huddles/{id}/end` | → `204`. Owners of the conversation end it for everybody | `huddle-not-found`, `huddle-over`, `owners-only` |
+
+- **Joining:** the first device of a user enters with the microphone on and the camera off, every further one with
+  everything off (`alsoElsewhere` `true`). Joining an ended huddle answers `409 huddle-over` and never starts a new one;
+  after `409 huddle-starting` ask again after `Retry-After`.
+- **Leaving** is leaving the meeting; the others go on. The starter has no rule of their own.
+- **It ends** about 30 seconds after the last person left, when an owner or the administrator ends it, at `endsAt`
+  (show a notice 5 minutes before), and when the channel is archived or the conversation deleted. Then the
+  conversation has a message of the kind `huddle`: no `text` and no `author`, and `huddle` with `id`, `startedAt`,
+  `endedAt`, `people` (how many different people were in it) and `startedBy`. It never counts as unread and never
+  notifies. A huddle that got no meeting leaves no entry.
+- **Members only:** a member who leaves the conversation or is removed gets no admission any more and is disconnected
+  from the meeting soon after.
+- **Nobody rings.** The `conversations` event tells when a huddle starts, ends or who is in it changes. Members whose
+  level for the conversation is `all` get a quiet notification when somebody else starts one: a client that holds its
+  event stream shows it itself; a woken device finds it in `huddles` of `GET /devices/current/news`.
+- **One meeting at a time** is a matter of the client: being in a huddle does not make the user busy for calls.
+
 #### Mentions and notifications
 
 `@` and a login name mention that member; `@channel` mentions all members of a channel and `@here` those who are
@@ -1765,6 +1798,10 @@ Show people a text of your own. `traceId` helps the operator to find the request
 | `webhooks-off` | 403 | Webhooks are switched off on this server |
 | `too-many-webhooks` | 409 | The channel has 10 webhooks; remove one first |
 | `webhook-not-found` | 404 | No such webhook, or its address is unknown, removed or mistyped |
+| `huddles-off` | 403 | Huddles are switched off on this server; hide the action |
+| `huddle-not-found` | 404 | No such huddle, or the own user is not a member of its conversation |
+| `huddle-over` | 409 | The huddle has ended; start a new one if wanted |
+| `huddle-starting` | 409 | Its meeting is being made; ask again after `Retry-After` |
 | `invalid-reaction` | 400 | `emoji` is not one emoji, or `on` is missing |
 | `too-many-reactions` | 409 | The message has 20 different emoji already; the ones it has can still be added |
 | `owners-only` | 409 | Only owners can do this, and the last owner stays one |
@@ -1837,6 +1874,10 @@ switched on a provider. The only one so far is `web-push`, for browsers.
   conversation is read on any device or the device connects, at most 10 times an hour per device. Then ask
   `GET /devices/current/news` and show one notification per conversation, replacing an earlier one; a call wake
   asks the same, so show only what changed. While a client holds its event stream it shows new messages itself.
+- It comes once per device and huddle when somebody else starts a [huddle](#huddles) in a conversation whose level
+  is `all`, after the device has had no event stream for 10 seconds, within 10 minutes of the start and while the
+  user is not in it. `huddles` of `GET /devices/current/news` names it (`id`, `conversation`, `kind`, `startedBy`):
+  show it quietly, without sound, and never the name of the conversation.
 - `GET /devices/current/notifications` lists the providers. Register again
   whenever the client starts: the same registration changes nothing, a new one
   replaces the old one.

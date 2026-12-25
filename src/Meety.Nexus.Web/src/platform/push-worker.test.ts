@@ -232,6 +232,27 @@ describe('push worker', () => {
     expect(browser.titles()).toEqual(['New messages from Bo']);
   });
 
+  it('shows a huddle quietly, once, and closes it when it is over', async () => {
+    const browser = scope();
+    browser.server.current = current(null);
+    browser.server.news = () =>
+      json({
+        conversations: [],
+        huddles: [{ id: 'h1', conversation: 'c2', kind: 'channel', startedBy: 'Bo' }],
+      });
+    await browser.push();
+    expect(browser.shown).toMatchObject([
+      { title: 'Bo started a huddle', tag: 'nexus-huddle-h1', body: 'In a channel', silent: true },
+    ]);
+
+    await browser.push();
+    expect(browser.shown).toHaveLength(1);
+
+    browser.server.news = () => json({ conversations: [], huddles: [] });
+    await browser.push();
+    expect(browser.titles()).toEqual(['Nexus']);
+  });
+
   it('shows calls alone where the server knows nothing of messages', async () => {
     const browser = scope();
     browser.server.current = current(null);

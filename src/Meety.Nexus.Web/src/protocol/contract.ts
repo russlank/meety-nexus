@@ -28,6 +28,7 @@ import type {
   Member,
   MessageChanges,
   MessagePage,
+  Huddle,
   NewWebhook,
   Webhook,
   WebhookList,
@@ -297,9 +298,36 @@ export function isChatMessage(value: unknown): value is ChatMessage {
     value.reactions.every(isReaction) &&
     (value.attachments === undefined ||
       (Array.isArray(value.attachments) && value.attachments.every(isAttachment))) &&
-    (value.app === undefined || value.app === null || isApp(value.app))
+    (value.app === undefined || value.app === null || isApp(value.app)) &&
+    (value.huddle === undefined || value.huddle === null || isHuddleEntry(value.huddle))
   );
 }
+
+const isHuddleEntry = (value: unknown) =>
+  isObject(value) &&
+  isId(value.id) &&
+  isTime(value.startedAt) &&
+  isTime(value.endedAt) &&
+  isCounter(value.people) &&
+  (value.startedBy === null || isPerson(value.startedBy));
+
+/** A state that this version does not know counts as running. */
+const isHuddle = (value: unknown) =>
+  isObject(value) &&
+  isId(value.id) &&
+  isWord(value.state) &&
+  (value.startedBy === null || isPerson(value.startedBy)) &&
+  isTime(value.startedAt) &&
+  isTimeOrNull(value.endsAt) &&
+  Array.isArray(value.people) &&
+  value.people.every(isId) &&
+  isCounter(value.count) &&
+  typeof value.youAreIn === 'boolean';
+
+/** Absent from servers before huddles. */
+const isHuddleOrNone = (value: unknown) => value === undefined || value === null || isHuddle(value);
+
+export const isHuddleAnswer = (value: unknown): value is Huddle => isHuddle(value);
 
 const isApp = (value: unknown) =>
   isObject(value) &&
@@ -370,6 +398,7 @@ function isConversationSummary(value: unknown): value is ConversationSummary {
     isCounter(value.version) &&
     isTime(value.activeAt) &&
     isChannelOrNone(value.channel) &&
+    isHuddleOrNone(value.activeHuddle) &&
     isWord(value.notify)
   );
 }
@@ -397,6 +426,7 @@ export function isConversationDetails(value: unknown): value is ConversationDeta
     isCounter(value.version) &&
     isTime(value.createdAt) &&
     isChannelOrNone(value.channel) &&
+    isHuddleOrNone(value.activeHuddle) &&
     isWord(value.notify)
   );
 }

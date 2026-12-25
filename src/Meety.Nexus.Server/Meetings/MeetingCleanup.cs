@@ -13,11 +13,13 @@ public sealed record CleanupTimes
 }
 
 /// <summary>Ends meetings of this integration that no call needs any more: their end was lost, or a restored database
-/// does not know them. Only <c>call:</c> meetings; ad hoc and planned ones are never touched. A listing can be stale by the
+/// does not know them. Only <c>call:</c> meetings, and those of a <see cref="IMeetingFollower"/>, which decides about its
+/// own; ad hoc and planned ones are never touched. A listing can be stale by the
 /// time it is read, so nothing rests on it alone: a mismatch is confirmed by the meeting's status, and every decision is
 /// made under the call's lock from the call as it is then. No lock is held while Meety is asked.</summary>
 public sealed partial class MeetingCleanup(
-    CallService calls, MeetyClient meety, DatabaseOwner owner, CleanupTimes times, TimeProvider time, ILogger<MeetingCleanup> logger)
+    CallService calls, MeetyClient meety, IEnumerable<IMeetingFollower> followers, DatabaseOwner owner, CleanupTimes times, TimeProvider time,
+    ILogger<MeetingCleanup> logger)
     : BackgroundService
 {
     private bool _failing;
@@ -61,6 +63,12 @@ public sealed partial class MeetingCleanup(
             foreach ((ListedMeeting meeting, Guid call) in ours)
             {
                 await DecideAsync(ownership, meeting, call, known.TryGetValue(call, out var found) ? found : null, ending.Token).ConfigureAwait(false);
+            }
+
+            foreach (IMeetingFollower follower in followers)
+            {
+                await follower.CleanAsync(
+                    ownership, [.. listed.Where(meeting => meeting.Id.StartsWith(follower.Prefix, StringComparison.Ordinal))], ending.Token).ConfigureAwait(false);
             }
 
             _failing = false;

@@ -85,6 +85,7 @@ export const actionTexts: Record<AuditAction, string> = {
   deleteChannel: 'Delete channel',
   createWebhook: 'Make webhook',
   removeWebhook: 'Remove webhook',
+  endHuddle: 'End huddle',
 };
 
 export const mailTexts: Record<MailFailure, string> = {

@@ -95,6 +95,10 @@ public static class Problems
     public const string StorageFull = Prefix + "storage-full";
     public const string FilesUnavailable = Prefix + "files-unavailable";
     public const string MeetingFull = Prefix + "meeting-full";
+    public const string HuddlesOff = Prefix + "huddles-off";
+    public const string HuddleNotFound = Prefix + "huddle-not-found";
+    public const string HuddleOver = Prefix + "huddle-over";
+    public const string HuddleStarting = Prefix + "huddle-starting";
 
     public static ProblemHttpResult Create(int status, string type, string title) =>
         TypedResults.Problem(statusCode: status, type: type, title: title);

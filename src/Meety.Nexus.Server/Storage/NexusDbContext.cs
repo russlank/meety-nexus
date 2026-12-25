@@ -36,6 +36,10 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
 
     public DbSet<ChannelWebhook> ChannelWebhooks => Set<ChannelWebhook>();
 
+    public DbSet<Huddle> Huddles => Set<Huddle>();
+
+    public DbSet<HuddlePerson> HuddlePeople => Set<HuddlePerson>();
+
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
     public DbSet<FileStoreIdentity> FileStoreIdentities => Set<FileStoreIdentity>();
@@ -208,8 +212,11 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
         {
             message.ToTable("messages", table =>
             {
-                table.HasCheckConstraint("ck_messages_kind", "kind IN ('text')");
-                table.HasCheckConstraint("ck_messages_text_until_deleted", "(deleted_at IS NULL) = (text IS NOT NULL)");
+                table.HasCheckConstraint("ck_messages_kind", "kind IN ('text', 'huddle')");
+                table.HasCheckConstraint("ck_messages_text_until_deleted", "kind <> 'text' OR (deleted_at IS NULL) = (text IS NOT NULL)");
+                table.HasCheckConstraint(
+                    "ck_messages_huddle",
+                    "(kind = 'huddle') = (huddle_id IS NOT NULL) AND (kind <> 'huddle' OR (text IS NULL AND author_id IS NULL AND webhook_id IS NULL AND thread_id IS NULL))");
                 table.HasCheckConstraint("ck_messages_sequence", "sequence > 0");
                 table.HasCheckConstraint("ck_messages_thread", "thread_id IS NULL OR (thread_id <> id AND replies = 0)");
                 table.HasCheckConstraint("ck_messages_replies", "replies >= 0");
@@ -229,6 +236,45 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
             message.HasOne<Conversation>().WithMany().HasForeignKey(row => row.ConversationId).OnDelete(DeleteBehavior.Cascade);
             message.HasOne<User>().WithMany().HasForeignKey(row => row.AuthorId).OnDelete(DeleteBehavior.SetNull);
             message.HasOne<ChannelWebhook>().WithMany().HasForeignKey(row => row.WebhookId).OnDelete(DeleteBehavior.NoAction); // Checked at the end: a channel takes both.
+            message.HasIndex(row => row.HuddleId).IsUnique().HasFilter("huddle_id IS NOT NULL");
+            message.HasOne<Huddle>().WithMany().HasForeignKey(row => row.HuddleId).OnDelete(DeleteBehavior.NoAction); // As for webhooks.
+        });
+
+        modelBuilder.Entity<Huddle>(huddle =>
+        {
+            const string Open = "state IN ('starting', 'running')";
+            huddle.ToTable("huddles", table =>
+            {
+                table.HasCheckConstraint("ck_huddles_state", $"{Open} OR state IN ('ended', 'failed')");
+                table.HasCheckConstraint("ck_huddles_open_until_ended", $"({Open}) = (ended_at IS NULL)");
+                table.HasCheckConstraint("ck_huddles_deadline", "deadline IS NOT NULL OR state <> 'starting'");
+                table.HasCheckConstraint("ck_huddles_occurrence_only_while_running", "meeting_occurrence IS NULL OR state = 'running'");
+                table.HasCheckConstraint("ck_huddles_ready", "ready_at IS NOT NULL OR state IN ('starting', 'failed')");
+                table.HasCheckConstraint(
+                    "ck_huddles_end_reason", "(end_reason IS NOT NULL) = (state = 'ended') AND (end_reason IS NULL OR end_reason IN ('empty', 'ended', 'timelimit', 'closed', 'other'))");
+                table.HasCheckConstraint("ck_huddles_failure", "(failure IS NOT NULL) = (state = 'failed') AND (failure IS NULL OR failure IN ('nofreemeeting', 'unavailable'))");
+                table.HasCheckConstraint("ck_huddles_people", "people >= 0");
+            });
+            huddle.Property(row => row.Id).ValueGeneratedNever();
+            huddle.Property(row => row.State).HasConversion(Word<HuddleState>()).HasMaxLength(MaxWordLength);
+            huddle.Property(row => row.EndReason).HasConversion(Word<HuddleEndReason>()).HasMaxLength(MaxWordLength);
+            huddle.Property(row => row.Failure).HasConversion(Word<CallFailure>()).HasMaxLength(MaxWordLength);
+            huddle.Property(row => row.MeetingOccurrence).HasMaxLength(200);
+            // One running huddle per conversation: the database decides between two that start at once.
+            huddle.HasIndex(row => row.ConversationId).IsUnique().HasFilter($"{Open}").HasDatabaseName("ix_huddles_one_open");
+            huddle.HasIndex(row => row.State).HasFilter($"{Open}");
+            huddle.HasOne<Conversation>().WithMany().HasForeignKey(row => row.ConversationId).OnDelete(DeleteBehavior.Cascade);
+            huddle.HasOne<User>().WithMany().HasForeignKey(row => row.StartedBy).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<HuddlePerson>(person =>
+        {
+            person.ToTable("huddle_people");
+            person.HasKey(row => new { row.HuddleId, row.UserId });
+            person.Property(row => row.Participant).HasMaxLength(200);
+            person.HasIndex(row => row.UserId);
+            person.HasOne<Huddle>().WithMany().HasForeignKey(row => row.HuddleId).OnDelete(DeleteBehavior.Cascade);
+            person.HasOne<User>().WithMany().HasForeignKey(row => row.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ChannelWebhook>(webhook =>

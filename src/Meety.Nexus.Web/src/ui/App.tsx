@@ -25,6 +25,7 @@ import { MessagesPage, type ShownChat } from './Messages';
 import { NewMeeting } from './NewMeeting';
 import { SettingsPage } from './Settings';
 import { SignIn } from './SignIn';
+import { refusalText } from './texts';
 import { useDisplay, type Display } from './display';
 import { useTheme, type Theme } from './theme';
 import { useCallControls, type CallControls } from './useCallControls';
@@ -108,8 +109,13 @@ export function App({ client, extraSettings }: { client: Client; extraSettings?:
             {account === 'signedOut' && (
               <SignIn key={offeredCode} client={client} offeredCode={offeredCode} />
             )}
-            {account === 'signedIn' && (!call || unanswered) && <p>Starting the call…</p>}
-            {account === 'signedIn' && call && !unanswered && (
+            {account === 'signedIn' && client.becomesHuddle && (
+              <HuddlePage refused={state.huddleRefused} onClose={client.closeHuddlePage} />
+            )}
+            {account === 'signedIn' && !client.becomesHuddle && (!call || unanswered) && (
+              <p>Starting the call…</p>
+            )}
+            {account === 'signedIn' && !client.becomesHuddle && call && !unanswered && (
               <LoneCall
                 client={client}
                 call={call}
@@ -426,5 +432,17 @@ function LoneCall({
       meeting={<MeetingLink link={link} />}
       controls={controls}
     />
+  );
+}
+
+/** The page that becomes the meeting of a huddle, until it does, or why it cannot. */
+function HuddlePage({ refused, onClose }: { refused: string | null; onClose: () => void }) {
+  return refused === null ? (
+    <p role="status">Joining the huddle…</p>
+  ) : (
+    <div role="alert">
+      <p>{refusalText(refused)}</p>
+      <Button onClick={onClose}>Close</Button>
+    </div>
   );
 }

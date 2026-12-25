@@ -20,9 +20,10 @@ import {
 } from '../protocol';
 import { Conversations, noConversations, type ConversationsState } from './conversations';
 import { History, noHistory, type HistoryState } from './history';
+import { Huddles, type HuddleTarget } from './huddles';
 import { Noticed } from './noticed';
 import { Notifier } from './notifier';
-import type { Notifications, Platform, ShownMessages, ToneName } from './platform';
+import type { Notifications, Platform, ShownHuddle, ShownMessages, ToneName } from './platform';
 import { Ringer } from './ringer';
 import { Settings, type Ringing } from './settings';
 import { Freshness } from './freshness';
@@ -76,6 +77,8 @@ export interface ClientState {
   notifications: Notifications['permission'];
   /** Whether the server wakes this browser for calls while no page is open. */
   wakes: WakeState;
+  /** On a page that becomes a huddle: why it cannot, as the type of the problem. */
+  huddleRefused: string | null;
 }
 
 const startAttempts = 3;
@@ -108,12 +111,14 @@ const nobody: ClientState = {
   soundBlocked: false,
   notifications: 'impossible',
   wakes: 'impossible',
+  huddleRefused: null,
 };
 
 /** What a person does with Nexus on this device. It knows neither the page nor its views. */
 export class Client {
   readonly #api: Api;
   readonly #platform: Platform;
+  readonly #huddles: Huddles;
   readonly #openWanted = new Set<(id: string) => void>();
   readonly #random: () => number;
   readonly #listeners = new Set<() => void>();
@@ -157,6 +162,7 @@ export class Client {
     this.#api = api;
     this.#platform = platform;
     this.#random = random;
+    this.#huddles = new Huddles(api);
     this.#history = new History(api, platform, random, (history) =>
       this.#update({ history }, this.#life.signal),
     );
@@ -172,6 +178,7 @@ export class Client {
           this.#messageSound();
           this.#showMessages(heard);
         },
+        started: (huddles) => this.#showHuddles(huddles),
       },
     );
     this.#contacts = new Watched(
@@ -226,6 +233,16 @@ export class Client {
     return this.#platform.becomesMeeting;
   }
 
+  /** This page becomes the meeting of a huddle rather than of a call. */
+  get becomesHuddle() {
+    return this.becomesMeeting && !!this.#platform.huddlePage;
+  }
+
+  /** Whether this client can open the meeting of a huddle; elsewhere huddles can only be seen. */
+  get joinsHuddles() {
+    return !!this.#platform.openHuddlePage;
+  }
+
   getState = () => this.#state;
 
   subscribe = (listener: () => void) => {
@@ -266,7 +283,7 @@ export class Client {
     const forgetSound = sound.onReady(showSound);
     const forgetSilence = this.#platform.onSilence((call) => this.#silence(call));
     const waiting = setTimeout(() => {
-      if (this.becomesMeeting && !this.#state.call) {
+      if (this.becomesMeeting && !this.becomesHuddle && !this.#state.call) {
         this.#finish(() => this.#platform.leave());
       }
     }, longestWaitForCall);
@@ -411,6 +428,26 @@ export class Client {
   /** A personal link for another browser, or what is true now if there is none. Anyone with it can
    * join as the user while it is valid: show it on request only, and keep it only in memory. */
   linkForAnotherDevice = (id: string) => this.#api.joinElsewhere(id, this.#life.signal);
+
+  /** Starts the huddle of a group or channel, or joins the one that runs there, on a page of its own. Call this directly
+   * in the click. */
+  startHuddle = (conversation: string) => this.#platform.openHuddlePage?.({ start: conversation });
+
+  /** Joins a running huddle on a page of its own. Call this directly in the click. */
+  joinHuddle = (id: string) => this.#platform.openHuddlePage?.({ join: id });
+
+  /** Closes the page that would have become a huddle. */
+  closeHuddlePage = () => this.#finish(() => this.#platform.leave());
+
+  /** Ends a huddle for everybody: owners of its conversation. */
+  endHuddle = async (id: string) => {
+    await this.#huddles.end(id);
+    this.#conversations.refresh();
+  };
+
+  /** A personal link to a huddle for another browser: show it on request only, and keep it only in memory. */
+  huddleLinkForAnotherDevice = (id: string) =>
+    this.#huddles.linkForAnotherDevice(id, this.#life.signal);
 
   /** Keeps `online` up to date until the returned function is called. */
   watchOnline = () => this.#online.watch();
@@ -717,6 +754,12 @@ export class Client {
     if (signal.aborted) {
       return;
     }
+    const huddle = this.becomesMeeting ? this.#platform.huddlePage : null;
+    if (huddle) {
+      this.#update({ account: 'signedIn', user }, signal);
+      this.#enterHuddle(huddle, signal);
+      return;
+    }
     const session = new Session(this.#api, this.#random);
     this.#session?.stop();
     this.#session = session;
@@ -728,6 +771,18 @@ export class Client {
     session.start();
     void repeat(session.signal, this.#random, () => this.#wakes.follow(session.signal)).catch(
       () => undefined, // Without it the browser is not woken; everything else works.
+    );
+  }
+
+  /** Nothing else happens on this page: it enters the meeting, or says why it cannot. */
+  #enterHuddle(target: HuddleTarget, signal: AbortSignal) {
+    this.#huddles.link(target, this.#platform.departure, signal).then(
+      (url) => this.#finish(() => this.#platform.enter(url)),
+      (error: unknown) =>
+        this.#update(
+          { huddleRefused: error instanceof ApiError ? error.type : 'unavailable' },
+          signal,
+        ),
     );
   }
 
@@ -901,6 +956,23 @@ export class Client {
     for (const messages of heard) {
       notifications.showMessages?.(messages, () =>
         this.#openWanted.forEach((listener) => listener(messages.conversation)),
+      );
+    }
+  }
+
+  /** Quietly, under the same conditions as messages: a huddle invites, it does not ring. */
+  #showHuddles(huddles: ShownHuddle[]) {
+    const { notifications } = this.#platform;
+    if (
+      seenOf(this.#platform).isVisible() ||
+      this.#state.own?.notifiesMessages === false ||
+      !(notifications.showsMessages ?? notifications.permission === 'granted')
+    ) {
+      return;
+    }
+    for (const huddle of huddles) {
+      notifications.showHuddle?.(huddle, () =>
+        this.#openWanted.forEach((listener) => listener(huddle.conversation)),
       );
     }
   }

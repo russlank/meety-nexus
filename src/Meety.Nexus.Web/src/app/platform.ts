@@ -1,4 +1,5 @@
 import type { CallType, Departure } from '../protocol';
+import type { HuddleTarget } from './huddles';
 
 /** The tones that people can choose. The names are stored in their settings. */
 export const ringTones = ['classic', 'chime', 'soft'] as const;
@@ -39,6 +40,18 @@ export interface Notifications {
   /** Whether `showMessages` can show something now, where it differs from `permission` being `granted`: on Android a
    * page shows them through the service worker, though it cannot show calls. */
   readonly showsMessages?: boolean;
+  /** Shows quietly that somebody started a huddle; a click as for `showMessages`. Missing where the system shows
+   * none. */
+  showHuddle?(huddle: ShownHuddle, onOpen: () => void): void;
+}
+
+/** Never the name of the group or channel. */
+export interface ShownHuddle {
+  id: string;
+  conversation: string;
+  startedBy: string;
+  /** `group` or `channel`. */
+  kind: string;
 }
 
 /** Never the text, nor the name of a group. */
@@ -98,6 +111,11 @@ export interface Platform {
   /** Opens such a page beside this one. Browsers allow it only directly in a click; if one refuses,
    * the link to the meeting remains. Returns what closes the page again. */
   openMeetingPage(): () => void;
+  /** Where this page becomes the meeting of a huddle: what it does first. */
+  readonly huddlePage?: HuddleTarget | null;
+  /** Opens a page beside this one that becomes the meeting of a huddle; directly in a click, as `openMeetingPage`.
+   * Missing where the client has no such page: huddles can then only be seen. Returns what closes the page again. */
+  openHuddlePage?(target: HuddleTarget): () => void;
   /** Whenever this page is opened with a one-time code in its address, also the first time. */
   onCode(listener: (code: string) => void): () => void;
   /** Removes the code from the address. */

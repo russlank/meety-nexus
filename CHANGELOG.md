@@ -33,6 +33,15 @@ All notable changes are recorded here. The format follows
   `Administrators`, `Off`) and `WebhookMessagesPerMinute`; Admin API `/webhooks` lists, makes and removes them; metric
   `nexus.webhook.messages`; problems `webhooks-by-administrators`, `webhooks-off`, `too-many-webhooks`,
   `webhook-not-found`. A migration adds the table.
+- Huddles: members of a group or channel start a meeting without ringing (`POST /conversations/{id}/huddle`, one at a
+  time), join it from every device (`POST /huddles/{id}/join`, `join-elsewhere`, `media-credentials`) and leave as they
+  like; it ends about 30 seconds after the last one left, when an owner ends it (`POST /huddles/{id}/end`), at its time
+  limit or with its channel. `activeHuddle` in conversations; a history entry of the new message kind `huddle`, which
+  is never unread; members who want all messages get a quiet notification (`huddles` in `GET /devices/current/news`).
+  Removed members are disconnected. New settings `Nexus:Huddles:Enabled`, `MaxConnections`, `TimeLimitMinutes`,
+  `StartsPerMinute`; Admin API `/huddles` lists running ones and ends one (audit `endhuddle`); metrics
+  `nexus.huddles.started`, `nexus.huddles.ended`; problems `huddles-off`, `huddle-not-found`, `huddle-over`,
+  `huddle-starting`. A migration adds the tables.
 
 ### Changed
 

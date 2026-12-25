@@ -63,7 +63,8 @@ export type AuditAction =
   | 'makeChannelOwner'
   | 'deleteChannel'
   | 'createWebhook'
-  | 'removeWebhook';
+  | 'removeWebhook'
+  | 'endHuddle';
 
 export interface AuditAnswer {
   /** The newest first. */
@@ -193,6 +194,8 @@ export interface CodeAnswer {
   /** Afterwards a new code is needed. */
   expiresAt: string;
 }
+
+export type ConversationKind = 'direct' | 'group' | 'channel';
 
 export interface ConversationStatus {
   /** All groups. */
@@ -332,6 +335,31 @@ export interface FileUser {
   /** Together. */
   bytes: number;
 }
+
+/** A huddle that runs, as administrators see it: where and since when, how many are in it, never who. */
+export interface HuddleInfo {
+  /** Of the huddle. */
+  id: string;
+  /** Where it runs. */
+  conversationId: string;
+  /** A group or a channel. */
+  kind: ConversationKind;
+  /** The channel's name, or a group's if it has one. */
+  conversationName: null | string;
+  /** Starting or running. */
+  state: HuddleState;
+  /** When it was started. */
+  startedAt: string;
+  /** In it now, as Nexus last saw it. */
+  people: number;
+}
+
+export interface HuddleListAnswer {
+  /** Oldest first, at most 100. */
+  huddles: HuddleInfo[];
+}
+
+export type HuddleState = 'starting' | 'running' | 'ended' | 'failed';
 
 export interface InstallationDefaultsInfo {
   /** New accounts begin with the location removed from their photos. Existing accounts keep their own choice. */

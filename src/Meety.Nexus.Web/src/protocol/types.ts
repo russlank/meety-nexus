@@ -9,6 +9,8 @@ import type {
   ConversationAnswer,
   ConversationItem,
   ConversationKind,
+  HuddleEntryItem,
+  HuddleItem,
   MessageItem,
   MessageKind,
 } from './generated';
@@ -22,6 +24,9 @@ export type OwnAccount = Omit<AccountAnswer, 'removesPhotoLocation' | 'notifiesM
 
 export type {
   AppItem as App,
+  HuddleItem as Huddle,
+  HuddleEntryItem as HuddleEntry,
+  HuddleNews,
   WebhookItem as Webhook,
   WebhooksAnswer as WebhookList,
   NewWebhookAnswer as NewWebhook,
@@ -111,24 +116,36 @@ type Open<T extends string> = T | (string & Record<never, never>);
 
 /** A message in a conversation. Servers before files have no `attachments`, those before webhooks no
  * `app`. */
-export interface ChatMessage extends Omit<MessageItem, 'kind' | 'attachments' | 'app'> {
+export interface ChatMessage extends Omit<MessageItem, 'kind' | 'attachments' | 'app' | 'huddle'> {
   kind: Open<MessageKind>;
   attachments?: AttachmentItem[];
   /** The program that posted it through a webhook; then `author` is `null`. */
   app?: AppItem | null;
+  /** For the kind `huddle`: the huddle that has ended. */
+  huddle?: HuddleEntryItem | null;
 }
 
-/** A line in the list of conversations. Servers before channels have no `channel`. */
-export interface ConversationSummary extends Omit<ConversationItem, 'kind' | 'last' | 'channel'> {
+/** A line in the list of conversations. Servers before channels have no `channel`, those before
+ * huddles no `activeHuddle`. */
+export interface ConversationSummary extends Omit<
+  ConversationItem,
+  'kind' | 'last' | 'channel' | 'activeHuddle'
+> {
   kind: Open<ConversationKind>;
   last: ChatMessage | null;
   channel?: ChannelItem | null;
+  activeHuddle?: HuddleItem | null;
 }
 
-/** A conversation with all its members. Servers before channels have no `channel`. */
-export interface ConversationDetails extends Omit<ConversationAnswer, 'kind' | 'channel'> {
+/** A conversation with all its members. Servers before channels have no `channel`, those before
+ * huddles no `activeHuddle`. */
+export interface ConversationDetails extends Omit<
+  ConversationAnswer,
+  'kind' | 'channel' | 'activeHuddle'
+> {
   kind: Open<ConversationKind>;
   channel?: ChannelItem | null;
+  activeHuddle?: HuddleItem | null;
 }
 
 /** Channels by name, a page at a time. */

@@ -1,4 +1,4 @@
-// Shows a call, a missed call or who has written while no page of Nexus is open. The wake carries nothing: this worker asks
+// Shows a call, a missed call, a huddle or who has written while no page of Nexus is open. The wake carries nothing: this worker asks
 // Nexus itself, with the cookie of this browser, so names never pass through the push service. Keep this
 // file small; it is no part of the bundle.
 //
@@ -10,6 +10,7 @@ const kinds = { audio: 'Audio call', video: 'Video call' };
 const callTag = 'nexus-call-'; // Followed by the id of the call.
 const missedTag = 'nexus-missed';
 const messageTag = 'nexus-message-'; // Followed by the id of the conversation, as the page shows them too.
+const huddleTag = 'nexus-huddle-'; // Followed by the id of the huddle.
 const lookupTime = 4000;
 
 let queue = Promise.resolve();
@@ -32,12 +33,11 @@ async function show() {
   const [found, news] = await Promise.all([
     describe(signal).catch(() => null),
     // Servers before 0.5.0 do not know it.
-    ask('/api/v1/devices/current/news', signal).then(
-      ({ conversations }) => conversations,
-      () => null,
-    ),
+    ask('/api/v1/devices/current/news', signal).catch(() => null),
   ]);
-  if (!found && !news?.length) {
+  const conversations = news?.conversations ?? [];
+  const huddles = news?.huddles ?? []; // Servers before huddles do not say.
+  if (!found && !conversations.length && !huddles.length) {
     await notify('Nexus', { body: 'Open Nexus to see what is new.', tag: 'nexus-check' }, quiet);
     return;
   }
@@ -58,7 +58,10 @@ async function show() {
     );
     shown = true;
   }
-  if (news && (await showMessages(news, quiet))) {
+  if (news && (await showMessages(conversations, quiet))) {
+    shown = true;
+  }
+  if (news && (await showHuddles(huddles))) {
     shown = true;
   }
   if (!shown) {
@@ -92,6 +95,28 @@ async function showMessages(conversations, quiet) {
     );
   }
   return conversations.length > 0;
+}
+
+/** Always quiet: a huddle invites, it does not ring. Those that are over go. @returns whether one is shown. */
+async function showHuddles(huddles) {
+  const tags = new Set(huddles.map(({ id }) => huddleTag + id));
+  for (const old of await self.registration.getNotifications()) {
+    if (old.tag?.startsWith(huddleTag) && !tags.has(old.tag)) {
+      old.close();
+    }
+  }
+  for (const { id, conversation, kind, startedBy } of huddles) {
+    const tag = huddleTag + id;
+    if ((await self.registration.getNotifications({ tag })).length > 0) {
+      continue;
+    }
+    await notify(
+      `${startedBy || 'Someone'} started a huddle`,
+      { body: kind === 'channel' ? 'In a channel' : 'In a group', tag, data: { conversation } },
+      true,
+    );
+  }
+  return huddles.length > 0;
 }
 
 /** What Nexus says now: a call that rings for this user, the newest missed one, or nothing. */

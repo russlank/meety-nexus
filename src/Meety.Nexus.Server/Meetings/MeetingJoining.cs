@@ -55,7 +55,8 @@ public sealed class MeetingJoining(CallService calls, MeetyClient meety, PublicA
     public Task<JoinOutcome> CredentialsAsync(SignedInDevice device, Guid call, CancellationToken cancellationToken) =>
         AdmitAsync(device, call, (_, displayName, participant) => new AdmissionRequest(participant, displayName, Credentials: true), cancellationToken);
 
-    private static LeaveAction Leave(Departure departure) => departure switch
+    /// <summary>What Meety's page does when the person leaves.</summary>
+    internal static LeaveAction Leave(Departure departure) => departure switch
     {
         Departure.Return => LeaveAction.Return,
         Departure.CloseOrReturn => LeaveAction.CloseOrReturn,
@@ -63,7 +64,10 @@ public sealed class MeetingJoining(CallService calls, MeetyClient meety, PublicA
     };
 
     /// <summary>Always the web client of this server: a client names no address of its own.</summary>
-    private Uri? Back(Departure departure) => departure is Departure.Close ? null : new Uri(address.Origin + "/");
+    internal static Uri? Back(PublicAddress address, Departure departure) =>
+        departure is Departure.Close ? null : new Uri(address.Origin + "/");
+
+    private Uri? Back(Departure departure) => Back(address, departure);
 
     private async Task<JoinOutcome> AdmitAsync(
         SignedInDevice device, Guid call, Func<MeetingEntry, string, string, AdmissionRequest> admission, CancellationToken cancellationToken)

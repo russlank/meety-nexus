@@ -960,6 +960,94 @@
         ]
       }
     },
+    "/admin/v1/huddles": {
+      "get": {
+        "tags": [
+          "HuddleAdministrationEndpoints"
+        ],
+        "summary": "Huddles that run, at most 100",
+        "description": "Where each runs and how many are in it; never who.",
+        "operationId": "AdminHuddles",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HuddleListAnswer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
+      }
+    },
+    "/admin/v1/huddles/{id}/end": {
+      "post": {
+        "tags": [
+          "HuddleAdministrationEndpoints"
+        ],
+        "summary": "End a huddle for everybody",
+        "description": "Everybody in it is disconnected; its conversation gets the history entry. Ending one that is over changes nothing.",
+        "operationId": "AdminEndHuddle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
+      }
+    },
     "/admin/v1/status": {
       "get": {
         "tags": [
@@ -2726,7 +2814,8 @@
           "makeChannelOwner",
           "deleteChannel",
           "createWebhook",
-          "removeWebhook"
+          "removeWebhook",
+          "endHuddle"
         ],
         "type": "string",
         "description": "What was done. Stored and shown as words, so existing names stay as they are."
@@ -3098,6 +3187,14 @@
             "format": "date-time"
           }
         }
+      },
+      "ConversationKind": {
+        "enum": [
+          "direct",
+          "group",
+          "channel"
+        ],
+        "type": "string"
       },
       "ConversationStatus": {
         "required": [
@@ -3502,6 +3599,80 @@
             "format": "int64"
           }
         }
+      },
+      "HuddleInfo": {
+        "required": [
+          "id",
+          "conversationId",
+          "kind",
+          "conversationName",
+          "state",
+          "startedAt",
+          "people"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Of the huddle.",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "description": "Where it runs.",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "A group or a channel.",
+            "$ref": "#/components/schemas/ConversationKind"
+          },
+          "conversationName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The channel's name, or a group's if it has one."
+          },
+          "state": {
+            "description": "Starting or running.",
+            "$ref": "#/components/schemas/HuddleState"
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "When it was started.",
+            "format": "date-time"
+          },
+          "people": {
+            "type": "integer",
+            "description": "In it now, as Nexus last saw it.",
+            "format": "int32"
+          }
+        },
+        "description": "A huddle that runs, as administrators see it: where and since when, how many are in it, never who."
+      },
+      "HuddleListAnswer": {
+        "required": [
+          "huddles"
+        ],
+        "type": "object",
+        "properties": {
+          "huddles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HuddleInfo"
+            },
+            "description": "Oldest first, at most 100."
+          }
+        }
+      },
+      "HuddleState": {
+        "enum": [
+          "starting",
+          "running",
+          "ended",
+          "failed"
+        ],
+        "type": "string"
       },
       "InstallationDefaultsInfo": {
         "required": [
@@ -4709,6 +4880,9 @@
     },
     {
       "name": "WebhookAdministrationEndpoints"
+    },
+    {
+      "name": "HuddleAdministrationEndpoints"
     },
     {
       "name": "OperationEndpoints"

@@ -35,6 +35,11 @@ const problems: Record<string, string> = {
   'urn:meety-nexus:too-many-webhooks': 'A channel has at most 10 apps.',
   'urn:meety-nexus:webhooks-by-administrators': 'Administrators add apps here.',
   'urn:meety-nexus:webhooks-off': 'Apps are switched off.',
+  'urn:meety-nexus:huddles-off': 'Huddles are switched off.',
+  'urn:meety-nexus:huddle-not-found': 'This huddle is gone.',
+  'urn:meety-nexus:huddle-over': 'This huddle has ended.',
+  'urn:meety-nexus:huddle-starting': 'The huddle is starting. Try again.',
+  'urn:meety-nexus:unavailable': 'Not available now. Try again.',
   'urn:meety-nexus:too-many-members': 'Too many people.',
   'urn:meety-nexus:not-the-author': 'Only its author can change it.',
   'urn:meety-nexus:edit-conflict': 'Changed meanwhile. Check, then save again.',
@@ -258,3 +263,23 @@ export function sizeText(bytes: number) {
 /** What the list of conversations shows of a message without text. */
 export const filesText = (names: readonly string[]) =>
   names.length === 1 ? `📎 ${names[0]}` : `📎 ${names.length} files`;
+
+export const peopleText = (count: number) => (count === 1 ? '1 person' : `${count} people`);
+
+/** How long something lasted: minutes, or hours and minutes. Under a minute counts as one. */
+export function lastedText(from: string, to: string) {
+  const minutes = Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 60_000));
+  const hours = Math.floor(minutes / 60);
+  return hours === 0 ? `${minutes} min` : `${hours} h ${minutes % 60} min`;
+}
+
+/** The history entry of a huddle that has ended. */
+export const huddleEntryText = ({
+  startedAt,
+  endedAt,
+  people,
+}: {
+  startedAt: string;
+  endedAt: string;
+  people: number;
+}) => `Huddle · ${lastedText(startedAt, endedAt)} · ${peopleText(people)}`;

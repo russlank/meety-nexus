@@ -63,7 +63,8 @@ public sealed partial class Conversations(
                     Unread = database.Messages
                         .Where(message => message.ConversationId == conversation.Id
                             && message.Sequence > member.VisibleAfter && message.Sequence > member.ReadUpTo
-                            && message.ThreadId == null && message.DeletedAt == null && (message.AuthorId == null || message.AuthorId != me))
+                            && message.ThreadId == null && message.DeletedAt == null && message.Kind == MessageKind.Text
+                            && (message.AuthorId == null || message.AuthorId != me))
                         .Take(UnreadCap).Count(),
                 })
                 .AsSplitQuery().ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -74,12 +75,15 @@ public sealed partial class Conversations(
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
             Dictionary<Guid, MessageView> last = (await MessageViews.CompleteAsync(database, me, lastViews, cancellationToken).ConfigureAwait(false))
                 .ToDictionary(message => message.Id);
+            Dictionary<Guid, HuddleView> huddles = await HuddleViews.OpenAsync(
+                database, me, [.. rows.Where(row => row.Conversation.Kind != ConversationKind.Direct).Select(row => row.Conversation.Id)], cancellationToken)
+                .ConfigureAwait(false);
             return [.. rows
                 .OrderByDescending(row => row.Conversation.ActiveAt).ThenByDescending(row => row.Conversation.Id)
                 .Select(row => new ConversationSummary(
                     row.Conversation.Id, row.Conversation.Kind, row.Conversation.Name, row.Others, row.Members, row.Member.Role,
                     last.GetValueOrDefault(row.Last), row.Unread, row.Member.ReadUpTo, row.Conversation.Version, row.Conversation.ActiveAt,
-                    ChannelFacts.Of(row.Conversation), row.Member.Notify))];
+                    ChannelFacts.Of(row.Conversation), row.Member.Notify, huddles.GetValueOrDefault(row.Conversation.Id)))];
         }, cancellationToken);
     }
 
@@ -109,9 +113,11 @@ public sealed partial class Conversations(
                 select new MemberView(new Person(user.Id, user.LoginName, user.DisplayName, user.Picture, user.RemovedAt != null), member.Role, member.JoinedAt))
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
             (Conversation conversation, ConversationMember own) = (found.Conversation, found.Member);
+            Dictionary<Guid, HuddleView> huddles = await HuddleViews.OpenAsync(database, me, [id], cancellationToken).ConfigureAwait(false);
             return new ConversationDetails(
                 conversation.Id, conversation.Kind, conversation.Name, conversation.History, own.Role, members, own.VisibleAfter,
-                own.ReadUpTo, conversation.LastSequence, conversation.Version, conversation.CreatedAt, ChannelFacts.Of(conversation), own.Notify);
+                own.ReadUpTo, conversation.LastSequence, conversation.Version, conversation.CreatedAt, ChannelFacts.Of(conversation), own.Notify,
+                huddles.GetValueOrDefault(id));
         }, cancellationToken);
     }
 
@@ -337,6 +343,7 @@ public sealed partial class Conversations(
                 if (longest is null)
                 {
                     // Nobody is left: the conversation goes with its messages, since nobody can read them any more.
+                    await HuddleEnding.CloseAsync(scope, entry: false).ConfigureAwait(false);
                     await database.Conversations.Where(row => row.Id == id).ExecuteDeleteAsync(CancellationToken.None).ConfigureAwait(false);
                     scope.Change.TellAboutConversation(id, scope.Members);
                     return ConversationOutcome.Done;
@@ -428,6 +435,7 @@ public sealed partial class Conversations(
             }
 
             scope.Change.RequireLocked([.. scope.Members]);
+            await HuddleEnding.CloseAsync(scope, entry: false).ConfigureAwait(false);
             await scope.Database.Conversations.Where(row => row.Id == id).ExecuteDeleteAsync(CancellationToken.None).ConfigureAwait(false);
             scope.Change.TellAboutConversation(id, scope.Members);
             deleted = scope.Conversation.Kind;

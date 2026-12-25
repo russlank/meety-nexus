@@ -7,6 +7,7 @@ export type {
   TimelineState,
 } from './conversations';
 export type { DraftFile } from './draftFiles';
+export type { HuddleTarget } from './huddles';
 export type { HistoryState } from './history';
 export {
   messageTones,
@@ -19,6 +20,7 @@ export {
   type RingTone,
   type ToneName,
   type ShownCall,
+  type ShownHuddle,
   type ShownMessages,
   type Sound,
 } from './platform';
@@ -46,6 +48,8 @@ export {
   type ElsewhereLink,
   type ConversationSummary,
   type HistoryRule,
+  type Huddle,
+  type HuddleEntry,
   type Member,
   type MemberRole,
   type NewCode,

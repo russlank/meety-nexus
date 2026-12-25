@@ -26,6 +26,7 @@ public static class AdminEndpoints
         api.MapInvitationEndpoints();
         api.MapChannelAdministrationEndpoints();
         api.MapWebhookAdministrationEndpoints();
+        api.MapHuddleAdministrationEndpoints();
         api.MapOperationEndpoints();
         api.MapFileEndpoints();
         api.MapJobEndpoints();

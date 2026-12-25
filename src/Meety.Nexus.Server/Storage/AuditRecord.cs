@@ -72,6 +72,9 @@ public enum AuditAction
 
     /// <summary>An incoming webhook removed, by an owner of its channel or an administrator.</summary>
     RemoveWebhook,
+
+    /// <summary>A running huddle ended for everybody by an administrator. <see cref="AuditRecord.SubjectId"/> the huddle.</summary>
+    EndHuddle,
 }
 
 /// <summary>Who did what, when, and about whom. Contains IDs instead of names, and never a code, a token

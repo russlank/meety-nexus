@@ -229,6 +229,18 @@ never what they posted or their addresses after they were made.
   previous one; make a new webhook before removing the key (see the deployment guide).
 - Each change is an audit record: `createwebhook`, `removewebhook` (with the owner as user when an owner did it).
 
+### Huddles
+
+Huddles of groups and channels (see the [Client API](client-api.md#huddles)): where they run and how many are in them,
+never who.
+
+| Request | Body → answer | Problems |
+|---|---|---|
+| `GET /huddles` | → `huddles` (each with `id`, `conversationId`, `kind`, `conversationName` (`null` for a group without a name), `state` (`starting` or `running`), `startedAt`, `people`). Oldest first, at most 100 | |
+| `POST /huddles/{id}/end` | → `204`. Everybody in it is disconnected; its conversation gets the history entry. Ending one that is over changes nothing | `huddle-not-found` |
+
+- Ending is an audit record: `endhuddle`, with the huddle as subject.
+
 ### State and audit records
 
 | Request | Answer | Problems |

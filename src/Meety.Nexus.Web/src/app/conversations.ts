@@ -10,7 +10,7 @@ import type {
 import { EditConflict } from '../protocol';
 import { ConversationList, noList, type ListState } from './conversationList';
 import { Outboxes } from './outbox';
-import type { Platform, ShownMessages } from './platform';
+import type { Platform, ShownHuddle, ShownMessages } from './platform';
 import { UploadQueue } from './uploads';
 import { Timeline, type TimelineState } from './timeline';
 import { placeOf, TypingBoard } from './typing';
@@ -54,6 +54,7 @@ export class Conversations {
   readonly #myName: () => string | null;
   /** A message of somebody else has come that is not on a visible screen. */
   readonly #incoming: (heard: ShownMessages[]) => void;
+  readonly #started: (huddles: ShownHuddle[]) => void;
   #state = noConversations;
   /** From the event stream: `null` without a connection. */
   #news: number | null = null;
@@ -86,6 +87,7 @@ export class Conversations {
       me = () => null,
       myName = () => null,
       incoming = () => undefined,
+      started = () => undefined,
     }: {
       now?: () => number;
       me?: () => string | null;
@@ -93,6 +95,8 @@ export class Conversations {
       myName?: () => string | null;
       /** New messages of others; empty for replies in the open thread. */
       incoming?: (heard: ShownMessages[]) => void;
+      /** Huddles that others started, in conversations whose messages the user all wants. */
+      started?: (huddles: ShownHuddle[]) => void;
     } = {},
   ) {
     this.#api = api;
@@ -104,6 +108,7 @@ export class Conversations {
     this.#me = me;
     this.#myName = myName;
     this.#incoming = incoming;
+    this.#started = started;
     this.#typing = new TypingBoard(now, () => this.#showTyping());
     this.#outboxes = new Outboxes(api, random);
     this.#list = new ConversationList(api, random, (list, before) => {
@@ -452,6 +457,25 @@ export class Conversations {
         : [],
     );
     if (heard.length > 0) this.#incoming(heard);
+    const running = new Set(before.flatMap(({ activeHuddle }) => activeHuddle?.id ?? []));
+    const started = list.flatMap(({ id, kind, notify, activeHuddle: huddle }) =>
+      huddle &&
+      !running.has(huddle.id) &&
+      !huddle.youAreIn &&
+      notify === 'all' &&
+      this.#fromOthers(huddle.startedBy) &&
+      id !== looking
+        ? [
+            {
+              id: huddle.id,
+              conversation: id,
+              startedBy: huddle.startedBy?.displayName ?? '',
+              kind,
+            },
+          ]
+        : [],
+    );
+    if (started.length > 0) this.#started(started);
   }
 
   #fromOthers(author: { id: string } | null) {

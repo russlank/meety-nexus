@@ -5,6 +5,7 @@ import type {
   CodeAnswer,
   EmptiedAnswer,
   FileStatus,
+  HuddleListAnswer,
   InstallationDefaultsInfo,
   InvitationsAnswer,
   JobInfo,
@@ -162,6 +163,9 @@ export class Requests {
   createWebhook = (channel: string, name: string) =>
     this.#send<MadeWebhookAnswer>('POST', `channels/${channel}/webhooks`, { name });
   removeWebhook = (id: string) => this.#send<undefined>('DELETE', `webhooks/${id}`);
+  huddles = (signal?: AbortSignal) =>
+    this.#send<HuddleListAnswer>('GET', 'huddles', undefined, signal);
+  endHuddle = (id: string) => this.#send<undefined>('POST', `huddles/${id}/end`);
 
   settings = (signal?: AbortSignal) =>
     this.#send<InstallationDefaultsInfo>('GET', 'settings', undefined, signal);

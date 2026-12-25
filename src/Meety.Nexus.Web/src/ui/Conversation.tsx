@@ -13,7 +13,15 @@ import {
 import { EditConflict, type TimelineState } from '../app';
 import { Icon } from './icons';
 import { DraftFileList, MessageFiles, type FileUrl } from './MessageFiles';
-import { dayText, refusalText, repliesText, sameDay, typingText } from './texts';
+import {
+  clockText,
+  dayText,
+  huddleEntryText,
+  refusalText,
+  repliesText,
+  sameDay,
+  typingText,
+} from './texts';
 import {
   longestMessage,
   TimelineMessage,
@@ -79,6 +87,7 @@ export function TimelineView({
   actions,
   mentions,
   owner = false,
+  bar,
 }: {
   /** The accessible name, such as the name of the conversation. */
   label: string;
@@ -100,6 +109,8 @@ export function TimelineView({
   mentions?: MentionsOf | undefined;
   /** The own user owns the conversation: they delete messages of apps too. */
   owner?: boolean;
+  /** Above the composer, such as a running huddle. */
+  bar?: ReactNode;
 }) {
   const { messages, outbox, loaded, gone, older, typing, files, editFiles } = timeline;
   /** `revision`: of an edit, the content revision it began from; it stays while other devices change the message, so
@@ -128,8 +139,19 @@ export function TimelineView({
     if ((!before || !sameDay(before.createdAt, message.createdAt)) && !(thread && index > 0)) {
       rows.push(<DayDivider key={`day-${message.id}`}>{dayText(message.createdAt)}</DayDivider>);
     }
+    if (message.kind === 'huddle' && message.huddle) {
+      rows.push(
+        <p key={message.id} className="huddleentry">
+          <Icon name="huddle" />
+          {huddleEntryText(message.huddle)}
+          <time dateTime={message.createdAt}>{clockText(message.createdAt)}</time>
+        </p>,
+      );
+      return;
+    }
     const continued =
       !!before &&
+      before.kind !== 'huddle' &&
       !(thread && index === 1) &&
       (message.author
         ? before.author?.id === message.author.id
@@ -223,39 +245,43 @@ export function TimelineView({
       start={!!thread}
       footer={
         loaded &&
-        !gone &&
-        (closed ? (
-          <p className="composerclosed" role="status">
-            {closed}
-          </p>
-        ) : (
+        !gone && (
           <>
-            <Composer
-              label={thread ? 'Reply' : 'New message'}
-              placeholder={placeholder}
-              maxLength={longestMessage}
-              onSend={actions.onSend}
-              onTyping={actions.onTyped}
-              // One composer serves every conversation: each keeps what was written in it.
-              resetKey={actions.draft.key}
-              initialText={actions.draft.text}
-              onTextChange={actions.onDraft}
-              {...(actions.onAttach ? { onAttach: actions.onAttach } : {})}
-              files={
-                <DraftFileList
-                  files={files}
-                  onRemove={actions.onDetach}
-                  onRetry={() => actions.onRetryFiles(false)}
-                  onLeaveOut={() => actions.onLeaveOutFiles(false)}
+            {bar}
+            {closed ? (
+              <p className="composerclosed" role="status">
+                {closed}
+              </p>
+            ) : (
+              <>
+                <Composer
+                  label={thread ? 'Reply' : 'New message'}
+                  placeholder={placeholder}
+                  maxLength={longestMessage}
+                  onSend={actions.onSend}
+                  onTyping={actions.onTyped}
+                  // One composer serves every conversation: each keeps what was written in it.
+                  resetKey={actions.draft.key}
+                  initialText={actions.draft.text}
+                  onTextChange={actions.onDraft}
+                  {...(actions.onAttach ? { onAttach: actions.onAttach } : {})}
+                  files={
+                    <DraftFileList
+                      files={files}
+                      onRemove={actions.onDetach}
+                      onRetry={() => actions.onRetryFiles(false)}
+                      onLeaveOut={() => actions.onLeaveOutFiles(false)}
+                    />
+                  }
+                  attached={files.some((file) => file.uploaded !== null)}
+                  // Refused files wait to be tried again or left out: never sent without them unasked.
+                  waiting={files.some((file) => file.uploaded === null)}
                 />
-              }
-              attached={files.some((file) => file.uploaded !== null)}
-              // Refused files wait to be tried again or left out: never sent without them unasked.
-              waiting={files.some((file) => file.uploaded === null)}
-            />
-            <TypingIndicator>{typingText(typingNames)}</TypingIndicator>
+                <TypingIndicator>{typingText(typingNames)}</TypingIndicator>
+              </>
+            )}
           </>
-        ))
+        )
       }
     >
       {!loaded && <EmptyState>Loading…</EmptyState>}

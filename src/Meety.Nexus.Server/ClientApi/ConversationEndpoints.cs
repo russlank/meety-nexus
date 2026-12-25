@@ -26,9 +26,29 @@ public static class ConversationEndpoints
     /// <param name="ActiveAt">Of the newest message, or of the creation.</param>
     /// <param name="Channel">What only channels have; `null` for other kinds.</param>
     /// <param name="Notify">Which new messages notify the own user: `all`, `mentions` or `nothing`.</param>
+    /// <param name="ActiveHuddle">The huddle that starts or runs in this group or channel; `null` if none. Also after the own
+    /// user cleared the history.</param>
     public sealed record ConversationItem(
         Guid Id, ConversationKind Kind, string? Name, IReadOnlyList<Person> Others, int Members, MemberRole Role, MessageItem? Last,
-        int Unread, long ReadUpTo, long Version, DateTimeOffset ActiveAt, ChannelItem? Channel, NotifyLevel Notify);
+        int Unread, long ReadUpTo, long Version, DateTimeOffset ActiveAt, ChannelItem? Channel, NotifyLevel Notify, HuddleItem? ActiveHuddle);
+
+    /// <param name="Id">Of the huddle: to join or end it.</param>
+    /// <param name="State">`starting` for a moment, while its meeting is made, then `running`.</param>
+    /// <param name="StartedBy">`null` once that account was deleted.</param>
+    /// <param name="StartedAt">When it was started.</param>
+    /// <param name="EndsAt">Its time limit, if the server has one; show a notice 5 minutes before.</param>
+    /// <param name="People">IDs of some of those in it now, at most 8, the earliest first.</param>
+    /// <param name="Count">How many are in it now, as the server last saw it.</param>
+    /// <param name="YouAreIn">The own user is in it from one of their devices.</param>
+    public sealed record HuddleItem(
+        Guid Id, HuddleState State, Person? StartedBy, DateTimeOffset StartedAt, DateTimeOffset? EndsAt, IReadOnlyList<Guid> People, int Count, bool YouAreIn);
+
+    /// <param name="Id">Of the huddle.</param>
+    /// <param name="StartedAt">When its meeting was there.</param>
+    /// <param name="EndedAt">When it ended.</param>
+    /// <param name="People">How many different people were in it.</param>
+    /// <param name="StartedBy">`null` once that account was deleted.</param>
+    public sealed record HuddleEntryItem(Guid Id, DateTimeOffset StartedAt, DateTimeOffset EndedAt, int People, Person? StartedBy);
 
     /// <param name="Visibility">`public` (every user finds and joins it) or `private` (only its members know it).</param>
     /// <param name="Topic">One line; `null` if it has none.</param>
@@ -43,7 +63,8 @@ public static class ConversationEndpoints
     /// <param name="Id">Stays the same.</param>
     /// <param name="Sequence">Its place in the conversation: 1, 2, 3 and so on. A page is in this order.</param>
     /// <param name="Author">`null` once the author's account was deleted, and for messages of an app.</param>
-    /// <param name="Kind">`text`. Clients show other kinds that they do not know as not supported, so later kinds do not break them.</param>
+    /// <param name="Kind">`text`, or `huddle`: the entry of a huddle that has ended, without text and author, told by `huddle`. Clients
+    /// show other kinds that they do not know as not supported, so later kinds do not break them.</param>
     /// <param name="Text">Plain text, never markup; `null` once deleted. Empty if the message has only files.</param>
     /// <param name="EditedAt">Of the last edit.</param>
     /// <param name="DeletedAt">The message keeps its place without its text.</param>
@@ -57,10 +78,11 @@ public static class ConversationEndpoints
     /// <param name="ContentRevision">Grows only with the text and the files, and on deletion. An edit names the one it began from.</param>
     /// <param name="App">The program that posted it through a webhook of the channel, shown by its name as an app, never as a
     /// person; `null` for messages of people.</param>
+    /// <param name="Huddle">For the kind `huddle`: the huddle that has ended. It never counts as unread and never notifies.</param>
     public sealed record MessageItem(
         Guid Id, long Sequence, Person? Author, MessageKind Kind, string? Text, DateTimeOffset CreatedAt, DateTimeOffset? EditedAt,
         DateTimeOffset? DeletedAt, long ChangedIn, Guid? ThreadId, int Replies, DateTimeOffset? LastReplyAt, IReadOnlyList<ReactionItem> Reactions,
-        IReadOnlyList<AttachmentEndpoints.AttachmentItem> Attachments, long ContentRevision, AppItem? App);
+        IReadOnlyList<AttachmentEndpoints.AttachmentItem> Attachments, long ContentRevision, AppItem? App, HuddleEntryItem? Huddle);
 
     /// <param name="Id">Of the webhook.</param>
     /// <param name="Name">Shown as the author.</param>
@@ -111,9 +133,11 @@ public static class ConversationEndpoints
     /// <param name="Version">Grows with every change.</param>
     /// <param name="Channel">What only channels have; `null` for other kinds.</param>
     /// <param name="Notify">Which new messages notify the own user: `all`, `mentions` or `nothing`.</param>
+    /// <param name="ActiveHuddle">The huddle that starts or runs here; `null` if none.</param>
     public sealed record ConversationAnswer(
         Guid Id, ConversationKind Kind, string? Name, HistoryRule History, MemberRole Role, IReadOnlyList<MemberItem> Members,
-        long VisibleAfter, long ReadUpTo, long LastSequence, long Version, DateTimeOffset CreatedAt, ChannelItem? Channel, NotifyLevel Notify);
+        long VisibleAfter, long ReadUpTo, long LastSequence, long Version, DateTimeOffset CreatedAt, ChannelItem? Channel, NotifyLevel Notify,
+        HuddleItem? ActiveHuddle);
 
     /// <param name="Level">`all`, `mentions` (by login name, or `@channel` in a channel, and replies in own threads) or `nothing`.</param>
     public sealed record NotifyRequest(NotifyLevel? Level);
@@ -514,7 +538,10 @@ public static class ConversationEndpoints
 
     private static ConversationItem Item(ConversationSummary summary) =>
         new(summary.Id, summary.Kind, summary.Name, summary.Others, summary.Members, summary.Role, summary.Last is { } last ? Item(last) : null,
-            summary.Unread, summary.ReadUpTo, summary.Version, summary.ActiveAt, Item(summary.Channel), summary.Notify);
+            summary.Unread, summary.ReadUpTo, summary.Version, summary.ActiveAt, Item(summary.Channel), summary.Notify, Item(summary.ActiveHuddle));
+
+    internal static HuddleItem? Item(HuddleView? huddle) =>
+        huddle is null ? null : new(huddle.Id, huddle.State, huddle.StartedBy, huddle.StartedAt, huddle.EndsAt, huddle.People, huddle.Count, huddle.YouAreIn);
 
     internal static ChannelItem? Item(ChannelFacts? channel) =>
         channel is null ? null : new(channel.Visibility, channel.Topic, channel.ArchivedAt, channel.JoinsNewUsers);
@@ -524,13 +551,14 @@ public static class ConversationEndpoints
             message.ChangedIn, message.ThreadId, message.Replies, message.LastReplyAt,
             [.. message.Reactions.Select(reaction => new ReactionItem(reaction.Emoji, reaction.Count, reaction.Mine, reaction.Users))],
             [.. message.Attachments.Select(AttachmentEndpoints.Item)], message.ContentRevision,
-            message.App is { } app ? new AppItem(app.Id, app.Name, app.Removed) : null);
+            message.App is { } app ? new AppItem(app.Id, app.Name, app.Removed) : null,
+            message.Huddle is { } huddle ? new HuddleEntryItem(huddle.Id, huddle.StartedAt, huddle.EndedAt, huddle.People, huddle.StartedBy) : null);
 
     internal static ConversationAnswer Answer(ConversationDetails details) =>
         new(details.Id, details.Kind, details.Name, details.History, details.Role,
             [.. details.Members.Select(member => new MemberItem(member.Person, member.Role, member.JoinedAt))],
             details.VisibleAfter, details.ReadUpTo, details.LastSequence, details.Version, details.CreatedAt, Item(details.Channel),
-            details.Notify);
+            details.Notify, Item(details.ActiveHuddle));
 
     private static (DateTimeOffset, Guid)? ParseCursor(string text)
     {

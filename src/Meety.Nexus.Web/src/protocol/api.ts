@@ -15,6 +15,7 @@ import {
   isIdText,
   isInvitation,
   isElsewhereLink,
+  isHuddleAnswer,
   isJoinLink,
   isListOf,
   isMeeting,
@@ -75,6 +76,7 @@ import type {
   Departure,
   ElsewhereLink,
   HistoryRule,
+  Huddle,
   JoinLink,
   MemberRole,
   MessageChanges,
@@ -774,6 +776,43 @@ export class Api {
     }
     const { url, expiresInSeconds } = valid(answer.body, isElsewhereLink);
     return { url, expiresInSeconds };
+  }
+
+  /** Starts the huddle of a group or channel, or answers the one that starts or runs already. */
+  async startHuddle(conversationId: string): Promise<Huddle> {
+    const path = `${conversationPath(conversationId)}/huddle`;
+    return valid(
+      (await this.#json('POST', path, { timeout: meetingTimeout })).body,
+      isHuddleAnswer,
+    );
+  }
+
+  /** The link to a running huddle for this device. Refusals are problems, such as `huddle-over`. */
+  async joinHuddle(id: string, onLeave?: Departure, signal?: AbortSignal): Promise<JoinLink> {
+    const content: JoinRequest | undefined = onLeave ? { onLeave } : undefined;
+    const path = `/huddles/${encodeURIComponent(id)}/join`;
+    const { body } = await this.#json('POST', path, { content, signal });
+    const { url, alsoElsewhere, expiresInSeconds } = valid(body, isJoinLink);
+    return {
+      url,
+      alsoElsewhere: alsoElsewhere ?? false,
+      expiresInSeconds: expiresInSeconds || 900,
+    };
+  }
+
+  /** A personal link to a huddle for another browser; show it on request only. */
+  async joinHuddleElsewhere(id: string, signal?: AbortSignal): Promise<ElsewhereLink> {
+    const path = `/huddles/${encodeURIComponent(id)}/join-elsewhere`;
+    const { url, expiresInSeconds } = valid(
+      (await this.#json('POST', path, { signal })).body,
+      isElsewhereLink,
+    );
+    return { url, expiresInSeconds };
+  }
+
+  /** Ends a huddle for everybody: owners of its conversation. */
+  async endHuddle(id: string): Promise<void> {
+    await this.#json('POST', `/huddles/${encodeURIComponent(id)}/end`, {});
   }
 
   /** The stream stays open until `signal` ends it.

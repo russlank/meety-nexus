@@ -14,6 +14,7 @@ import { PaneHeader, TimelineView, type TimelineActions } from './Conversation';
 import { ConversationLine } from './ConversationLine';
 import { DirectDetails } from './DirectDetails';
 import { GroupMembers } from './GroupMembers';
+import { HuddleBar } from './HuddleBar';
 import { Icon } from './icons';
 import { NewConversation } from './NewConversation';
 import { PersonAvatar } from './PersonAvatar';
@@ -95,6 +96,9 @@ export function MessagesPage({
       />
     </li>
   );
+  const huddle = details?.activeHuddle ?? null;
+  const huddles =
+    client.joinsHuddles && (details?.kind === 'group' || details?.kind === 'channel') && !closed;
   const thread = root && chat?.thread?.root === root ? chat.thread : null;
   const closeThread = () => setThreadOf(null);
 
@@ -179,6 +183,14 @@ export function MessagesPage({
             onBack={() => onShow(null)}
             backLabel="Back to conversations"
           >
+            {huddles && !huddle && chat && (
+              <IconButton
+                label="Start huddle"
+                icon={<Icon name="huddle" />}
+                disabled={!connected}
+                onClick={() => client.startHuddle(chat.id)}
+              />
+            )}
             {(details?.kind === 'group' || details?.kind === 'channel') && (
               <Button onClick={() => onShow({ mode: 'members', id: chat.id })}>
                 <span className="members">
@@ -208,6 +220,19 @@ export function MessagesPage({
         onOpenThread={(message) => setThreadOf({ chat: chat.id, root: message })}
         closed={closed}
         actions={actions(false)}
+        bar={
+          huddle &&
+          details && (
+            <HuddleBar
+              huddle={huddle}
+              members={details.members}
+              owner={details.role === 'owner'}
+              connected={connected}
+              onJoin={client.joinsHuddles ? () => client.joinHuddle(huddle.id) : undefined}
+              onEnd={() => client.endHuddle(huddle.id)}
+            />
+          )
+        }
       />
     ) : (
       <EmptyState>Loading…</EmptyState>

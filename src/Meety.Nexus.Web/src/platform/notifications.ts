@@ -1,4 +1,4 @@
-import type { Notifications, ShownCall, ShownMessages } from '../app';
+import type { Notifications, ShownCall, ShownHuddle, ShownMessages } from '../app';
 
 /** Browsers offer them only with HTTPS or on `localhost`. Those on Android have the interface, but
  * refuse it to a page without a service worker. */
@@ -73,27 +73,39 @@ export class BrowserNotifications implements Notifications {
   }
 
   showMessages({ conversation, sender, count, kind }: ShownMessages, onOpen: () => void) {
+    // The tag is the one of the service worker: one notification per conversation, wherever it comes from.
+    this.#showAbout(
+      messagesTitle(sender, count),
+      {
+        body: whereText(kind),
+        tag: `nexus-message-${conversation}`,
+        data: { conversation, count },
+      },
+      onOpen,
+    );
+  }
+
+  showHuddle({ id, conversation, startedBy, kind }: ShownHuddle, onOpen: () => void) {
+    this.#showAbout(
+      huddleTitle(startedBy),
+      { body: whereText(kind), tag: `nexus-huddle-${id}`, data: { conversation }, silent: true },
+      onOpen,
+    );
+  }
+
+  /** Of a conversation: a click opens it. Without notifications of its own the page asks the service worker, whose
+   * click brings this page and opens the conversation. */
+  #showAbout(title: string, options: NotificationOptions, onOpen: () => void) {
     if (!possible) {
-      // A click goes through the service worker, which brings this page and opens the conversation.
       if (byWorker && Notification.permission === 'granted') {
         void navigator.serviceWorker
           .getRegistration(worker)
-          .then((registration) =>
-            registration?.showNotification(messagesTitle(sender, count), {
-              body: whereText(kind),
-              tag: `nexus-message-${conversation}`,
-              data: { conversation, count },
-            }),
-          )
+          .then((registration) => registration?.showNotification(title, options))
           .catch(() => undefined);
       }
       return;
     }
-    // The tag is the one of the service worker: one notification per conversation, wherever it comes from.
-    const notification = new Notification(messagesTitle(sender, count), {
-      body: whereText(kind),
-      tag: `nexus-message-${conversation}`,
-    });
+    const notification = new Notification(title, options);
     notification.onclick = () => {
       this.#onClick();
       onOpen();
@@ -107,6 +119,9 @@ export class BrowserNotifications implements Notifications {
 /** As the service worker says it. */
 export const messagesTitle = (sender: string, count: number) =>
   count > 1 ? `New messages from ${sender}` : `New message from ${sender}`;
+
+/** As the service worker says it. */
+export const huddleTitle = (startedBy: string) => `${startedBy || 'Someone'} started a huddle`;
 
 /** Where the messages are, never which group or channel. */
 const whereText = (kind: string) =>

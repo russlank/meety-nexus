@@ -215,6 +215,10 @@ services:
 | `Nexus:Messages:Channels:Creators` | `Everyone` | Who creates channels: `Everyone` or `Administrators`. With `Administrators`, users get `403 channels-by-administrators` |
 | `Nexus:Messages:Channels:Webhooks` | `Owners` | Who makes incoming webhooks of channels: `Owners` (owners of the channel and administrators), `Administrators` (only Nexus Admin) or `Off` (none; existing ones accept nothing) |
 | `Nexus:Messages:Channels:WebhookMessagesPerMinute` | `30` | Messages that one webhook can post |
+| `Nexus:Huddles:Enabled` | `true` | Members of groups and channels can start huddles. Off, those that run go on until they end |
+| `Nexus:Huddles:MaxConnections` | `25` | Connections in one huddle, 2 to 500. Meety's `MaxConnections` and LiveKit's room size (`max_participants`, 10 in the example deployments) limit it too: raise them for larger huddles |
+| `Nexus:Huddles:TimeLimitMinutes` | `240` | How long a huddle may run; `0` switches the limit off, and Meety's own still applies |
+| `Nexus:Huddles:StartsPerMinute` | `10` | Huddles that a user can start |
 | `Nexus:Messages:MessagesPerMinute` | `60` | Messages that a user can send |
 | `Nexus:Messages:ConversationsPerHour` | `30` | Conversations that a user can start |
 | `Nexus:Attachments:Enabled` | `true` | Users can send files in messages. Off, nothing is deleted |

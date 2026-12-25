@@ -21,6 +21,7 @@ public sealed partial class MessageWakeWorker(
     private static readonly TimeSpan Hour = TimeSpan.FromHours(1);
 
     private readonly Dictionary<(Guid Device, Guid Conversation), Sent> _sent = [];
+    private readonly Dictionary<(Guid Device, Guid Huddle), DateTimeOffset> _huddlesSent = [];
     private readonly Dictionary<Guid, List<DateTimeOffset>> _recent = [];
     private bool _failing;
 
@@ -38,6 +39,14 @@ public sealed partial class MessageWakeWorker(
         && wake.NewestAt > lastConnected
         && lastHour < QuotaPerHour
         && (sent is null || sent.At <= lastConnected || wake.ReadUpTo >= sent.Sequence);
+
+    /// <summary>Whether to wake the device for a huddle that started: once, if it was not connected since then.</summary>
+    /// <param name="wake">With the time the huddle began to run.</param>
+    /// <param name="lastConnected">See <see cref="DeviceConnections.LastConnected"/>.</param>
+    /// <param name="lastHour">Wakes of the device in the last hour.</param>
+    /// <param name="now">Now.</param>
+    internal static bool HuddleDue(MessageWake wake, DateTimeOffset lastConnected, int lastHour, DateTimeOffset now) =>
+        lastConnected <= now - MessageNews.HuddleDelay && wake.NewestAt > lastConnected && lastHour < QuotaPerHour;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -97,6 +106,29 @@ public sealed partial class MessageWakeWorker(
                 await SendAsync(provider, wake, registration, ownership, stoppingToken).ConfigureAwait(false);
             }
 
+            foreach (HuddleWake huddle in (await news.HuddleCandidatesAsync(working, stoppingToken).ConfigureAwait(false)).OrderBy(huddle => huddle.Wake.NewestAt))
+            {
+                MessageWake wake = huddle.Wake;
+                var key = (wake.DeviceId, huddle.Huddle);
+                List<DateTimeOffset> recent = _recent.TryGetValue(wake.DeviceId, out List<DateTimeOffset>? list) ? list : _recent[wake.DeviceId] = [];
+                if (started >= MaxPerRound)
+                {
+                    break;
+                }
+
+                if (_huddlesSent.ContainsKey(key) || !HuddleDue(wake, connections.LastConnected(wake.DeviceId), recent.Count, now)
+                    || notifications.Readable(wake.Provider, wake.Format, wake.Registration) is not { } registration
+                    || providers.Find(wake.Provider) is not { } provider)
+                {
+                    continue;
+                }
+
+                _huddlesSent[key] = now;
+                recent.Add(now);
+                started++;
+                await SendAsync(provider, wake, registration, ownership, stoppingToken).ConfigureAwait(false);
+            }
+
             _failing = false;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -115,6 +147,11 @@ public sealed partial class MessageWakeWorker(
         foreach (var old in _sent.Where(pair => pair.Value.At < now - MessageNews.Window).Select(pair => pair.Key).ToList())
         {
             _sent.Remove(old);
+        }
+
+        foreach (var old in _huddlesSent.Where(pair => pair.Value < now - MessageNews.HuddleWindow).Select(pair => pair.Key).ToList())
+        {
+            _huddlesSent.Remove(old);
         }
 
         foreach ((Guid device, List<DateTimeOffset> times) in _recent.ToList())

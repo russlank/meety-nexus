@@ -683,3 +683,37 @@ form.callpanel {
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+/* A running huddle, above the composer. */
+.huddlebar {
+  display: grid;
+  gap: 6px;
+  margin: 0 12px 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.huddleline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.huddlestate {
+  flex: 1;
+  min-width: 10ch;
+}
+
+/* The history entry of a huddle that has ended. */
+.huddleentry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 16px;
+  color: var(--muted);
+  font-size: calc(13px * var(--mn-font-scale, 1));
+}

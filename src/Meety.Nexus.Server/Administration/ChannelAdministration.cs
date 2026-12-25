@@ -129,7 +129,7 @@ public sealed class ChannelAdministration(
 
             if (wanted.Archived is { } archived && archived != (channel.ArchivedAt is not null))
             {
-                Channels.Archive(scope, archived);
+                await Channels.ArchiveAsync(scope, archived).ConfigureAwait(false);
                 await scope.Change.RecordAsync(actor, archived ? AuditAction.ArchiveChannel : AuditAction.RestoreChannel, subject: id).ConfigureAwait(false);
             }
 
@@ -182,6 +182,7 @@ public sealed class ChannelAdministration(
         {
             scope.Change.RequireLocked([.. scope.Members]); // Their memberships go too; the change begins again with them locked.
             await scope.Change.RecordAsync(actor, AuditAction.DeleteChannel, subject: id, count: scope.Members.Count, dangerous: true).ConfigureAwait(false);
+            await HuddleEnding.CloseAsync(scope, entry: false).ConfigureAwait(false);
             await scope.Database.Conversations.Where(row => row.Id == id).ExecuteDeleteAsync(CancellationToken.None).ConfigureAwait(false);
             scope.Change.TellAboutConversation(id, scope.Members);
             return ChannelAdministrationOutcome.Done;

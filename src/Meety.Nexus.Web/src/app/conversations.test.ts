@@ -5,7 +5,9 @@ import {
   type ChatMessage,
   type ConversationDetails,
   type ConversationSummary,
+  type Huddle,
   type MessageChanges,
+  type NotifyLevel,
   type MessagePage,
 } from '../protocol';
 import { fakePlatform } from '../test/platform';
@@ -677,4 +679,47 @@ test('deleting asks the server and looks again', async () => {
   expect(calls.deleted).toEqual(['c']);
   expect(calls.lists).toBe(lists + 1);
   stop();
+});
+
+test('a huddle that another member starts is told once, where the user wants all messages', async () => {
+  const { api, answers } = fakeApi();
+  const started: string[] = [];
+  const conversations = new Conversations(
+    api,
+    fakePlatform({ isVisible: () => false }),
+    () => 0.5,
+    () => undefined,
+    { me: () => 'a', started: (huddles) => started.push(...huddles.map(({ id }) => id)) },
+  );
+  const huddle = (id: string, startedBy = bob): Huddle => ({
+    id,
+    state: 'running',
+    startedBy,
+    startedAt: '2026-12-21T10:00:00Z',
+    endsAt: null,
+    people: [startedBy.id],
+    count: 1,
+    youAreIn: false,
+  });
+  const group = (
+    id: string,
+    notify: NotifyLevel,
+    activeHuddle: Huddle | null,
+  ): ConversationSummary => ({
+    ...summary(id, 0),
+    kind: 'group',
+    notify,
+    activeHuddle,
+  });
+  conversations.watch();
+  answers.list = [group('g', 'all', null), group('h', 'mentions', null)];
+  conversations.follow(1);
+  await settle(); // The first list tells nothing.
+  answers.list = [group('g', 'all', huddle('x')), group('h', 'mentions', huddle('y'))];
+  conversations.follow(2);
+  await settle();
+  answers.list = [group('g', 'all', huddle('x')), group('h', 'all', huddle('z', alice))];
+  conversations.follow(3);
+  await settle();
+  expect(started).toEqual(['x']); // Not again, not where only mentions count, not the own one.
 });

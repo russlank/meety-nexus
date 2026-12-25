@@ -2,11 +2,12 @@ import { ApiError, type Call, type MessageTone, type PastCall, type RingTone } f
 
 /** Where the other person of a direct conversation was deleted. */
 export const removedText = 'This account was removed.';
+export const archivedText = 'This channel is archived. It can be read, not written in.';
 
 const problems: Record<string, string> = {
   'urn:meety-nexus:history-changed': 'There is a newer call. Look at it first.',
   'urn:meety-nexus:code-not-valid': 'This code is not valid. Ask for a new one.',
-  'urn:meety-nexus:invalid-name': 'Choose another name for the device.',
+  'urn:meety-nexus:invalid-name': 'Choose another name.',
   'urn:meety-nexus:login-name-taken': 'This login name is taken. Choose another one.',
   'urn:meety-nexus:too-many-requests': 'Too many attempts. Wait a minute.',
   'urn:meety-nexus:device-not-found': 'This device is no longer in the list.',
@@ -27,6 +28,10 @@ const problems: Record<string, string> = {
   'urn:meety-nexus:owners-only': 'Only owners can do that.',
   'urn:meety-nexus:direct-conversation': 'Not in a conversation of two.',
   'urn:meety-nexus:person-removed': removedText,
+  'urn:meety-nexus:channel-archived': archivedText,
+  'urn:meety-nexus:channel-name-taken': 'Another channel has this name.',
+  'urn:meety-nexus:not-a-channel': 'Only in channels.',
+  'urn:meety-nexus:channels-by-administrators': 'Administrators create the channels here.',
   'urn:meety-nexus:too-many-members': 'Too many people.',
   'urn:meety-nexus:not-the-author': 'Only its author can change it.',
   'urn:meety-nexus:edit-conflict': 'Changed meanwhile. Check, then save again.',
@@ -159,23 +164,31 @@ export const toneNames: Record<RingTone, string> = {
 /** The title of a conversation on the screen, named as in the list: up to three others. */
 export function chatTitle(
   details: {
+    kind?: string;
     name?: string | null;
     members: readonly { user: { id: string; displayName: string } }[];
   },
   me: string,
 ) {
   const others = details.members.filter(({ user }) => user.id !== me).map(({ user }) => user);
-  return conversationTitle(details.name ?? null, others.slice(0, 3), details.members.length);
+  return conversationTitle(
+    details.name ?? null,
+    others.slice(0, 3),
+    details.members.length,
+    details.kind,
+  );
 }
 
+/** A channel is `#name`; a group without a name is named after the others. */
 export function conversationTitle(
   name: string | null,
   others: readonly { displayName: string }[],
   /** All members, also the own user. */
   members: number,
+  kind?: string,
 ) {
   if (name) {
-    return name;
+    return kind === 'channel' ? `#${name}` : name;
   }
   if (others.length === 0) {
     return 'Only you';

@@ -8,6 +8,7 @@ import {
   type CallAction,
   type CallType,
   type Contact,
+  type ChannelVisibility,
   type HistoryRule,
   type MemberRole,
   type MeetingOrder,
@@ -504,8 +505,31 @@ export class Client {
   createGroup = async (name: string, members: string[], history: HistoryRule) =>
     this.#changedConversations((await this.#api.createGroup(name, members, history)).id);
 
-  /** By its owners. `name: ''` removes the name. */
-  changeConversation = async (id: string, change: { name?: string; history?: HistoryRule }) => {
+  /** Public channels and the own private ones whose name contains `query`, by name. */
+  findChannels = (query: string, after?: string, signal?: AbortSignal) =>
+    this.#api.findChannels(query, after, signal);
+
+  /** @returns its ID; the own user is its owner. */
+  createChannel = async (name: string, visibility: ChannelVisibility, topic: string) =>
+    this.#changedConversations((await this.#api.createChannel(name, visibility, topic)).id);
+
+  /** A public channel. @returns its ID, to open it. */
+  joinChannel = async (id: string) => {
+    await this.#api.joinChannel(id);
+    return this.#changedConversations(id);
+  };
+
+  /** By its owners: archived channels are read-only. */
+  archiveChannel = async (id: string, archived: boolean) => {
+    await this.#api.archiveChannel(id, archived);
+    this.#conversations.refresh();
+  };
+
+  /** By its owners. `name: ''` removes the name of a group; `topic: ''` that of a channel. */
+  changeConversation = async (
+    id: string,
+    change: { name?: string; history?: HistoryRule; topic?: string },
+  ) => {
     await this.#api.changeConversation(id, change);
     this.#conversations.refresh();
   };

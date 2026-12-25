@@ -237,6 +237,23 @@ messages you see now for you only, on all your devices; the others keep them. **
 all its messages for everybody: in a group only its owners can, in a conversation with one person either of you can.
 You can start a new conversation with that person afterwards.
 
+### Channels
+
+A channel is a conversation with a name, such as **#general**, that stays when people leave. Your channels are listed
+under **Channels** at the top of **Messages**.
+
+- **Find channels** (the magnifier beside **New**) lists the public channels and your private ones. Type part of a
+  name to narrow it down. **Join** makes you a member; you see what the channel shows to new members, by default all
+  earlier messages. **Open** goes to one you are in already.
+- **New channel**, at the end of that list, creates one with you as its owner. Names are unique, whatever the case.
+  **Private** keeps a channel to its members: others do not find it, and its owners add people under **Members**. On
+  some servers only administrators create channels; the form then says so.
+- The topic of a channel is shown under its name. Its owners change the name and the topic under **Members**, as in a
+  group.
+- **Archived** (under **Members**, for owners) makes a channel read-only: everybody can still read, find and join it,
+  nobody can write in it, until an owner switches it off again.
+- **Leave** takes you out; the channel stays for the others, and you can join a public one again.
+
 If **Messages** is not there, the person who runs the server has switched it off.
 
 ## Your devices

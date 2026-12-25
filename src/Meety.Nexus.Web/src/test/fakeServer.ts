@@ -6,6 +6,7 @@ import type {
   Contact,
   ConversationDetails,
   ConversationSummary,
+  FoundChannel,
   HistoryPage,
   OwnAccount,
   PastCall,
@@ -22,6 +23,11 @@ export interface FakeChats {
   version: number;
   /** Uploaded files, by ID: sent ones too. */
   uploads?: Record<string, Attachment>;
+  /** What `/channels` finds; joining one moves its conversation into `list` and `details`. */
+  channels?: {
+    found: FoundChannel[];
+    joinable: Record<string, { summary: ConversationSummary; details: ConversationDetails }>;
+  };
 }
 
 /** A server in memory: each opened stream and each request waits until the test answers it. */
@@ -109,6 +115,9 @@ export class FakeServer {
     }
     if (path === '/version' && this.build) {
       return Promise.resolve(new Response(JSON.stringify(this.build)));
+    }
+    if (this.chats && path.startsWith('/channels')) {
+      return Promise.resolve(channelAnswer(this.chats, init?.method ?? 'GET', path, init?.body));
     }
     if (this.chats && path.startsWith('/conversations')) {
       return Promise.resolve(chatAnswer(this.chats, init?.method ?? 'GET', path, init?.body));
@@ -219,6 +228,41 @@ export const call = (
   failure: null,
   endReason: null,
 });
+
+function channelAnswer(chats: FakeChats, method: string, path: string, body: unknown): Response {
+  const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
+  const done = () => new Response(null, { status: 204 });
+  const content = typeof body === 'string' ? (JSON.parse(body) as Record<string, unknown>) : {};
+  const { found = [], joinable = {} } = chats.channels ?? {};
+  const [, id, part] = /^\/channels\/?([^/?]*)\/?([^/?]*)/.exec(path) ?? [];
+  if (method !== 'GET') {
+    chats.changes.push(`${method} ${path}`);
+  }
+  if (!id && method === 'GET') {
+    const query = new URL(path, 'http://nexus.test').searchParams.get('query')?.toLowerCase() ?? '';
+    return json({
+      channels: found.filter(({ name }) => name.toLowerCase().includes(query)),
+      next: null,
+    });
+  }
+  if (!id && method === 'POST') {
+    return json({ type: 'urn:meety-nexus:channels-by-administrators' }, 403);
+  }
+  const join = id ? joinable[id] : undefined;
+  if (part === 'membership' && method === 'POST' && join) {
+    if (!chats.list.some((item) => item.id === id)) {
+      chats.list = [join.summary, ...chats.list];
+      chats.details = [...chats.details, join.details];
+    }
+    return done();
+  }
+  const details = chats.details.find((item) => item.id === id);
+  if (part === 'archived' && method === 'PUT' && details?.channel) {
+    details.channel.archivedAt = content.archived ? '2026-12-21T11:00:00Z' : null;
+    return done();
+  }
+  return json({ type: 'urn:meety-nexus:conversation-not-found' }, 404);
+}
 
 function chatAnswer(chats: FakeChats, method: string, path: string, body: unknown): Response {
   const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });

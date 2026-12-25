@@ -16,12 +16,12 @@ export function ConversationLine({
   onSelect: () => void;
 }) {
   const { name, others, members, last, unread, kind } = item;
-  const title = conversationTitle(name ?? null, others, members);
+  const title = conversationTitle(name ?? null, others, members, kind);
   const who = !last
     ? ''
     : last.author?.id === me
       ? 'You: '
-      : kind === 'group' && last.author
+      : kind !== 'direct' && last.author
         ? `${last.author.displayName}: `
         : '';
   const preview = !last
@@ -31,7 +31,9 @@ export function ConversationLine({
       : `${who}${last.kind === 'text' ? textOf(last) : 'Not supported here.'}`;
   const [other] = others;
   const avatars =
-    kind === 'direct' && other ? (
+    kind === 'channel' ? (
+      <Avatar name={name ?? title} toneKey={item.id} size="compact" />
+    ) : kind === 'direct' && other ? (
       <PersonAvatar person={other} size="compact" />
     ) : others.length > 0 ? (
       <AvatarStack more={Math.max(0, members - 1 - others.length)}>

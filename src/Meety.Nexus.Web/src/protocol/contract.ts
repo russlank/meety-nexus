@@ -17,7 +17,10 @@ import type {
   SituationAnswer,
 } from './generated';
 import type {
+  ChannelFacts,
+  ChannelPage,
   ChatMessage,
+  FoundChannel,
   Reaction as ReactionItem,
   ConversationDetails,
   ConversationPage,
@@ -303,6 +306,29 @@ const isReaction = (value: unknown): value is ReactionItem =>
   Array.isArray(value.users) &&
   value.users.every(isId);
 
+const isChannelFacts = (value: unknown): value is ChannelFacts =>
+  isObject(value) &&
+  isWord(value.visibility) &&
+  isTextOrNull(value.topic) &&
+  isTimeOrNull(value.archivedAt) &&
+  typeof value.joinsNewUsers === 'boolean';
+
+/** Absent from servers before channels; `null` for other kinds. */
+const isChannelOrNone = (value: unknown) =>
+  value === undefined || value === null || isChannelFacts(value);
+
+const isFoundChannel = (value: unknown): value is FoundChannel =>
+  isObject(value) &&
+  isId(value.id) &&
+  typeof value.name === 'string' &&
+  isChannelFacts(value.channel) &&
+  isCounter(value.members) &&
+  typeof value.joined === 'boolean';
+
+export const isChannelPage = (value: unknown): value is ChannelPage =>
+  isListOf('channels', isFoundChannel)(value) &&
+  isTextOrNull((value as Record<string, unknown>).next);
+
 function isConversationSummary(value: unknown): value is ConversationSummary {
   return (
     isObject(value) &&
@@ -317,7 +343,8 @@ function isConversationSummary(value: unknown): value is ConversationSummary {
     isCounter(value.unread) &&
     isCounter(value.readUpTo) &&
     isCounter(value.version) &&
-    isTime(value.activeAt)
+    isTime(value.activeAt) &&
+    isChannelOrNone(value.channel)
   );
 }
 
@@ -342,7 +369,8 @@ export function isConversationDetails(value: unknown): value is ConversationDeta
     isCounter(value.readUpTo) &&
     isCounter(value.lastSequence) &&
     isCounter(value.version) &&
-    isTime(value.createdAt)
+    isTime(value.createdAt) &&
+    isChannelOrNone(value.channel)
   );
 }
 

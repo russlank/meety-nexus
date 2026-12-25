@@ -6,8 +6,9 @@ import { useAction } from './useAction';
 type Asking = 'leave' | 'clear' | 'delete';
 
 /**
- * Leaving a group, clearing the history for the own user, and deleting the conversation for
- * everybody: owners of a group, either member of a direct conversation. Each asks first.
+ * Leaving a group or channel, clearing the history for the own user, and deleting the
+ * conversation for everybody: owners of a group or channel, either member of a direct
+ * conversation. Each asks first.
  */
 export function ConversationActions({
   client,
@@ -27,7 +28,8 @@ export function ConversationActions({
 }) {
   const [asking, setAsking] = useState<Asking | null>(null);
   const action = useAction();
-  const group = details.kind === 'group';
+  const group = details.kind !== 'direct';
+  const channel = details.kind === 'channel';
   const owner = details.role === 'owner';
   const owners = details.members.filter(({ role }) => role === 'owner').length;
   const alone = details.members.length === 1;
@@ -42,11 +44,13 @@ export function ConversationActions({
   const questions: Record<Asking, { label: string; text: string; confirm: () => void }> = {
     leave: {
       label: 'Leave',
-      text: alone
-        ? 'The conversation is deleted with you.'
-        : owner && owners === 1
-          ? 'Another member becomes owner.'
-          : 'You no longer see the messages.',
+      text: channel
+        ? 'You no longer see the messages. The channel stays.'
+        : alone
+          ? 'The conversation is deleted with you.'
+          : owner && owners === 1
+            ? 'Another member becomes owner.'
+            : 'You no longer see the messages.',
       confirm: () => run(() => client.removeMember(id, me), true),
     },
     clear: {
@@ -56,9 +60,11 @@ export function ConversationActions({
     },
     delete: {
       label: 'Delete',
-      text: group
-        ? 'The conversation and its messages are deleted for all members.'
-        : 'The conversation and its messages are deleted for both of you.',
+      text: channel
+        ? 'The channel and its messages are deleted for all members. Archiving keeps them.'
+        : group
+          ? 'The conversation and its messages are deleted for all members.'
+          : 'The conversation and its messages are deleted for both of you.',
       confirm: () => run(() => client.deleteConversation(id), true),
     },
   };
@@ -79,7 +85,11 @@ export function ConversationActions({
             hidden={!!question}
             onClick={() => setAsking(choice)}
           >
-            {choice === 'delete' ? 'Delete conversation' : questions[choice].label}
+            {choice !== 'delete'
+              ? questions[choice].label
+              : channel
+                ? 'Delete channel'
+                : 'Delete conversation'}
           </Button>
         ))}
       </div>

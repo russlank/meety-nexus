@@ -9,6 +9,7 @@ import {
   ListHeader,
 } from '@meety-labs/ui';
 import type { Client, Contact, ConversationsState } from '../app';
+import { ChannelBrowser } from './ChannelBrowser';
 import { PaneHeader, TimelineView, type TimelineActions } from './Conversation';
 import { ConversationLine } from './ConversationLine';
 import { DirectDetails } from './DirectDetails';
@@ -16,11 +17,12 @@ import { GroupMembers } from './GroupMembers';
 import { Icon } from './icons';
 import { NewConversation } from './NewConversation';
 import { PersonAvatar } from './PersonAvatar';
-import { chatTitle, removedText } from './texts';
+import { archivedText, chatTitle, removedText } from './texts';
 import { useAction } from './useAction';
 
 /** What the middle shows; `members` are the details of a direct conversation, too. */
-export type ShownChat = { mode: 'chat' | 'members'; id: string } | { mode: 'new' } | null;
+export type ShownChat =
+  { mode: 'chat' | 'members'; id: string } | { mode: 'new' } | { mode: 'channels' } | null;
 
 /**
  * The conversations of the user: the list at the start, one of them in the middle (or its members,
@@ -49,7 +51,7 @@ export function MessagesPage({
   /** The server takes files in messages. */
   filesOn: boolean;
 }) {
-  const openId = shown && shown.mode !== 'new' ? shown.id : null;
+  const openId = shown && 'id' in shown ? shown.id : null;
   useEffect(() => (openId ? client.openConversation(openId) : undefined), [client, openId]);
   useEffect(() => client.watchContacts(), [client]);
   /** The thread beside a conversation: it belongs to that conversation only. */
@@ -68,7 +70,21 @@ export function MessagesPage({
   const closed =
     details?.kind === 'direct' && details.members.some(({ user }) => user.id !== me && user.removed)
       ? removedText
-      : undefined;
+      : details?.channel?.archivedAt
+        ? archivedText
+        : undefined;
+  const channels = state.list?.filter(({ kind }) => kind === 'channel') ?? [];
+  const others = state.list?.filter(({ kind }) => kind !== 'channel') ?? [];
+  const line = (item: (typeof others)[number]) => (
+    <li key={item.id}>
+      <ConversationLine
+        item={item}
+        me={me}
+        selected={item.id === openId}
+        onSelect={() => onShow({ mode: 'chat', id: item.id })}
+      />
+    </li>
+  );
   const thread = root && chat?.thread?.root === root ? chat.thread : null;
   const closeThread = () => setThreadOf(null);
 
@@ -107,6 +123,15 @@ export function MessagesPage({
           onStarted={(id) => onShow({ mode: 'chat', id })}
         />
       </div>
+    ) : shown.mode === 'channels' ? (
+      <div className="chatform">
+        <ChannelBrowser
+          client={client}
+          connected={connected}
+          onBack={() => onShow(null)}
+          onOpen={(id) => onShow({ mode: 'chat', id })}
+        />
+      </div>
     ) : shown.mode === 'members' && chat && details?.kind === 'direct' ? (
       <div className="chatform">
         <DirectDetails
@@ -136,8 +161,13 @@ export function MessagesPage({
       <TimelineView
         label={title || 'Conversation'}
         header={
-          <PaneHeader title={title} onBack={() => onShow(null)} backLabel="Back to conversations">
-            {details?.kind === 'group' && (
+          <PaneHeader
+            title={title}
+            subtitle={details?.channel?.topic ?? undefined}
+            onBack={() => onShow(null)}
+            backLabel="Back to conversations"
+          >
+            {(details?.kind === 'group' || details?.kind === 'channel') && (
               <Button onClick={() => onShow({ mode: 'members', id: chat.id })}>
                 <span className="members">
                   <AvatarStack more={Math.max(0, details.members.length - 3)}>
@@ -183,6 +213,11 @@ export function MessagesPage({
               Messages
             </ListHeader>
             <IconButton
+              label="Find channels"
+              icon={<Icon name="search" />}
+              onClick={() => onShow({ mode: 'channels' })}
+            />
+            <IconButton
               label="New conversation"
               icon={<Icon name="plus" />}
               onClick={() => onShow({ mode: 'new' })}
@@ -190,18 +225,18 @@ export function MessagesPage({
           </div>
           {!state.list && <EmptyState>Loading…</EmptyState>}
           {state.list?.length === 0 && <EmptyState>No conversations yet.</EmptyState>}
-          {state.list && state.list.length > 0 && (
-            <ul className="conversations">
-              {state.list.map((item) => (
-                <li key={item.id}>
-                  <ConversationLine
-                    item={item}
-                    me={me}
-                    selected={item.id === openId}
-                    onSelect={() => onShow({ mode: 'chat', id: item.id })}
-                  />
-                </li>
-              ))}
+          {channels.length > 0 && (
+            <>
+              <ListHeader>Channels</ListHeader>
+              <ul className="conversations" aria-label="Channels">
+                {channels.map(line)}
+              </ul>
+              {others.length > 0 && <ListHeader>Direct and groups</ListHeader>}
+            </>
+          )}
+          {others.length > 0 && (
+            <ul className="conversations" aria-label="Direct and groups">
+              {others.map(line)}
             </ul>
           )}
           {state.more && (

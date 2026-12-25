@@ -3,6 +3,8 @@ import type {
   AttachmentItem,
   CallAnswer,
   CallState,
+  ChannelItem,
+  ChannelSummaryItem,
   ConversationAnswer,
   ConversationItem,
   ConversationKind,
@@ -19,6 +21,9 @@ export type OwnAccount = Omit<AccountAnswer, 'removesPhotoLocation' | 'notifiesM
 
 export type {
   AttachmentItem as Attachment,
+  ChannelItem as ChannelFacts,
+  ChannelSummaryItem as FoundChannel,
+  ChannelVisibility,
   AttachmentsAnswer as AttachmentLimits,
   CallFailure,
   CallRole,
@@ -104,15 +109,24 @@ export interface ChatMessage extends Omit<MessageItem, 'kind' | 'attachments'> {
   attachments?: AttachmentItem[];
 }
 
-/** A line in the list of conversations. */
-export interface ConversationSummary extends Omit<ConversationItem, 'kind' | 'last'> {
+/** A line in the list of conversations. Servers before channels have no `channel`. */
+export interface ConversationSummary extends Omit<ConversationItem, 'kind' | 'last' | 'channel'> {
   kind: Open<ConversationKind>;
   last: ChatMessage | null;
+  channel?: ChannelItem | null;
 }
 
-/** A conversation with all its members. */
-export interface ConversationDetails extends Omit<ConversationAnswer, 'kind'> {
+/** A conversation with all its members. Servers before channels have no `channel`. */
+export interface ConversationDetails extends Omit<ConversationAnswer, 'kind' | 'channel'> {
   kind: Open<ConversationKind>;
+  channel?: ChannelItem | null;
+}
+
+/** Channels by name, a page at a time. */
+export interface ChannelPage {
+  channels: ChannelSummaryItem[];
+  /** For the next page; `null` on the last one. */
+  next: string | null;
 }
 
 export interface ConversationPage {

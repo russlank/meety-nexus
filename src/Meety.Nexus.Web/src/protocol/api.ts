@@ -5,6 +5,7 @@ import {
   isAttachment,
   isAction,
   isCall,
+  isChannelPage,
   isChatMessage,
   isContact,
   isConversationDetails,
@@ -38,8 +39,10 @@ import type {
   InvitationRequest,
   CreateAccountRequest,
   AddMembersRequest,
+  ArchiveRequest,
   ChangeConversationRequest,
   ChangeMemberRequest,
+  CreateChannelRequest,
   CreateConversationRequest,
   EditRequest,
   JoinRequest,
@@ -60,6 +63,8 @@ import type {
   CallData,
   ChatMessage,
   Contact,
+  ChannelPage,
+  ChannelVisibility,
   ConversationDetails,
   ConversationPage,
   Departure,
@@ -408,6 +413,36 @@ export class Api {
       (await this.#json('POST', '/conversations', { content })).body,
       isConversationDetails,
     );
+  }
+
+  /** Public channels and the own private ones whose name contains `query`, by name. */
+  async findChannels(query: string, after?: string, signal?: AbortSignal): Promise<ChannelPage> {
+    const search = new URLSearchParams();
+    if (query.trim()) search.set('query', query.trim());
+    if (after) search.set('after', after);
+    const path = search.size > 0 ? `/channels?${search}` : '/channels';
+    return valid((await this.#json('GET', path, { signal })).body, isChannelPage);
+  }
+
+  /** The own user becomes owner. */
+  async createChannel(
+    name: string,
+    visibility: ChannelVisibility,
+    topic: string,
+  ): Promise<ConversationDetails> {
+    const content: CreateChannelRequest = { name: name.trim(), visibility, topic: topic.trim() };
+    return valid((await this.#json('POST', '/channels', { content })).body, isConversationDetails);
+  }
+
+  /** A public channel; joining again changes nothing. */
+  async joinChannel(id: string): Promise<void> {
+    await this.#json('POST', `/channels/${encodeURIComponent(id)}/membership`, {});
+  }
+
+  /** By owners: read-only while archived. */
+  async archiveChannel(id: string, archived: boolean): Promise<void> {
+    const content: ArchiveRequest = { archived };
+    await this.#json('PUT', `/channels/${encodeURIComponent(id)}/archived`, { content });
   }
 
   /** `name: ''` removes the name. */

@@ -22,5 +22,6 @@ test('a conversation on the screen is named as in the list: up to three others, 
   const members = ['me', 'a', 'b', 'c', 'd', 'e'].map(member);
   expect(chatTitle({ name: null, members }, 'me')).toBe('A, B, C +2');
   expect(chatTitle({ name: 'Team', members }, 'me')).toBe('Team');
+  expect(chatTitle({ kind: 'channel', name: 'general', members }, 'me')).toBe('#general');
   expect(chatTitle({ name: null, members: [member('me')] }, 'me')).toBe('Only you');
 });

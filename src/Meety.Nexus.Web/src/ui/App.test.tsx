@@ -935,6 +935,79 @@ test('messages: from a contact to the conversation with them', async () => {
   expect(within(chat).getByText('Lunch?')).toBeInTheDocument();
 });
 
+test('messages: a channel is found, joined, shown with its topic, and read-only once archived', async () => {
+  const chats = await withChats();
+  const [line] = chats.list;
+  const [details] = chats.details;
+  if (!line || !details) throw new Error('No conversation');
+  const channel = {
+    visibility: 'public' as const,
+    topic: 'Everything else',
+    archivedAt: null,
+    joinsNewUsers: false,
+  };
+  chats.channels = {
+    found: [{ id: 'c', name: 'General', channel, members: 3, joined: false }],
+    joinable: {
+      c: {
+        summary: {
+          ...line,
+          id: 'c',
+          kind: 'channel',
+          name: 'General',
+          others: [carol],
+          members: 3,
+          last: null,
+          unread: 0,
+          channel,
+        },
+        details: {
+          ...details,
+          id: 'c',
+          kind: 'channel',
+          name: 'General',
+          role: 'owner',
+          channel,
+        },
+      },
+    },
+  };
+  await goTo('Messages');
+  await press('Find channels');
+  await wait(300);
+  expect(screen.getByText('#General')).toBeInTheDocument();
+  expect(screen.getByText('3 members · Everything else')).toBeInTheDocument();
+  await press('Join');
+  expect(chats.changes).toContain('POST /channels/c/membership');
+  await wait(0);
+  const chat = screen.getByRole('region', { name: '#General' });
+  expect(within(chat).getByText('Everything else')).toBeInTheDocument();
+  expect(
+    within(screen.getByRole('list', { name: 'Channels' })).getByText('#General'),
+  ).toBeInTheDocument();
+
+  await press('Members (2)');
+  fireEvent.click(screen.getByRole('switch', { name: 'Archived: read, not written in' }));
+  await wait(0);
+  expect(chats.changes).toContain('PUT /channels/c/archived');
+  await press('Back to the conversation');
+  await wait(0);
+  expect(
+    screen.getByText('This channel is archived. It can be read, not written in.'),
+  ).toBeInTheDocument();
+  expect(screen.queryByLabelText('New message')).toBeNull();
+});
+
+test('messages: where administrators create the channels, the form says so', async () => {
+  await withChats();
+  await goTo('Messages');
+  await press('Find channels');
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mine' } });
+  await press('Create');
+  await wait(0);
+  expect(screen.getByText('Administrators create the channels here.')).toBeInTheDocument();
+});
+
 test('messages: either of two clears the history for themselves, or deletes it for both', async () => {
   const chats = await withChats();
   await goTo('Messages');

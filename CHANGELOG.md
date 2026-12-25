@@ -16,6 +16,9 @@ All notable changes are recorded here. The format follows
 - Channels in Nexus Admin and the Admin API (`/channels`): list by name with members and activity (never messages),
   create for an owner, rename, change the topic and whether new users join, archive and restore, make somebody
   owner, delete with the password. Each is an audit record; audit records name the channel.
+- Channels in the web client: a **Channels** section in **Messages**, **Find channels** to search and join, a form
+  for new channels (public or private), the topic under the name, archiving for owners and a read-only archived
+  channel. Problem texts for the new problems; `invalid-name` now reads "Choose another name." for any name.
 
 ## [0.5.1] - 2026-12-25
 

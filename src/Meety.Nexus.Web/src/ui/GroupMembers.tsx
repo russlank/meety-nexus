@@ -13,13 +13,15 @@ import {
 import type { ChatState, Client, Contact, ConversationDetails } from '../app';
 import { ConversationActions } from './ConversationActions';
 import { Icon } from './icons';
+import { channelNameLength, topicLength } from './ChannelBrowser';
 import { groupNameLength } from './NewConversation';
 import { PeoplePicker } from './PeoplePicker';
 import { PersonAvatar } from './PersonAvatar';
 import { chatTitle } from './texts';
 import { useAction } from './useAction';
 
-/** Everybody sees the members; owners change them. */
+/** Everybody sees the members of a group or channel; owners change them, and the name, topic and
+ * archive of a channel. */
 export function GroupMembers({
   client,
   chat,
@@ -43,6 +45,8 @@ export function GroupMembers({
   const { id } = chat;
   const owner = details.role === 'owner';
   const [name, setName] = useState(details.name ?? '');
+  const channel = details.kind === 'channel' ? details.channel : null;
+  const [topic, setTopic] = useState(channel?.topic ?? '');
   const action = useAction();
   const canChange = connected && !action.busy;
   const title = chatTitle(details, me);
@@ -58,19 +62,52 @@ export function GroupMembers({
           className="rename"
           onSubmit={(event) => {
             event.preventDefault();
-            void action.run(() => client.changeConversation(id, { name: name.trim() }));
+            void action.run(() =>
+              client.changeConversation(id, {
+                name: name.trim(),
+                ...(channel && { topic: topic.trim() }),
+              }),
+            );
           }}
         >
           <TextField
-            label="Group name"
+            label={channel ? 'Channel name' : 'Group name'}
             value={name}
-            maxLength={groupNameLength}
+            maxLength={channel ? channelNameLength : groupNameLength}
+            required={!!channel}
             onChange={(event) => setName(event.target.value)}
           />
-          <Button type="submit" disabled={!canChange || name.trim() === (details.name ?? '')}>
+          {channel && (
+            <TextField
+              label="Topic"
+              value={topic}
+              maxLength={topicLength}
+              onChange={(event) => setTopic(event.target.value)}
+            />
+          )}
+          <Button
+            type="submit"
+            disabled={
+              !canChange ||
+              (name.trim() === (details.name ?? '') && topic.trim() === (channel?.topic ?? ''))
+            }
+          >
             Save
           </Button>
         </form>
+      )}
+      {!owner && channel?.topic && <p className="topic">{channel.topic}</p>}
+      {channel && (
+        <label className="switchline">
+          <Switch
+            checked={channel.archivedAt !== null}
+            disabled={!owner || !canChange}
+            onChange={(event) =>
+              void action.run(() => client.archiveChannel(id, event.target.checked))
+            }
+          />
+          Archived: read, not written in
+        </label>
       )}
       <label className="switchline">
         <Switch

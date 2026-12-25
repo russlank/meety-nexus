@@ -36,6 +36,11 @@ internal static class ConversationProblems
         ConversationOutcome.InvalidName => InvalidName(),
         ConversationOutcome.NotAChannel => Conflict(Problems.NotAChannel, "Only channels have this."),
         ConversationOutcome.ChannelsByAdministrators => Problems.Create(StatusCodes.Status403Forbidden, Problems.ChannelsByAdministrators, "Administrators create the channels here."),
+        ConversationOutcome.WebhooksByAdministrators => Problems.Create(StatusCodes.Status403Forbidden, Problems.WebhooksByAdministrators, "Administrators make the webhooks here."),
+        ConversationOutcome.WebhooksOff => Problems.Create(StatusCodes.Status403Forbidden, Problems.WebhooksOff, "Webhooks are switched off."),
+        ConversationOutcome.TooManyWebhooks => Conflict(Problems.TooManyWebhooks, $"A channel has at most {ChannelWebhook.MaxPerChannel} webhooks."),
+        ConversationOutcome.WebhookNotFound => Problems.Create(StatusCodes.Status404NotFound, Problems.WebhookNotFound, "There is no such webhook."),
+        ConversationOutcome.WebhookBusy => Problems.Create(StatusCodes.Status429TooManyRequests, Problems.TooManyRequests, "This webhook has posted enough for a minute."),
         ConversationOutcome.AttachmentRefused => Problems.Create(StatusCodes.Status422UnprocessableEntity, Problems.AttachmentRefused, refusal ?? "The file is not accepted."),
         _ => throw new ArgumentOutOfRangeException(nameof(outcome)),
     };

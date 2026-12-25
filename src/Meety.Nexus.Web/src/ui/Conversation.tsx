@@ -78,6 +78,7 @@ export function TimelineView({
   closed,
   actions,
   mentions,
+  owner = false,
 }: {
   /** The accessible name, such as the name of the conversation. */
   label: string;
@@ -97,6 +98,8 @@ export function TimelineView({
   closed?: string | undefined;
   actions: TimelineActions;
   mentions?: MentionsOf | undefined;
+  /** The own user owns the conversation: they delete messages of apps too. */
+  owner?: boolean;
 }) {
   const { messages, outbox, loaded, gone, older, typing, files, editFiles } = timeline;
   /** `revision`: of an edit, the content revision it began from; it stays while other devices change the message, so
@@ -128,8 +131,9 @@ export function TimelineView({
     const continued =
       !!before &&
       !(thread && index === 1) &&
-      !!message.author &&
-      before.author?.id === message.author.id &&
+      (message.author
+        ? before.author?.id === message.author.id
+        : !!message.app && before.app?.id === message.app.id) &&
       sameDay(before.createdAt, message.createdAt) &&
       Date.parse(message.createdAt) - Date.parse(before.createdAt) < together;
     rows.push(
@@ -139,6 +143,7 @@ export function TimelineView({
         fileUrl={actions.fileUrl}
         me={me}
         mentions={mentions}
+        ownsConversation={owner}
         continued={continued}
         open={open?.id === message.id ? open.mode : null}
         onOpen={(mode) =>

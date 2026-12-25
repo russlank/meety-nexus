@@ -313,6 +313,7 @@ Besides the metrics of ASP.NET Core, .NET and Npgsql there are these:
 | `nexus.streams.closed` | `reason` | Streams that were closed |
 | `nexus.sign_ins` | `who`, `outcome` | Attempts of devices and administrators |
 | `nexus.secrets.refused` | `purpose` | Tokens and codes refused by their signature, before the database: forged, guessed, or of a removed key. Many at once mean somebody is trying |
+| `nexus.webhook.messages` | | Messages posted by incoming webhooks. They count in `nexus.messages.sent` too |
 | `nexus.mails` | `outcome` | Attempts to deliver a mail |
 | `nexus.admin.actions` | `action` | What administrators do |
 | `nexus.client.requests` | `kind`, `contract` | Requests to the Client API by the [kind of client](client-api.md#discovery-document) (`web`, `desktop`, `other`, `none`) and contract (the current one, `older`, `newer`, `unknown`, `none`). Many `older` after an update: clients wait for their update |

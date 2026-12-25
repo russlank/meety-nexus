@@ -9,6 +9,7 @@ import type {
   InvitationsAnswer,
   JobInfo,
   Leftovers,
+  MadeWebhookAnswer,
   NewInvitationAnswer,
   RestoredFiles,
   RevokedSignIns,
@@ -19,6 +20,7 @@ import type {
   UserDevicesAnswer,
   UserInfo,
   UsersAnswer,
+  WebhookListAnswer,
 } from './generated';
 
 const prefix = 'urn:meety-nexus:';
@@ -154,6 +156,12 @@ export class Requests {
   makeChannelOwner = (id: string, user: string) =>
     this.#send<ChannelInfo>('PUT', `channels/${id}/owners/${user}`);
   deleteChannel = (id: string) => this.#send<undefined>('DELETE', `channels/${id}`);
+
+  webhooks = (after?: string, signal?: AbortSignal) =>
+    this.#send<WebhookListAnswer>('GET', `webhooks?${query({ after })}`, undefined, signal);
+  createWebhook = (channel: string, name: string) =>
+    this.#send<MadeWebhookAnswer>('POST', `channels/${channel}/webhooks`, { name });
+  removeWebhook = (id: string) => this.#send<undefined>('DELETE', `webhooks/${id}`);
 
   settings = (signal?: AbortSignal) =>
     this.#send<InstallationDefaultsInfo>('GET', 'settings', undefined, signal);

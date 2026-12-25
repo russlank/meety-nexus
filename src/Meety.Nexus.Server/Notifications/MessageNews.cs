@@ -65,7 +65,15 @@ public sealed class MessageNews(IDbContextFactory<NexusDbContext> contexts, Devi
                 join conversation in database.Conversations on message.ConversationId equals conversation.Id
                 join author in database.Users.IgnoreQueryFilters() on message.AuthorId equals author.Id into authors
                 from author in authors.DefaultIfEmpty()
-                select new { message.ConversationId, message.Sequence, conversation.Kind, Sender = author == null ? null : author.DisplayName })
+                join webhook in database.ChannelWebhooks on message.WebhookId equals webhook.Id into webhooks
+                from app in webhooks.DefaultIfEmpty()
+                select new
+                {
+                    message.ConversationId,
+                    message.Sequence,
+                    conversation.Kind,
+                    Sender = author != null ? author.DisplayName : app != null ? app.Name : null,
+                })
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
             return [.. counted.Select(row => newest.Find(found => found.ConversationId == row.Id && found.Sequence == row.Newest) is { } found
                     ? new ConversationNews(row.Id, found.Kind, found.Sender ?? User.RemovedName, Math.Min(row.Count, MaxCount))

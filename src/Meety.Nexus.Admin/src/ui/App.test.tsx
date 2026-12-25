@@ -402,4 +402,25 @@ describe('channels', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText('No channels found.')).toBeVisible();
   });
+
+  it('makes a webhook for a channel, shows its address once, and removes it', async () => {
+    await openSignedIn('#/channels');
+    type('Name', 'Alerts');
+    type('Owner', 'alice');
+    click('Create');
+    expect(await screen.findByRole('heading', { name: '#Alerts' })).toBeVisible();
+
+    type('Webhook name', 'Monitor');
+    click('Make');
+    expect(await screen.findByText(`https://nexus.test/hooks/${'t'.repeat(64)}`)).toBeVisible();
+    expect(screen.getByText(/Shown only now/)).toBeVisible();
+    click('Done');
+    expect(screen.queryByText(/hooks\//)).toBeNull();
+
+    location.hash = '#/webhooks';
+    expect(await screen.findByText('Monitor')).toBeVisible();
+    expect(screen.getByRole('link', { name: '#Alerts' })).toBeVisible();
+    click('Remove');
+    expect(await screen.findByText('No webhooks.')).toBeVisible();
+  });
 });

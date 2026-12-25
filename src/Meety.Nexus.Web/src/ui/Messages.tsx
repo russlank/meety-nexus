@@ -170,6 +170,7 @@ export function MessagesPage({
     ) : chat ? (
       <TimelineView
         mentions={mentions}
+        owner={details?.role === 'owner'}
         label={title || 'Conversation'}
         header={
           <PaneHeader
@@ -268,6 +269,7 @@ export function MessagesPage({
         chat && (
           <TimelineView
             mentions={mentions}
+            owner={details?.role === 'owner'}
             label="Thread"
             thread
             header={

@@ -14,11 +14,16 @@ internal static class MessageViews
         from message in messages
         join user in database.Users.IgnoreQueryFilters() on message.AuthorId equals user.Id into authors
         from author in authors.DefaultIfEmpty()
+        join webhook in database.ChannelWebhooks on message.WebhookId equals webhook.Id into webhooks
+        from app in webhooks.DefaultIfEmpty()
         select new MessageView(
             message.Id, message.Sequence,
             author == null ? null : new Person(author.Id, author.LoginName, author.DisplayName, author.Picture, author.RemovedAt != null),
             message.Kind, message.Text, message.CreatedAt, message.EditedAt, message.DeletedAt, message.ChangedIn, message.ThreadId,
-            message.Replies, message.LastReplyAt, message.ContentRevision);
+            message.Replies, message.LastReplyAt, message.ContentRevision)
+        {
+            App = app == null ? null : new AppView(app.Id, app.Name, app.RemovedAt != null),
+        };
 
     /// <summary>The messages with their reactions, as <paramref name="me"/> sees them, and their files: one query for each,
     /// for all the messages. Deleted messages have neither.</summary>

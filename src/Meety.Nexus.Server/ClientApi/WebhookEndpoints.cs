@@ -1,0 +1,144 @@
+using Meety.Nexus.Server.Accounts;
+using Meety.Nexus.Server.Hosting;
+using Meety.Nexus.Server.Messaging;
+using Meety.Nexus.Server.Storage;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Meety.Nexus.Server.ClientApi;
+
+/// <summary>Incoming webhooks of channels: owners make and remove them, members see them, and other programs post to their
+/// address. The address is outside the API generations, so it stays the same.</summary>
+public static class WebhookEndpoints
+{
+    /// <summary>Where programs post; the token follows.</summary>
+    public const string HooksPath = "/hooks";
+
+    /// <summary>A request to a webhook, with room for its text.</summary>
+    public const int MaxPostBytes = 16 * 1024;
+
+    /// <param name="Id">Stays the same.</param>
+    /// <param name="Name">Shown as the author of its messages, with a sign that it is an app.</param>
+    /// <param name="CreatedBy">The owner who made it; `null` if an administrator did, or once the account is deleted.</param>
+    /// <param name="CreatedAt">When it was made.</param>
+    /// <param name="LastUsedAt">Of its last message, to the minute; `null` before the first.</param>
+    public sealed record WebhookItem(Guid Id, string Name, Person? CreatedBy, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt);
+
+    /// <param name="Webhooks">Oldest first; removed ones are not listed.</param>
+    /// <param name="OwnersCreate">Whether owners may make webhooks here; otherwise administrators do, or nobody.</param>
+    public sealed record WebhooksAnswer(IReadOnlyList<WebhookItem> Webhooks, bool OwnersCreate);
+
+    /// <param name="Name">1 to 80 visible characters on one line, such as `Build server`.</param>
+    public sealed record CreateWebhookRequest(string? Name);
+
+    /// <param name="Webhook">The new webhook.</param>
+    /// <param name="Url">Its address, with its secret: shown this once, kept nowhere. Whoever has it can post in the channel.</param>
+    public sealed record NewWebhookAnswer(WebhookItem Webhook, string Url);
+
+    /// <param name="Text">The message: the Markdown subset of messages, 1 to 4000 characters after trimming. Mentions work as
+    /// in messages of people, `@channel` too.</param>
+    /// <param name="ThreadId">To reply in the thread of this message of the channel.</param>
+    /// <param name="RequestId">Optional; repeating it with the same text and thread answers with the first message, so a
+    /// program may retry safely.</param>
+    public sealed record PostRequest(string? Text, Guid? ThreadId = null, Guid? RequestId = null);
+
+    /// <param name="Id">Of the message.</param>
+    /// <param name="Sequence">Its place in the channel.</param>
+    public sealed record PostAnswer(Guid Id, long Sequence);
+
+    internal static void MapWebhookEndpoints(this RouteGroupBuilder api)
+    {
+        RouteGroupBuilder webhooks = api.MapGroup("/conversations/{id:guid}/webhooks").AddEndpointFilter(async (context, next) =>
+            context.HttpContext.RequestServices.GetRequiredService<Conversations>().IsOn
+                ? await next(context).ConfigureAwait(false)
+                : OwnAccountEndpoints.Off("Messages are switched off."));
+        webhooks.ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound);
+
+        webhooks.MapGet(string.Empty, ListAsync).WithName("Webhooks").WithSummary("The webhooks of a channel")
+            .WithDescription("For every member: which programs post in the channel. Addresses are never shown again.")
+            .Produces<WebhooksAnswer>().ProducesProblem(StatusCodes.Status409Conflict);
+        webhooks.MapPost(string.Empty, CreateAsync).RequireRateLimiting(ClientLimits.Conversations).WithName("CreateWebhook")
+            .WithSummary("Make a webhook for a channel")
+            .WithDescription($"Owners only, at most {ChannelWebhook.MaxPerChannel} per channel. The answer has the address once; to "
+                + "replace it, make another webhook and remove this one. Where administrators make them: `403 webhooks-by-administrators`; "
+                + "switched off: `403 webhooks-off`.")
+            .Produces<NewWebhookAnswer>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status429TooManyRequests);
+        webhooks.MapDelete("/{webhook:guid}", RemoveAsync).WithName("RemoveWebhook").WithSummary("Remove a webhook")
+            .WithDescription("Owners only, whatever the setting. Its address stops working at once; its messages stay, shown with its "
+                + "name as a removed app. Removing it again changes nothing.")
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
+    }
+
+    /// <summary>The address itself: no sign-in, the token is the secret.</summary>
+    internal static void MapHooks(this WebApplication app) =>
+        app.MapPost(HooksPath + "/{token}", PostAsync).At(Entrance.Client).AllowAnonymous().RequireRateLimiting(ClientLimits.Hooks)
+            .WithMetadata(new RequestSizeLimitAttribute(MaxPostBytes))
+            .WithName("PostToWebhook").WithSummary("Post a message to a channel, as a program")
+            .WithDescription("The address comes from making a webhook. The message shows the webhook's name as an app. An unknown, "
+                + "removed or mistyped address is `404 webhook-not-found`; an archived channel `409 channel-archived`; a webhook that "
+                + "posts too much `429` with `Retry-After`.")
+            .Produces<PostAnswer>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge).ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+    private static async Task<IResult> ListAsync(Guid id, Webhooks webhooks, HttpContext context)
+    {
+        (ConversationOutcome outcome, IReadOnlyList<WebhookView> found) = await webhooks.ListAsync(context.Device(), id, context.RequestAborted)
+            .ConfigureAwait(false);
+        return outcome == ConversationOutcome.Done
+            ? TypedResults.Ok(new WebhooksAnswer([.. found.Select(Item)], webhooks.OwnersCreate))
+            : ConversationProblems.Refused(outcome);
+    }
+
+    private static async Task<IResult> CreateAsync(
+        Guid id, CreateWebhookRequest? request, Webhooks webhooks, PublicAddress address, HttpContext context)
+    {
+        if (Webhooks.CleanName(request?.Name) is not { } name)
+        {
+            return InvalidName();
+        }
+
+        (ConversationOutcome outcome, WebhookView? made, string? token) = await webhooks.CreateAsync(context.Device(), id, name, context.RequestAborted)
+            .ConfigureAwait(false);
+        return outcome == ConversationOutcome.Done && made is not null && token is not null
+            ? TypedResults.Json(new NewWebhookAnswer(Item(made), address.WebhookLink(token)), statusCode: StatusCodes.Status201Created)
+            : ConversationProblems.Refused(outcome);
+    }
+
+    private static async Task<IResult> RemoveAsync(Guid id, Guid webhook, Webhooks webhooks, HttpContext context)
+    {
+        ConversationOutcome outcome = await webhooks.RemoveAsync(context.Device(), id, webhook, context.RequestAborted).ConfigureAwait(false);
+        return outcome == ConversationOutcome.Done ? TypedResults.NoContent() : ConversationProblems.Refused(outcome);
+    }
+
+    private static async Task<IResult> PostAsync(string token, PostRequest? request, Webhooks webhooks, Conversations conversations, HttpContext context)
+    {
+        if (!conversations.IsOn)
+        {
+            return OwnAccountEndpoints.Off("Messages are switched off.");
+        }
+
+        if (MessageContent.CleanText(request?.Text) is not { Length: > 0 } text)
+        {
+            return Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidMessage,
+                $"Give `text`: 1 to {Message.MaxTextLength} characters after trimming.");
+        }
+
+        WebhookPost post = new(text, request!.ThreadId, request.RequestId ?? Guid.CreateVersion7());
+        (ConversationOutcome outcome, Guid messageId, long sequence) = await webhooks.PostAsync(token, post, context.RequestAborted)
+            .ConfigureAwait(false);
+        return outcome switch
+        {
+            ConversationOutcome.Done => TypedResults.Ok(new PostAnswer(messageId, sequence)),
+            ConversationOutcome.WebhookBusy => RequestLimits.TooMany(context, TimeSpan.FromSeconds(10)),
+            _ => ConversationProblems.Refused(outcome),
+        };
+    }
+
+    private static ProblemHttpResult InvalidName() => Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidName,
+        $"A webhook needs a name with 1 to {ChannelWebhook.MaxNameLength} visible characters.");
+
+    private static WebhookItem Item(WebhookView webhook) => new(webhook.Id, webhook.Name, webhook.CreatedBy, webhook.CreatedAt, webhook.LastUsedAt);
+}

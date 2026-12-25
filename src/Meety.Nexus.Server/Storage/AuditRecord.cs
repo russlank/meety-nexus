@@ -65,6 +65,13 @@ public enum AuditAction
 
     /// <summary>With its messages; <see cref="AuditRecord.Count"/> says how many members it had.</summary>
     DeleteChannel,
+
+    /// <summary>An incoming webhook made for a channel; <see cref="AuditRecord.SubjectId"/> is the webhook,
+    /// <see cref="AuditRecord.UserId"/> the owner who made it, if not an administrator.</summary>
+    CreateWebhook,
+
+    /// <summary>An incoming webhook removed, by an owner of its channel or an administrator.</summary>
+    RemoveWebhook,
 }
 
 /// <summary>Who did what, when, and about whom. Contains IDs instead of names, and never a code, a token

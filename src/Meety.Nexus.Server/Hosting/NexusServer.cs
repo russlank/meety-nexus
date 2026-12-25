@@ -175,6 +175,7 @@ public static partial class NexusServer
         builder.Services.AddSingleton<UserAdministration>();
         builder.Services.AddSingleton<Invitations>();
         builder.Services.AddSingleton<ChannelAdministration>();
+        builder.Services.AddSingleton<WebhookAdministration>();
         builder.Services.AddSingleton<InstallationDefaults>();
         builder.Services.AddMessaging(builder.Configuration);
         builder.Services.AddSingleton<Administrators>();

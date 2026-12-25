@@ -6016,6 +6016,306 @@
           }
         ]
       }
+    },
+    "/api/v1/conversations/{id}/webhooks": {
+      "get": {
+        "tags": [
+          "WebhookEndpoints"
+        ],
+        "summary": "The webhooks of a channel",
+        "description": "For every member: which programs post in the channel. Addresses are never shown again.",
+        "operationId": "Webhooks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhooksAnswer"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "WebhookEndpoints"
+        ],
+        "summary": "Make a webhook for a channel",
+        "description": "Owners only, at most 10 per channel. The answer has the address once; to replace it, make another webhook and remove this one. Where administrators make them: `403 webhooks-by-administrators`; switched off: `403 webhooks-off`.",
+        "operationId": "CreateWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CreateWebhookRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewWebhookAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/webhooks/{webhook}": {
+      "delete": {
+        "tags": [
+          "WebhookEndpoints"
+        ],
+        "summary": "Remove a webhook",
+        "description": "Owners only, whatever the setting. Its address stops working at once; its messages stay, shown with its name as a removed app. Removing it again changes nothing.",
+        "operationId": "RemoveWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "webhook",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -6124,6 +6424,29 @@
               "format": "uuid"
             },
             "description": "To add. Who is a member already stays as they are."
+          }
+        }
+      },
+      "AppItem": {
+        "required": [
+          "id",
+          "name",
+          "removed"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Of the webhook.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Shown as the author."
+          },
+          "removed": {
+            "type": "boolean",
+            "description": "The webhook was removed; its messages keep the name."
           }
         }
       },
@@ -6992,6 +7315,18 @@
           }
         }
       },
+      "CreateWebhookRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1 to 80 visible characters on one line, such as `Build server`."
+          }
+        }
+      },
       "Departure": {
         "enum": [
           "close",
@@ -7437,7 +7772,8 @@
           "lastReplyAt",
           "reactions",
           "attachments",
-          "contentRevision"
+          "contentRevision",
+          "app"
         ],
         "type": "object",
         "properties": {
@@ -7457,7 +7793,7 @@
                 "type": "null"
               },
               {
-                "description": "`null` once the author's account was deleted.",
+                "description": "`null` once the author's account was deleted, and for messages of an app.",
                 "$ref": "#/components/schemas/Person"
               }
             ]
@@ -7538,6 +7874,17 @@
             "type": "integer",
             "description": "Grows only with the text and the files, and on deletion. An edit names the one it began from.",
             "format": "int64"
+          },
+          "app": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The program that posted it through a webhook of the channel, shown by its name as an app, never as a\n    person; `null` for messages of people.",
+                "$ref": "#/components/schemas/AppItem"
+              }
+            ]
           }
         }
       },
@@ -7584,6 +7931,23 @@
               "$ref": "#/components/schemas/ConversationNews"
             },
             "description": "The newest first, at most 20. Empty if nothing has come since the device was last connected."
+          }
+        }
+      },
+      "NewWebhookAnswer": {
+        "required": [
+          "webhook",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "webhook": {
+            "description": "The new webhook.",
+            "$ref": "#/components/schemas/WebhookItem"
+          },
+          "url": {
+            "type": "string",
+            "description": "Its address, with its secret: shown this once, kept nowhere. Whoever has it can post in the channel."
           }
         }
       },
@@ -8343,6 +8707,71 @@
             }
           }
         }
+      },
+      "WebhookItem": {
+        "required": [
+          "id",
+          "name",
+          "createdBy",
+          "createdAt",
+          "lastUsedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stays the same.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Shown as the author of its messages, with a sign that it is an app."
+          },
+          "createdBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The owner who made it; `null` if an administrator did, or once the account is deleted.",
+                "$ref": "#/components/schemas/Person"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was made.",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Of its last message, to the minute; `null` before the first.",
+            "format": "date-time"
+          }
+        }
+      },
+      "WebhooksAnswer": {
+        "required": [
+          "webhooks",
+          "ownersCreate"
+        ],
+        "type": "object",
+        "properties": {
+          "webhooks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookItem"
+            },
+            "description": "Oldest first; removed ones are not listed."
+          },
+          "ownersCreate": {
+            "type": "boolean",
+            "description": "Whether owners may make webhooks here; otherwise administrators do, or nobody."
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -8392,6 +8821,9 @@
     },
     {
       "name": "ChannelEndpoints"
+    },
+    {
+      "name": "WebhookEndpoints"
     }
   ]
 }

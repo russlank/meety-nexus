@@ -61,7 +61,9 @@ export type AuditAction =
   | 'archiveChannel'
   | 'restoreChannel'
   | 'makeChannelOwner'
-  | 'deleteChannel';
+  | 'deleteChannel'
+  | 'createWebhook'
+  | 'removeWebhook';
 
 export interface AuditAnswer {
   /** The newest first. */
@@ -427,6 +429,13 @@ export interface Leftovers {
   requests: number;
 }
 
+export interface MadeWebhookAnswer {
+  /** The new webhook. */
+  webhook: WebhookInfo;
+  /** Its address, with its secret: shown this once. Whoever has it can post in the channel. */
+  url: string;
+}
+
 /** Why a mail was not delivered, in words that contain nothing of it. */
 export type MailFailure =
   'notReachable' | 'notEncrypted' | 'signInRefused' | 'refused' | 'temporaryProblem';
@@ -479,6 +488,11 @@ export interface NewInvitationAnswer {
   url: string;
   /** The link as a QR code: a PNG picture as a `data:` URL. */
   qrCode: string;
+}
+
+export interface NewWebhookRequest {
+  /** 1 to 80 visible characters on one line, shown as the author of its messages. */
+  name: string;
 }
 
 export interface OutcomeCount {
@@ -671,4 +685,24 @@ export interface VerifyOutcome {
 export interface VerifyRequest {
   /** Only the lost files, for example after objects were put back. */
   lostOnly: boolean;
+}
+
+/** A webhook as administrators see it: where it posts and who made it, never what it posted or its address. `CreatedBy` and `CreatedByName` (the login name) are the owner who made it, `null` if an administrator did. `OlderKey`: its address is signed with a key that is not the current one, so it stops working when that key is no longer configured. */
+export interface WebhookInfo {
+  id: string;
+  channelId: string;
+  channelName: string;
+  name: string;
+  createdBy: null | string;
+  createdByName: null | string;
+  createdAt: string;
+  lastUsedAt: null | string;
+  olderKey: boolean;
+}
+
+export interface WebhookListAnswer {
+  /** Oldest first; removed ones are not listed. */
+  webhooks: WebhookInfo[];
+  /** Pass it as `after` for the next page; `null` on the last one. */
+  next: null | string;
 }

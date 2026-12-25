@@ -764,6 +764,202 @@
         ]
       }
     },
+    "/admin/v1/webhooks": {
+      "get": {
+        "tags": [
+          "WebhookAdministrationEndpoints"
+        ],
+        "summary": "Webhooks of all channels, 50 at a time",
+        "description": "`olderKey`: its address is signed with a previous signing key and stops working when that key is removed.",
+        "operationId": "AdminWebhooks",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookListAnswer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
+      }
+    },
+    "/admin/v1/channels/{id}/webhooks": {
+      "post": {
+        "tags": [
+          "WebhookAdministrationEndpoints"
+        ],
+        "summary": "Make a webhook for a channel",
+        "description": "Whatever owners may do, unless webhooks are off; at most 10 per channel. The answer has the address once.",
+        "operationId": "AdminCreateWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWebhookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeWebhookAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
+      }
+    },
+    "/admin/v1/webhooks/{id}": {
+      "delete": {
+        "tags": [
+          "WebhookAdministrationEndpoints"
+        ],
+        "summary": "Remove a webhook",
+        "description": "Its address stops working at once; its messages stay, shown as from a removed app.",
+        "operationId": "AdminRemoveWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
+      }
+    },
     "/admin/v1/status": {
       "get": {
         "tags": [
@@ -2528,7 +2724,9 @@
           "archiveChannel",
           "restoreChannel",
           "makeChannelOwner",
-          "deleteChannel"
+          "deleteChannel",
+          "createWebhook",
+          "removeWebhook"
         ],
         "type": "string",
         "description": "What was done. Stored and shown as words, so existing names stay as they are."
@@ -3602,6 +3800,23 @@
         },
         "description": "Temporary data from before the last start, for example from a backup."
       },
+      "MadeWebhookAnswer": {
+        "required": [
+          "webhook",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "webhook": {
+            "description": "The new webhook.",
+            "$ref": "#/components/schemas/WebhookInfo"
+          },
+          "url": {
+            "type": "string",
+            "description": "Its address, with its secret: shown this once. Whoever has it can post in the channel."
+          }
+        }
+      },
       "MailFailure": {
         "enum": [
           "notReachable",
@@ -3773,6 +3988,18 @@
           "qrCode": {
             "type": "string",
             "description": "The link as a QR code: a PNG picture as a `data:` URL."
+          }
+        }
+      },
+      "NewWebhookRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1 to 80 visible characters on one line, shown as the author of its messages."
           }
         }
       },
@@ -4371,6 +4598,88 @@
             "description": "Only the lost files, for example after objects were put back."
           }
         }
+      },
+      "WebhookInfo": {
+        "required": [
+          "id",
+          "channelId",
+          "channelName",
+          "name",
+          "createdBy",
+          "createdByName",
+          "createdAt",
+          "lastUsedAt",
+          "olderKey"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channelName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "createdByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "olderKey": {
+            "type": "boolean"
+          }
+        },
+        "description": "A webhook as administrators see it: where it posts and who made it, never what it posted or its address. `CreatedBy` and `CreatedByName` (the login name) are the owner who made it, `null` if an administrator did. `OlderKey`: its address is signed with a key that is not the current one, so it stops working when that key is no longer configured."
+      },
+      "WebhookListAnswer": {
+        "required": [
+          "webhooks",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "webhooks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookInfo"
+            },
+            "description": "Oldest first; removed ones are not listed."
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pass it as `after` for the next page; `null` on the last one.",
+            "format": "uuid"
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -4397,6 +4706,9 @@
     },
     {
       "name": "ChannelAdministrationEndpoints"
+    },
+    {
+      "name": "WebhookAdministrationEndpoints"
     },
     {
       "name": "OperationEndpoints"

@@ -434,17 +434,17 @@ export class Conversations {
     const known = new Map(before.map(({ id, last }) => [id, last?.sequence ?? 0]));
     const looking = this.#seen.isVisible() ? this.#chat?.id : undefined;
     const heard = list.flatMap(({ id, kind, last, readUpTo, unread, notify }) =>
-      last?.author &&
+      last &&
+      (last.app ? this.#me() !== null : this.#fromOthers(last.author)) &&
       notifies(notify, last.text, this.#myName(), kind === 'channel') &&
       !last.deletedAt &&
       last.sequence > (known.get(id) ?? 0) &&
       last.sequence > readUpTo &&
-      this.#fromOthers(last.author) &&
       id !== looking
         ? [
             {
               conversation: id,
-              sender: last.author.displayName,
+              sender: last.author?.displayName ?? last.app?.name ?? '',
               count: unread,
               kind,
             },

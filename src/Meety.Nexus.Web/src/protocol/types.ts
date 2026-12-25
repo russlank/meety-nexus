@@ -1,5 +1,6 @@
 import type {
   AccountAnswer,
+  AppItem,
   AttachmentItem,
   CallAnswer,
   CallState,
@@ -20,6 +21,10 @@ export type OwnAccount = Omit<AccountAnswer, 'removesPhotoLocation' | 'notifiesM
 };
 
 export type {
+  AppItem as App,
+  WebhookItem as Webhook,
+  WebhooksAnswer as WebhookList,
+  NewWebhookAnswer as NewWebhook,
   AttachmentItem as Attachment,
   ChannelItem as ChannelFacts,
   ChannelSummaryItem as FoundChannel,
@@ -104,10 +109,13 @@ export const isOver = (call: { state: CallState }) => final.includes(call.state)
  * supported instead of refusing the whole answer. */
 type Open<T extends string> = T | (string & Record<never, never>);
 
-/** A message in a conversation. Servers before files have no `attachments`. */
-export interface ChatMessage extends Omit<MessageItem, 'kind' | 'attachments'> {
+/** A message in a conversation. Servers before files have no `attachments`, those before webhooks no
+ * `app`. */
+export interface ChatMessage extends Omit<MessageItem, 'kind' | 'attachments' | 'app'> {
   kind: Open<MessageKind>;
   attachments?: AttachmentItem[];
+  /** The program that posted it through a webhook; then `author` is `null`. */
+  app?: AppItem | null;
 }
 
 /** A line in the list of conversations. Servers before channels have no `channel`. */

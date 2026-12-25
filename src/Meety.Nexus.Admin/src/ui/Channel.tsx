@@ -4,6 +4,7 @@ import { nameLength, ownerNamed, stateText, topicLength } from './channelRules';
 import { useAction, useLoaded } from './hooks';
 import { Careful, Field, PageTitle, ProblemLine } from './parts';
 import { timeText } from './texts';
+import { NewWebhook } from './Webhooks';
 
 export function Channel({ session, id }: { session: Session; id: string }) {
   const load = useCallback(
@@ -33,6 +34,7 @@ export function Channel({ session, id }: { session: Session; id: string }) {
             changed={reload}
           />
           <Owner session={session} channel={value} changed={reload} />
+          {value.archivedAt === null && <NewWebhook session={session} channel={value.id} />}
           <State session={session} channel={value} changed={reload} />
         </>
       )}

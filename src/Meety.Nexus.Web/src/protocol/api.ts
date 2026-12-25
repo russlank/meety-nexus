@@ -22,6 +22,7 @@ import {
   isMessagePage,
   isReplyPage,
   isNewCode,
+  isNewWebhook,
   isObject,
   isOwnDevice,
   isPerson,
@@ -29,6 +30,7 @@ import {
   isSettings,
   isSignInWays,
   isSituation,
+  isWebhookList,
 } from './contract';
 import type {
   ChangeAccountRequest,
@@ -44,6 +46,7 @@ import type {
   ChangeMemberRequest,
   CreateChannelRequest,
   CreateConversationRequest,
+  CreateWebhookRequest,
   EditRequest,
   JoinRequest,
   ReactRequest,
@@ -87,6 +90,8 @@ import type {
   SignInAnswer,
   Situation,
   StartOrder,
+  NewWebhook,
+  WebhookList,
 } from './types';
 
 /** An answer that is no success, or no answer at all (`status` 0). */
@@ -453,6 +458,32 @@ export class Api {
   async archiveChannel(id: string, archived: boolean): Promise<void> {
     const content: ArchiveRequest = { archived };
     await this.#json('PUT', `/channels/${encodeURIComponent(id)}/archived`, { content });
+  }
+
+  /** For members of a channel: the programs that post in it, never their addresses. */
+  async webhooks(id: string, signal?: AbortSignal): Promise<WebhookList> {
+    return valid(
+      (await this.#json('GET', `${conversationPath(id)}/webhooks`, { signal })).body,
+      isWebhookList,
+    );
+  }
+
+  /** By owners. The answer has its address, this once. */
+  async createWebhook(id: string, name: string): Promise<NewWebhook> {
+    const content: CreateWebhookRequest = { name: name.trim() };
+    return valid(
+      (await this.#json('POST', `${conversationPath(id)}/webhooks`, { content })).body,
+      isNewWebhook,
+    );
+  }
+
+  /** By owners: its address stops working; its messages stay. */
+  async removeWebhook(id: string, webhook: string): Promise<void> {
+    await this.#json(
+      'DELETE',
+      `${conversationPath(id)}/webhooks/${encodeURIComponent(webhook)}`,
+      {},
+    );
   }
 
   /** `name: ''` removes the name. */

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import {
   AddReactionIcon,
+  Avatar,
   Button,
   editingKeyDown,
   editingPaste,
@@ -12,6 +13,7 @@ import {
   MessageRow,
   MessageText,
   ReactionBar,
+  Tag,
   ThreadSummary,
 } from '@meety-labs/ui';
 import type { Attachment, ChatMessage, DraftFile } from '../app';
@@ -51,6 +53,7 @@ export function TimelineMessage({
   onReact,
   onOpenThread,
   mentions,
+  ownsConversation = false,
 }: {
   message: ChatMessage;
   fileUrl: FileUrl;
@@ -70,15 +73,20 @@ export function TimelineMessage({
   onReact: (emoji: string, on: boolean) => void;
   onOpenThread?: (() => void) | undefined;
   mentions?: MentionsOf | undefined;
+  /** The own user owns the conversation: they may delete messages of apps. */
+  ownsConversation?: boolean;
 }) {
   const { author, kind, text, createdAt, editedAt, deletedAt, replies, lastReplyAt, reactions } =
     message;
   const files = message.attachments ?? [];
   const deleted = !!deletedAt;
   const known = kind === 'text';
+  const { app } = message;
   const own = !!author && author.id === me;
   const changeable = own && known && !deleted;
-  const name = author?.displayName ?? 'Former user';
+  // Owners delete what an app posted, so a leaked address leaves nothing behind.
+  const removable = (changeable || (!!app && ownsConversation)) && known && !deleted;
+  const name = author?.displayName ?? app?.name ?? 'Former user';
   const replyable = !!onOpenThread && !deleted;
   const reactable = known && !deleted;
   const saved = known && !deleted ? files.filter((file) => file.available) : [];
@@ -91,6 +99,8 @@ export function TimelineMessage({
       avatar={
         author ? (
           <PersonAvatar person={author} size="compact" />
+        ) : app ? (
+          <Avatar name={app.name} toneKey={app.id} size="compact" />
         ) : (
           <span className="formeruser" aria-hidden="true" />
         )
@@ -98,10 +108,16 @@ export function TimelineMessage({
       time={clockText(createdAt)}
       dateTime={createdAt}
       continued={continued}
-      note={editedAt && !deleted ? '(edited)' : undefined}
+      note={
+        app ? (
+          <Tag>{app.removed ? 'Removed app' : 'App'}</Tag>
+        ) : editedAt && !deleted ? (
+          '(edited)'
+        ) : undefined
+      }
       actions={
         (open === null || open === 'react') &&
-        (replyable || changeable || reactable || saved.length > 0) && (
+        (replyable || removable || reactable || saved.length > 0) && (
           <>
             {reactable && (
               <MessageAction
@@ -128,21 +144,21 @@ export function TimelineMessage({
               />
             )}
             {changeable && (
-              <>
-                <MessageAction
-                  label="Edit"
-                  icon={<Icon name="edit" />}
-                  disabled={!canChange}
-                  onClick={() => onOpen('edit')}
-                />
-                <MessageAction
-                  label="Delete"
-                  icon={<Icon name="delete" />}
-                  tone="danger"
-                  disabled={!canChange}
-                  onClick={() => onOpen('delete')}
-                />
-              </>
+              <MessageAction
+                label="Edit"
+                icon={<Icon name="edit" />}
+                disabled={!canChange}
+                onClick={() => onOpen('edit')}
+              />
+            )}
+            {removable && (
+              <MessageAction
+                label="Delete"
+                icon={<Icon name="delete" />}
+                tone="danger"
+                disabled={!canChange}
+                onClick={() => onOpen('delete')}
+              />
             )}
           </>
         )

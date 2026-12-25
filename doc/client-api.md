@@ -1402,7 +1402,7 @@ conversation; to everybody else every request about it answers `404 conversation
 | `GET /conversations/{id}/changes?after={position}` | → `messages`, `position`, `hasMore`, `reset`, `visibleAfter`. Every message and reply that changed after the position; `limit` up to 200, also without it | `invalid-conversation` |
 | `POST /conversations/{id}/messages` | `requestId`, `text` (with files it may be left out), optional `threadId` (a reply), optional `attachments` (IDs of uploads) → `201` the message, `Location` its address | `invalid-message`, `message-not-found`, `nested-thread`, `person-removed`, `request-id-reused`, `attachment-not-found`, `too-many-attachments`, `files-unavailable`, `too-many-requests` |
 | `PATCH /conversations/{id}/messages/{message}` | `text`, `expectedContentRevision`, optional `attachments` (all files afterwards) → the message. Its author only | `invalid-message`, `message-not-found`, `not-the-author`, `person-removed`, `precondition-required`, `edit-conflict`, `attachment-not-found`, `too-many-attachments`, `files-unavailable` |
-| `DELETE /conversations/{id}/messages/{message}` | → `204`. Its author only; it keeps its place without text and files | `message-not-found`, `not-the-author` |
+| `DELETE /conversations/{id}/messages/{message}` | → `204`. Its author only, and owners for messages of webhooks; it keeps its place without text and files | `message-not-found`, `not-the-author` |
 | `PUT /conversations/{id}/messages/{message}/reactions` | `emoji`, `on` (`true` or `false`) → the message. Every member; repeating it changes nothing | `invalid-reaction`, `message-not-found`, `person-removed`, `too-many-reactions`, `too-many-requests` |
 | `POST /conversations/{id}/typing` | optional `threadId` → `204`. Nothing is saved; the other members get the event `typing` | `message-not-found`, `too-many-requests` |
 | `PUT /conversations/{id}/read` | `upTo` (a sequence) → `204`, on all devices of the user | `invalid-conversation` |
@@ -1479,7 +1479,8 @@ conversation; to everybody else every request about it answers `404 conversation
   is a change of the message, so `changes` brings it again; it is no news of the conversation. Deleted messages have none.
 - **Typing:** while the user types, send `POST /typing` at most every 3 seconds, with `threadId` in a thread. Show
   "… is typing" for about 6 seconds after the last `typing` event of a member, and stop when their message arrives.
-- `author` is `null` when that account was deleted.
+- `author` is `null` when that account was deleted, and for messages of a [webhook](#webhooks), which have `app`
+  instead (`null` otherwise).
 
 #### Channels
 
@@ -1503,6 +1504,33 @@ it; `private`: only its members know it, others get `404`), `topic` (one line of
   `403 channels-by-administrators`; hide the action then.
 - **Older clients** do not know the kind `channel` and show such conversations as not supported; the server's
   [discovery document](#discovery-document) names the oldest client version that knows it.
+
+#### Webhooks
+
+A webhook lets another program, such as a build server or monitoring, post into a channel: it sends JSON to a secret
+address. Its messages have `author` `null` and `app` (`id`, `name`, `removed`); show the name with a sign that it is an
+app, never as a person. Members reply, react and get notified as for any message.
+
+| Request | Body → answer | Problems |
+|---|---|---|
+| `GET /conversations/{id}/webhooks` | → `webhooks` (each with `id`, `name`, `createdBy` (a person or `null`), `createdAt`, `lastUsedAt`), `ownersCreate`. Members of the channel; never an address | `conversation-not-found`, `not-a-channel` |
+| `POST /conversations/{id}/webhooks` | `name` (1 to 80 characters) → `201` `webhook` and `url`. Owners; at most 10 per channel. The `url` is shown this once | `invalid-name`, `owners-only`, `not-a-channel`, `channel-archived`, `too-many-webhooks`, `webhooks-by-administrators`, `webhooks-off`, `too-many-requests` |
+| `DELETE /conversations/{id}/webhooks/{webhook}` | → `204`. Owners, whatever the setting. The address stops working; its messages stay, with `removed` `true` | `owners-only`, `not-a-channel`, `webhook-not-found` |
+
+- **Posting** is outside the API generations: `POST /hooks/{token}`, the `url` itself, without signing in.
+  The body: `text` (the Markdown subset, 1 to 4000 characters; mentions and `@channel` work), optional `threadId` (a
+  message of the channel, to reply in its thread) and `requestId` (repeating it with the same text answers with the
+  first message). The answer is `200` with `id` and `sequence`. An unknown, removed or mistyped address is
+  `404 webhook-not-found`; an archived channel `409 channel-archived`; more than the webhook's messages per minute
+  (30 unless the operator changes it) `429` with `Retry-After`; bodies over 16 KiB `413`.
+
+  ```sh
+  curl -X POST "$URL" -H 'Content-Type: application/json' -d '{"text": "Build **812** failed"}'
+  ```
+
+- **Keep the `url` secret:** whoever has it can post. To replace it, make a second webhook, switch the program over,
+  remove the first. `ownersCreate` `false` means administrators make them here (hide the action then).
+- **Owners delete** messages of webhooks in their channel (`DELETE` of the message); nobody edits them.
 
 #### Mentions and notifications
 
@@ -1733,6 +1761,10 @@ Show people a text of your own. `traceId` helps the operator to find the request
 | `channel-name-taken` | 409 | Another channel has this name, in any case |
 | `not-a-channel` | 409 | Only channels have this: archiving, a topic |
 | `channels-by-administrators` | 403 | On this server administrators create the channels |
+| `webhooks-by-administrators` | 403 | On this server administrators make the webhooks |
+| `webhooks-off` | 403 | Webhooks are switched off on this server |
+| `too-many-webhooks` | 409 | The channel has 10 webhooks; remove one first |
+| `webhook-not-found` | 404 | No such webhook, or its address is unknown, removed or mistyped |
 | `invalid-reaction` | 400 | `emoji` is not one emoji, or `on` is missing |
 | `too-many-reactions` | 409 | The message has 20 different emoji already; the ones it has can still be added |
 | `owners-only` | 409 | Only owners can do this, and the last owner stays one |

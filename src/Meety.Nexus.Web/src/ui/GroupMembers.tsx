@@ -11,6 +11,7 @@ import {
   TextField,
 } from '@meety-labs/ui';
 import type { ChatState, Client, Contact, ConversationDetails } from '../app';
+import { ChannelApps } from './ChannelApps';
 import { ConversationActions } from './ConversationActions';
 import { NotifyChoice } from './NotifyChoice';
 import { Icon } from './icons';
@@ -169,6 +170,7 @@ export function GroupMembers({
           onChoose={(person) => void action.run(() => client.addMembers(id, [person.id]))}
         />
       )}
+      {channel && <ChannelApps client={client} id={id} owner={owner} connected={connected} />}
       <NotifyChoice client={client} id={id} details={details} connected={connected} />
       <ConversationActions
         client={client}

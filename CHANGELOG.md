@@ -26,6 +26,13 @@ All notable changes are recorded here. The format follows
 - Mentions in the web client: mentions are coloured and the own ones stand out; **Notify me of** in the details of a
   conversation (**All messages**, **Mentions**, **Nothing**), which the sound and the notifications of the open page
   follow too.
+- Incoming webhooks of channels: owners make them (`POST /conversations/{id}/webhooks`, at most 10 per channel), get a
+  secret address once and remove them; programs post JSON (`text`, optional `threadId`, `requestId`) to
+  `POST /hooks/{token}` without signing in. Their messages have `app` instead of an `author` and stay, with the name,
+  when the webhook is removed; owners delete them. New settings `Nexus:Messages:Channels:Webhooks` (`Owners`,
+  `Administrators`, `Off`) and `WebhookMessagesPerMinute`; Admin API `/webhooks` lists, makes and removes them; metric
+  `nexus.webhook.messages`; problems `webhooks-by-administrators`, `webhooks-off`, `too-many-webhooks`,
+  `webhook-not-found`. A migration adds the table.
 
 ### Changed
 

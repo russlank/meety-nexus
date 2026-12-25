@@ -671,3 +671,15 @@ form.callpanel {
   color: var(--muted);
   text-align: center;
 }
+
+/* The address of a new app, shown once. */
+.newapp {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+}
+
+.newapp code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}

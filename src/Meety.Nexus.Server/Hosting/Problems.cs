@@ -74,6 +74,10 @@ public static class Problems
     public const string ChannelNameTaken = Prefix + "channel-name-taken";
     public const string NotAChannel = Prefix + "not-a-channel";
     public const string ChannelsByAdministrators = Prefix + "channels-by-administrators";
+    public const string WebhooksByAdministrators = Prefix + "webhooks-by-administrators";
+    public const string WebhooksOff = Prefix + "webhooks-off";
+    public const string TooManyWebhooks = Prefix + "too-many-webhooks";
+    public const string WebhookNotFound = Prefix + "webhook-not-found";
     public const string ClientTooOld = Prefix + "client-too-old";
     public const string JobRunning = Prefix + "job-running";
     public const string JobNotFound = Prefix + "job-not-found";

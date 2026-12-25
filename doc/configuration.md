@@ -213,6 +213,8 @@ services:
 | `Nexus:Messages:Enabled` | `true` | Users can write to each other in private conversations |
 | `Nexus:Messages:MaxMembers` | `100` | Members of a group or channel, the creator included. 2 to 1000 |
 | `Nexus:Messages:Channels:Creators` | `Everyone` | Who creates channels: `Everyone` or `Administrators`. With `Administrators`, users get `403 channels-by-administrators` |
+| `Nexus:Messages:Channels:Webhooks` | `Owners` | Who makes incoming webhooks of channels: `Owners` (owners of the channel and administrators), `Administrators` (only Nexus Admin) or `Off` (none; existing ones accept nothing) |
+| `Nexus:Messages:Channels:WebhookMessagesPerMinute` | `30` | Messages that one webhook can post |
 | `Nexus:Messages:MessagesPerMinute` | `60` | Messages that a user can send |
 | `Nexus:Messages:ConversationsPerHour` | `30` | Conversations that a user can start |
 | `Nexus:Attachments:Enabled` | `true` | Users can send files in messages. Off, nothing is deleted |

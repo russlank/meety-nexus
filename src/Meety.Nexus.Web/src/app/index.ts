@@ -49,8 +49,10 @@ export {
   type Member,
   type MemberRole,
   type NewCode,
+  type NewWebhook,
   type OwnAccount,
   type OwnDevice,
   type PastCall,
   type Person,
+  type Webhook,
 } from '../protocol';

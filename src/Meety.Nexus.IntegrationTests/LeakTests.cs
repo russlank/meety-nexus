@@ -97,6 +97,14 @@ public sealed class LeakTests(PostgresServer postgres)
             secrets["the token of an invited person"] = invited.Body.GetProperty("token").GetString()!;
             secrets["an unused invitation"] = (await page.SendAsync(HttpMethod.Post, "invitations", new { note = "Erin" })).Body.GetProperty("code").GetString()!;
 
+            // A webhook of a channel: made, posted to, and a mistyped address.
+            Guid channel = (await scene.Alice.PostAsync("/api/v1/channels", new { name = "Alerts" })).Body.GetProperty("id").GetGuid();
+            string hook = (await scene.Alice.PostAsync($"/api/v1/conversations/{channel}/webhooks", new { name = "Monitor" }))
+                .Body.GetProperty("url").GetString()!;
+            secrets["the address of a webhook"] = hook[(hook.LastIndexOf('/') + 1)..];
+            Assert.Equal(HttpStatusCode.OK, (await server.SendAsync(HttpMethod.Post, new Uri(hook).AbsolutePath, new { text = "Disk full" })).Status);
+            Assert.Equal(HttpStatusCode.NotFound, (await server.SendAsync(HttpMethod.Post, new Uri(hook).AbsolutePath[..^2] + "AA", new { text = "x" })).Status);
+
             // Searching, and a login name that is taken.
             Assert.Equal(HttpStatusCode.OK, (await scene.Alice.GetAsync("/api/v1/users?search=Carol%20Da")).Status);
             Assert.Equal(HttpStatusCode.Conflict, (await page.SendAsync(HttpMethod.Post, "users", new { loginName = "carol" })).Status);
@@ -116,7 +124,7 @@ public sealed class LeakTests(PostgresServer postgres)
             Assert.Equal(HttpStatusCode.NotFound, (await scene.Carol.ActAsync(call, "join")).Status);
 
             // What administrators see, while the call has a link.
-            foreach (string path in (string[])["status", "audit", "users", $"users/{scene.Bob.User}", $"users/{scene.Bob.User}/devices", "recovery/cleanup", "session"])
+            foreach (string path in (string[])["status", "audit", "webhooks", "users", $"users/{scene.Bob.User}", $"users/{scene.Bob.User}/devices", "recovery/cleanup", "session"])
             {
                 AdminPage.Answer answer = await page.GetAsync(path);
                 Assert.Equal(HttpStatusCode.OK, answer.Status);

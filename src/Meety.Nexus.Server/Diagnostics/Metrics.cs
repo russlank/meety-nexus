@@ -30,6 +30,8 @@ public static class Metrics
 
     public static Counter<long> MessagesSent { get; } = Nexus.CreateCounter<long>("nexus.messages.sent", "{message}", "Messages written in conversations");
 
+    public static Counter<long> WebhookMessages { get; } = Nexus.CreateCounter<long>("nexus.webhook.messages", "{message}", "Messages posted by incoming webhooks");
+
     public static Counter<long> AttachmentsStored { get; } = Nexus.CreateCounter<long>("nexus.attachments.stored", "{file}", "Files uploaded and stored");
 
     public static Counter<long> AttachmentBytesStored { get; } = Nexus.CreateCounter<long>("nexus.attachments.stored.size", "By", "Bytes of files uploaded and stored");

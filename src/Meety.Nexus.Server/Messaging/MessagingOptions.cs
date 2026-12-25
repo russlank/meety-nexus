@@ -40,4 +40,24 @@ public enum ChannelCreators
 public sealed class ChannelOptions
 {
     public ChannelCreators Creators { get; set; } = ChannelCreators.Everyone;
+
+    /// <summary>Who makes incoming webhooks.</summary>
+    public WebhookManagers Webhooks { get; set; } = WebhookManagers.Owners;
+
+    /// <summary>Messages that one webhook can post in a minute.</summary>
+    [Range(1, 10_000)]
+    public int WebhookMessagesPerMinute { get; set; } = 30;
+}
+
+/// <summary>Who makes incoming webhooks for channels.</summary>
+public enum WebhookManagers
+{
+    /// <summary>Owners of the channel, and administrators.</summary>
+    Owners,
+
+    /// <summary>Only administrators, in Nexus Admin.</summary>
+    Administrators,
+
+    /// <summary>Nobody; existing webhooks accept no messages.</summary>
+    Off,
 }

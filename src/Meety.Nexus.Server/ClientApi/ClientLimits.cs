@@ -22,12 +22,17 @@ internal static class ClientLimits
     public const string Typing = "typing";
     public const string Reactions = "reactions";
     public const string Uploads = "uploads";
+    public const string Hooks = "hooks";
 
     /// <summary>Clients tell every few seconds while the user types; more is of no use to anybody.</summary>
     private const int TypingPerMinute = 40;
 
     /// <summary>Enough for somebody who clicks through emoji; each one is a change for all members.</summary>
     private const int ReactionsPerMinute = 60;
+
+    /// <summary>Requests to webhook addresses from one network, before the token is looked at: programs of many webhooks
+    /// may share a network; each webhook has its own limit.</summary>
+    private const int HooksPerMinute = 600;
 
     /// <summary>Each request asks Meety, so a client that repeats without a pause must not keep it busy.</summary>
     private const int MediaCredentialsPerMinute = 30;
@@ -47,6 +52,7 @@ internal static class ClientLimits
         limiter.AddPolicy(Messages, context => RequestLimits.PerMinute(context.Device().User.Id, Messaging(context).MessagesPerMinute));
         limiter.AddPolicy(Typing, context => RequestLimits.PerMinute(context.Device().User.Id, TypingPerMinute));
         limiter.AddPolicy(Reactions, context => RequestLimits.PerMinute(context.Device().User.Id, ReactionsPerMinute));
+        limiter.AddPolicy(Hooks, context => RequestLimits.PerMinute(RequestLimits.Network(context.Connection.RemoteIpAddress), HooksPerMinute));
         limiter.AddPolicy(Uploads, context => RequestLimits.PerMinute(
             context.Device().User.Id, context.RequestServices.GetRequiredService<IOptions<AttachmentOptions>>().Value.UploadsPerMinute));
     });

@@ -21,8 +21,8 @@ export function ConversationLine({
     ? ''
     : last.author?.id === me
       ? 'You: '
-      : kind !== 'direct' && last.author
-        ? `${last.author.displayName}: `
+      : kind !== 'direct' && (last.author ?? last.app)
+        ? `${last.author?.displayName ?? last.app?.name}: `
         : '';
   const preview = !last
     ? 'No messages yet.'

@@ -31,6 +31,7 @@ public sealed class EntranceTests(PostgresServer postgres)
         "POST /api/v1/invitations/check",
         "POST /api/v1/accounts",
         "POST /integration/meety/v1/notifications", // Meety's signature instead; refused without it.
+        "POST /hooks/{token}", // The signed token in the address is the secret; refused without a known one.
         "any /health/live",
         "any /health/ready",
     ];
@@ -183,6 +184,7 @@ public sealed class EntranceTests(PostgresServer postgres)
             .Replace("{message:guid}", Guid.NewGuid().ToString(), StringComparison.Ordinal)
             .Replace("{root:guid}", Guid.NewGuid().ToString(), StringComparison.Ordinal)
             .Replace("{attachment:guid}", Guid.NewGuid().ToString(), StringComparison.Ordinal)
+            .Replace("{webhook:guid}", Guid.NewGuid().ToString(), StringComparison.Ordinal)
             .Replace("{version}", "0123456789abcdef", StringComparison.Ordinal)
             .Replace("{provider}", "web-push", StringComparison.Ordinal);
         Assert.DoesNotContain('{', path);

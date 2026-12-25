@@ -88,7 +88,9 @@ public static class AccountEndpoints
         signedIn.MapMeetingEndpoints();
         signedIn.MapConversationEndpoints();
         signedIn.MapChannelEndpoints();
+        signedIn.MapWebhookEndpoints();
         signedIn.MapEventEndpoints();
+        app.MapHooks();
     }
 
     private static async Task<IResult> EnrolAsync(EnrolRequest request, AccountService accounts, Secrets secrets, HttpContext context)

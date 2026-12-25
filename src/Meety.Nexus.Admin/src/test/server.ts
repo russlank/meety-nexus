@@ -1,4 +1,11 @@
-import type { AuditEntry, ChannelInfo, InvitationInfo, Status, UserInfo } from '../api';
+import type {
+  AuditEntry,
+  ChannelInfo,
+  InvitationInfo,
+  Status,
+  UserInfo,
+  WebhookInfo,
+} from '../api';
 import type { JobInfo } from '../api/generated';
 
 export interface Asked {
@@ -111,6 +118,7 @@ export class Server {
   newUsersRemovePhotoLocation = true;
   invitations: InvitationInfo[] = [];
   channels: ChannelInfo[] = [];
+  webhooks: WebhookInfo[] = [];
   mail = true;
   readonly asked: Asked[] = [];
 
@@ -204,6 +212,26 @@ export class Server {
       }
       return [200, channel];
     }
+    if (channel && method === 'POST' && url.pathname === `/channels/${channel.id}/webhooks`) {
+      const webhook: WebhookInfo = {
+        id: `55555555-0000-0000-0000-00000000000${this.webhooks.length}`,
+        channelId: channel.id,
+        channelName: channel.name,
+        name: String(content?.name),
+        createdBy: null,
+        createdByName: null,
+        createdAt: '2026-12-18T09:00:00Z',
+        lastUsedAt: null,
+        olderKey: false,
+      };
+      this.webhooks = [...this.webhooks, webhook];
+      return [201, { webhook, url: `https://nexus.test/hooks/${'t'.repeat(64)}` }];
+    }
+    const webhook = this.webhooks.find(({ id }) => url.pathname === `/webhooks/${id}`);
+    if (webhook && method === 'DELETE') {
+      this.webhooks = this.webhooks.filter(({ id }) => id !== webhook.id);
+      return [204];
+    }
     if (
       channel &&
       method === 'PUT' &&
@@ -239,6 +267,8 @@ export class Server {
         return [204];
       case 'GET /channels':
         return [200, { channels: this.channels, next: null }];
+      case 'GET /webhooks':
+        return [200, { webhooks: this.webhooks, next: null }];
       case 'POST /channels': {
         const channel: ChannelInfo = {
           id: `44444444-0000-0000-0000-00000000000${this.channels.length}`,

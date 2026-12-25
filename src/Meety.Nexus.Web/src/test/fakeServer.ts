@@ -10,6 +10,7 @@ import type {
   HistoryPage,
   OwnAccount,
   PastCall,
+  Webhook,
 } from '../protocol';
 
 /** Conversations, answered at once. */
@@ -23,6 +24,8 @@ export interface FakeChats {
   version: number;
   /** Uploaded files, by ID: sent ones too. */
   uploads?: Record<string, Attachment>;
+  /** Webhooks by channel; a new one gets a made-up address. */
+  webhooks?: Record<string, Webhook[]>;
   /** What `/channels` finds; joining one moves its conversation into `list` and `details`. */
   channels?: {
     found: FoundChannel[];
@@ -299,6 +302,24 @@ function chatAnswer(chats: FakeChats, method: string, path: string, body: unknow
     found.visibleAfter = Math.max(found.visibleAfter, Number(content.upTo));
     chats.messages[found.id] = messages.filter(({ sequence }) => sequence > found.visibleAfter);
     return new Response(null, { status: 204 });
+  }
+  if (part === 'webhooks') {
+    const hooks = ((chats.webhooks ??= {})[found.id] ??= []);
+    const removed = /\/webhooks\/([^/?]+)/.exec(path)?.[1];
+    if (method === 'GET') return json({ webhooks: hooks, ownersCreate: true });
+    if (method === 'DELETE') {
+      chats.webhooks[found.id] = hooks.filter(({ id: known }) => known !== removed);
+      return new Response(null, { status: 204 });
+    }
+    const webhook: Webhook = {
+      id: `w${hooks.length + 1}`,
+      name: String(content.name),
+      createdBy: null,
+      createdAt: '2026-12-21T10:00:00Z',
+      lastUsedAt: null,
+    };
+    hooks.push(webhook);
+    return json({ webhook, url: `https://nexus.test/hooks/${'t'.repeat(64)}` }, 201);
   }
   if (part === 'notifications' && method === 'PUT') {
     found.notify = content.level as typeof found.notify;

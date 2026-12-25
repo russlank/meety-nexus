@@ -534,11 +534,13 @@ To replace the key, for example after a copy of `.env` went astray:
 1. Move the key to `NEXUS_PREVIOUS_SIGNING_KEY`, put a new one in `NEXUS_SIGNING_KEY`, and
    `docker compose up -d --wait`. Codes and sessions made before keep working until they expire.
 2. Devices move to the new key as they connect. The dashboard counts those that have not.
-3. Empty `NEXUS_PREVIOUS_SIGNING_KEY` and start again: devices still on the old key are signed out and need a new
-   code.
+3. Webhook addresses are kept by other programs and cannot move by themselves: Nexus Admin marks those on the old key
+   (**Webhooks**, "Older key"). Make a new webhook for each and give its address to the program.
+4. Empty `NEXUS_PREVIOUS_SIGNING_KEY` and start again: devices still on the old key are signed out and need a new
+   code; webhooks still on it stop working.
 
 The key only keeps forged secrets away from the database; a token still works only while the database knows it.
-Someone with the key alone cannot sign in. After a suspected leak, do all three steps at once.
+Someone with the key alone cannot sign in. After a suspected leak, do all steps at once.
 
 On Kubernetes the keys are `signing-key` and `previous-signing-key` in the secret.
 

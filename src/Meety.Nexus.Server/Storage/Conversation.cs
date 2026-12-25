@@ -138,8 +138,11 @@ public sealed class Message
     /// <summary>Its place: 1, 2, 3 and so on in each conversation.</summary>
     public required long Sequence { get; init; }
 
-    /// <summary>Missing once the author's account is deleted.</summary>
+    /// <summary>Missing once the author's account is deleted, and for messages of a webhook.</summary>
     public Guid? AuthorId { get; init; }
+
+    /// <summary>The webhook that posted it; then there is no author.</summary>
+    public Guid? WebhookId { get; init; }
 
     /// <summary>Chosen by the author's client, the same when it repeats the request.</summary>
     public required Guid RequestId { get; init; }
@@ -204,4 +207,37 @@ public sealed class Reaction
     public required string Emoji { get; init; }
 
     public required DateTimeOffset CreatedAt { get; init; }
+}
+
+/// <summary>An address of a channel to which another program posts messages. Removing it takes its secret; the row
+/// stays, so its messages keep showing its name.</summary>
+public sealed class ChannelWebhook
+{
+    public const int MaxNameLength = 80;
+
+    /// <summary>Of one channel.</summary>
+    public const int MaxPerChannel = 10;
+
+    public required Guid Id { get; init; }
+
+    public required Guid ConversationId { get; init; }
+
+    /// <summary>Shown as the author of its messages.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>SHA-256 of its token; <c>null</c> once removed.</summary>
+    public byte[]? TokenHash { get; set; }
+
+    /// <summary>The key that signed its token (see <c>Accounts.Secrets.CurrentKeyId</c>).</summary>
+    public required string TokenKey { get; init; }
+
+    /// <summary>The user who made it; <c>null</c> if an administrator did, or once the account is deleted.</summary>
+    public Guid? CreatedBy { get; init; }
+
+    public required DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>Of its last message, written at most once a minute.</summary>
+    public DateTimeOffset? LastUsedAt { get; set; }
+
+    public DateTimeOffset? RemovedAt { get; set; }
 }

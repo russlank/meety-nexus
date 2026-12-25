@@ -42,7 +42,7 @@ public static class ConversationEndpoints
 
     /// <param name="Id">Stays the same.</param>
     /// <param name="Sequence">Its place in the conversation: 1, 2, 3 and so on. A page is in this order.</param>
-    /// <param name="Author">`null` once the author's account was deleted.</param>
+    /// <param name="Author">`null` once the author's account was deleted, and for messages of an app.</param>
     /// <param name="Kind">`text`. Clients show other kinds that they do not know as not supported, so later kinds do not break them.</param>
     /// <param name="Text">Plain text, never markup; `null` once deleted. Empty if the message has only files.</param>
     /// <param name="EditedAt">Of the last edit.</param>
@@ -55,10 +55,17 @@ public static class ConversationEndpoints
     /// <param name="Reactions">Each emoji once, in the order in which it was first put on the message. Empty once deleted.</param>
     /// <param name="Attachments">Files, in the order of their upload. Empty once deleted.</param>
     /// <param name="ContentRevision">Grows only with the text and the files, and on deletion. An edit names the one it began from.</param>
+    /// <param name="App">The program that posted it through a webhook of the channel, shown by its name as an app, never as a
+    /// person; `null` for messages of people.</param>
     public sealed record MessageItem(
         Guid Id, long Sequence, Person? Author, MessageKind Kind, string? Text, DateTimeOffset CreatedAt, DateTimeOffset? EditedAt,
         DateTimeOffset? DeletedAt, long ChangedIn, Guid? ThreadId, int Replies, DateTimeOffset? LastReplyAt, IReadOnlyList<ReactionItem> Reactions,
-        IReadOnlyList<AttachmentEndpoints.AttachmentItem> Attachments, long ContentRevision);
+        IReadOnlyList<AttachmentEndpoints.AttachmentItem> Attachments, long ContentRevision, AppItem? App);
+
+    /// <param name="Id">Of the webhook.</param>
+    /// <param name="Name">Shown as the author.</param>
+    /// <param name="Removed">The webhook was removed; its messages keep the name.</param>
+    public sealed record AppItem(Guid Id, string Name, bool Removed);
 
     /// <param name="Emoji">One emoji, with its modifiers.</param>
     /// <param name="Count">How many members put it there.</param>
@@ -516,7 +523,8 @@ public static class ConversationEndpoints
         new(message.Id, message.Sequence, message.Author, message.Kind, message.Text, message.CreatedAt, message.EditedAt, message.DeletedAt,
             message.ChangedIn, message.ThreadId, message.Replies, message.LastReplyAt,
             [.. message.Reactions.Select(reaction => new ReactionItem(reaction.Emoji, reaction.Count, reaction.Mine, reaction.Users))],
-            [.. message.Attachments.Select(AttachmentEndpoints.Item)], message.ContentRevision);
+            [.. message.Attachments.Select(AttachmentEndpoints.Item)], message.ContentRevision,
+            message.App is { } app ? new AppItem(app.Id, app.Name, app.Removed) : null);
 
     internal static ConversationAnswer Answer(ConversationDetails details) =>
         new(details.Id, details.Kind, details.Name, details.History, details.Role,

@@ -83,6 +83,8 @@ export const actionTexts: Record<AuditAction, string> = {
   restoreChannel: 'Restore channel',
   makeChannelOwner: 'Make channel owner',
   deleteChannel: 'Delete channel',
+  createWebhook: 'Make webhook',
+  removeWebhook: 'Remove webhook',
 };
 
 export const mailTexts: Record<MailFailure, string> = {

@@ -34,6 +34,8 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
 
     public DbSet<Mention> Mentions => Set<Mention>();
 
+    public DbSet<ChannelWebhook> ChannelWebhooks => Set<ChannelWebhook>();
+
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
     public DbSet<FileStoreIdentity> FileStoreIdentities => Set<FileStoreIdentity>();
@@ -211,6 +213,7 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
                 table.HasCheckConstraint("ck_messages_sequence", "sequence > 0");
                 table.HasCheckConstraint("ck_messages_thread", "thread_id IS NULL OR (thread_id <> id AND replies = 0)");
                 table.HasCheckConstraint("ck_messages_replies", "replies >= 0");
+                table.HasCheckConstraint("ck_messages_author_or_webhook", "author_id IS NULL OR webhook_id IS NULL");
             });
             message.Property(row => row.Id).ValueGeneratedNever();
             message.Property(row => row.Kind).HasConversion(Word<MessageKind>()).HasMaxLength(MaxWordLength);
@@ -220,10 +223,26 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
             message.HasIndex(row => new { row.ConversationId, row.Sequence }).IsUnique();
             message.HasIndex(row => new { row.ConversationId, row.ChangedIn });
             message.HasIndex(row => new { row.AuthorId, row.RequestId }).IsUnique();
+            message.HasIndex(row => new { row.WebhookId, row.RequestId }).IsUnique();
             message.HasIndex(row => new { row.ThreadId, row.Sequence });
             message.HasOne<Message>().WithMany().HasForeignKey(row => row.ThreadId).OnDelete(DeleteBehavior.Cascade);
             message.HasOne<Conversation>().WithMany().HasForeignKey(row => row.ConversationId).OnDelete(DeleteBehavior.Cascade);
             message.HasOne<User>().WithMany().HasForeignKey(row => row.AuthorId).OnDelete(DeleteBehavior.SetNull);
+            message.HasOne<ChannelWebhook>().WithMany().HasForeignKey(row => row.WebhookId).OnDelete(DeleteBehavior.NoAction); // Checked at the end: a channel takes both.
+        });
+
+        modelBuilder.Entity<ChannelWebhook>(webhook =>
+        {
+            webhook.ToTable("channel_webhooks", table =>
+                table.HasCheckConstraint("ck_channel_webhooks_secret_until_removed", "(removed_at IS NULL) = (token_hash IS NOT NULL)"));
+            webhook.Property(row => row.Id).ValueGeneratedNever();
+            webhook.Property(row => row.Name).HasMaxLength(ChannelWebhook.MaxNameLength);
+            webhook.Property(row => row.TokenHash).HasMaxLength(32);
+            webhook.Property(row => row.TokenKey).HasMaxLength(16);
+            webhook.HasIndex(row => row.TokenHash).IsUnique();
+            webhook.HasIndex(row => row.ConversationId);
+            webhook.HasOne<Conversation>().WithMany().HasForeignKey(row => row.ConversationId).OnDelete(DeleteBehavior.Cascade);
+            webhook.HasOne<User>().WithMany().HasForeignKey(row => row.CreatedBy).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<Mention>(mention =>

@@ -445,6 +445,64 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.ChannelWebhook", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.Property<byte[]>("TokenHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_hash");
+
+                    b.Property<string>("TokenKey")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("token_key");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("channel_webhooks", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_channel_webhooks_secret_until_removed", "(removed_at IS NULL) = (token_hash IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Meety.Nexus.Server.Storage.Conversation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1008,6 +1066,10 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("thread_id");
 
+                    b.Property<Guid?>("WebhookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("webhook_id");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AuthorId", "RequestId")
@@ -1020,8 +1082,13 @@ namespace Meety.Nexus.Server.Storage.Migrations
 
                     b.HasIndex("ThreadId", "Sequence");
 
+                    b.HasIndex("WebhookId", "RequestId")
+                        .IsUnique();
+
                     b.ToTable("messages", null, t =>
                         {
+                            t.HasCheckConstraint("ck_messages_author_or_webhook", "author_id IS NULL OR webhook_id IS NULL");
+
                             t.HasCheckConstraint("ck_messages_kind", "kind IN ('text')");
 
                             t.HasCheckConstraint("ck_messages_replies", "replies >= 0");
@@ -1385,6 +1452,20 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.ChannelWebhook", b =>
+                {
+                    b.HasOne("Meety.Nexus.Server.Storage.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Meety.Nexus.Server.Storage.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("Meety.Nexus.Server.Storage.ConversationMember", b =>
                 {
                     b.HasOne("Meety.Nexus.Server.Storage.Conversation", null)
@@ -1482,6 +1563,11 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .WithMany()
                         .HasForeignKey("ThreadId")
                         .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Meety.Nexus.Server.Storage.ChannelWebhook", null)
+                        .WithMany()
+                        .HasForeignKey("WebhookId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("Meety.Nexus.Server.Storage.NotificationBinding", b =>

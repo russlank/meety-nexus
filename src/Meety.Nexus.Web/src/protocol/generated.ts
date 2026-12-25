@@ -33,6 +33,15 @@ export interface AddMembersRequest {
   users: string[];
 }
 
+export interface AppItem {
+  /** Of the webhook. */
+  id: string;
+  /** Shown as the author. */
+  name: string;
+  /** The webhook was removed; its messages keep the name. */
+  removed: boolean;
+}
+
 export interface ArchiveRequest {
   /** `true` to archive, `false` to restore. */
   archived: boolean;
@@ -323,6 +332,11 @@ export interface CreateConversationRequest {
   history?: null | HistoryRule;
 }
 
+export interface CreateWebhookRequest {
+  /** 1 to 80 visible characters on one line, such as `Build server`. */
+  name: string;
+}
+
 export type Departure = 'close' | 'return' | 'closeOrReturn';
 
 export interface DeviceAnswer {
@@ -480,7 +494,7 @@ export interface MessageItem {
   id: string;
   /** Its place in the conversation: 1, 2, 3 and so on. A page is in this order. */
   sequence: number;
-  /** `null` once the author's account was deleted. */
+  /** `null` once the author's account was deleted, and for messages of an app. */
   author: null | Person;
   /** `text`. Clients show other kinds that they do not know as not supported, so later kinds do not break them. */
   kind: MessageKind;
@@ -506,6 +520,9 @@ export interface MessageItem {
   attachments: AttachmentItem[];
   /** Grows only with the text and the files, and on deletion. An edit names the one it began from. */
   contentRevision: number;
+  /** The program that posted it through a webhook of the channel, shown by its name as an app, never as a
+    person; `null` for messages of people. */
+  app: null | AppItem;
 }
 
 export type MessageKind = 'text';
@@ -522,6 +539,13 @@ export interface MessagesAnswer {
 export interface NewsAnswer {
   /** The newest first, at most 20. Empty if nothing has come since the device was last connected. */
   conversations: ConversationNews[];
+}
+
+export interface NewWebhookAnswer {
+  /** The new webhook. */
+  webhook: WebhookItem;
+  /** Its address, with its secret: shown this once, kept nowhere. Whoever has it can post in the channel. */
+  url: string;
 }
 
 export interface NotificationProviderAnswer {
@@ -779,4 +803,24 @@ export interface TypingRequest {
 
 export interface UsersAnswer {
   users: Person[];
+}
+
+export interface WebhookItem {
+  /** Stays the same. */
+  id: string;
+  /** Shown as the author of its messages, with a sign that it is an app. */
+  name: string;
+  /** The owner who made it; `null` if an administrator did, or once the account is deleted. */
+  createdBy: null | Person;
+  /** When it was made. */
+  createdAt: string;
+  /** Of its last message, to the minute; `null` before the first. */
+  lastUsedAt: null | string;
+}
+
+export interface WebhooksAnswer {
+  /** Oldest first; removed ones are not listed. */
+  webhooks: WebhookItem[];
+  /** Whether owners may make webhooks here; otherwise administrators do, or nobody. */
+  ownersCreate: boolean;
 }

@@ -536,6 +536,14 @@ export class Client {
     this.#conversations.refresh();
   };
 
+  /** The programs that post in a channel. */
+  webhooks = (id: string, signal?: AbortSignal) => this.#api.webhooks(id, signal);
+
+  /** By owners of a channel: the answer has the address, this once. */
+  createWebhook = (id: string, name: string) => this.#api.createWebhook(id, name);
+
+  removeWebhook = (id: string, webhook: string) => this.#api.removeWebhook(id, webhook);
+
   /** For the own user, on all devices. */
   setNotify = async (id: string, level: NotifyLevel) => {
     await this.#api.setNotify(id, level);

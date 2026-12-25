@@ -84,10 +84,29 @@ public enum ConversationOutcome
 
     /// <summary>The installation lets only administrators create channels.</summary>
     ChannelsByAdministrators,
+
+    /// <summary>The installation lets only administrators make webhooks, or nobody.</summary>
+    WebhooksByAdministrators,
+
+    /// <summary>Webhooks are switched off.</summary>
+    WebhooksOff,
+
+    /// <summary>The channel has as many webhooks as it can have.</summary>
+    TooManyWebhooks,
+
+    /// <summary>No such webhook, or removed; its address is not known.</summary>
+    WebhookNotFound,
+
+    /// <summary>The webhook has posted as many messages as it may in a minute.</summary>
+    WebhookBusy,
 }
 
-/// <summary>A message as a member sees it: without author once the account was deleted, without text once deleted. See the
-/// Client API for the fields.</summary>
+/// <summary>The program that posted a message, by an incoming webhook. <c>Removed</c>: the webhook was removed; its name
+/// stays.</summary>
+public sealed record AppView(Guid Id, string Name, bool Removed);
+
+/// <summary>A message as a member sees it: without author once the account was deleted or when an app posted it, without text
+/// once deleted. See the Client API for the fields.</summary>
 public sealed record MessageView(
     Guid Id, long Sequence, Person? Author, MessageKind Kind, string? Text, DateTimeOffset CreatedAt, DateTimeOffset? EditedAt,
     DateTimeOffset? DeletedAt, long ChangedIn, Guid? ThreadId, int Replies, DateTimeOffset? LastReplyAt, long ContentRevision)
@@ -97,6 +116,9 @@ public sealed record MessageView(
 
     /// <summary>In the order in which they were uploaded; lost ones too.</summary>
     public IReadOnlyList<AttachmentView> Attachments { get; init; } = [];
+
+    /// <summary>The webhook that posted it; then <c>Author</c> is <c>null</c>.</summary>
+    public AppView? App { get; init; }
 }
 
 /// <summary>A file as members see it. <c>Available</c> is <c>false</c> once its bytes are lost: it is shown, not opened.</summary>

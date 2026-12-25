@@ -212,6 +212,23 @@ A user looks like this:
 - Each change is an audit record: `createchannel`, `changechannel`, `archivechannel`, `restorechannel`,
   `makechannelowner`, `deletechannel`.
 
+### Webhooks
+
+Incoming webhooks of channels (see the [Client API](client-api.md#webhooks)): where they post and who made them,
+never what they posted or their addresses after they were made.
+
+| Request | Body → answer | Problems |
+|---|---|---|
+| `GET /webhooks` | → `webhooks` (each with `id`, `channelId`, `channelName`, `name`, `createdBy` and `createdByName` (the owner who made it, `null` for administrators), `createdAt`, `lastUsedAt`, `olderKey`), `next`. Oldest first, 50 at a time, removed ones not listed; `after={next}` for more | |
+| `POST /channels/{id}/webhooks` | `name` → `201` `webhook` and `url`, the address shown this once. At most 10 per channel | `invalid-name`, `conversation-not-found`, `channel-archived`, `too-many-webhooks`, `webhooks-off` |
+| `DELETE /webhooks/{id}` | → `204`. The address stops working at once; its messages stay, shown as from a removed app | `webhook-not-found` |
+
+- **Who makes them:** `Nexus:Messages:Channels:Webhooks` `Owners` (the default: owners of the channel and
+  administrators), `Administrators` (only this API) or `Off` (nobody; existing ones accept nothing).
+- **`olderKey`:** the address is signed with a previous signing key. It works while that key is configured as the
+  previous one; make a new webhook before removing the key (see the deployment guide).
+- Each change is an audit record: `createwebhook`, `removewebhook` (with the owner as user when an owner did it).
+
 ### State and audit records
 
 | Request | Answer | Problems |

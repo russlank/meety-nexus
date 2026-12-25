@@ -56,7 +56,7 @@ const news = async (revision: number, current: Call | null, ended?: Call) => {
     await answer({ call: ended });
   }
 };
-const press = (name: string) =>
+const press = (name: string | RegExp) =>
   act(async () => {
     fireEvent.click(screen.getByRole('button', { name }));
     await vi.advanceTimersByTimeAsync(0);
@@ -998,6 +998,73 @@ test('messages: a channel is found, joined, shown with its topic, and read-only 
     screen.getByText('This channel is archived. It can be read, not written in.'),
   ).toBeInTheDocument();
   expect(screen.queryByLabelText('New message')).toBeNull();
+});
+
+test('messages: an app posts in a channel; owners add one, see its address once, and delete its messages', async () => {
+  const chats = await withChats();
+  const [line] = chats.list;
+  const [details] = chats.details;
+  if (!line || !details) throw new Error('No conversation');
+  const channel = {
+    visibility: 'public' as const,
+    topic: null,
+    archivedAt: null,
+    joinsNewUsers: false,
+  };
+  const first = chats.messages.k?.[0];
+  if (!first) throw new Error('No message');
+  const posted = {
+    ...first,
+    id: 'a1',
+    author: null,
+    app: { id: 'w0', name: 'Build server', removed: false },
+    text: 'Build 812 failed',
+  };
+  chats.messages.c = [posted];
+  chats.channels = {
+    found: [{ id: 'c', name: 'Builds', channel, members: 2, joined: false }],
+    joinable: {
+      c: {
+        summary: {
+          ...line,
+          id: 'c',
+          kind: 'channel',
+          name: 'Builds',
+          last: posted,
+          unread: 0,
+          channel,
+        },
+        details: { ...details, id: 'c', kind: 'channel', name: 'Builds', role: 'owner', channel },
+      },
+    },
+  };
+  await goTo('Messages');
+  await press('Find channels');
+  await wait(300);
+  await press('Join');
+  await wait(0);
+  const chat = screen.getByRole('region', { name: '#Builds' });
+  expect(within(chat).getByText('Build server')).toBeInTheDocument();
+  expect(within(chat).getByText('App')).toBeInTheDocument();
+  expect(within(chat).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+  expect(within(chat).queryByRole('button', { name: 'Edit' })).toBeNull();
+
+  await press(/^Members/);
+  await wait(0);
+  fireEvent.change(screen.getByLabelText('App name'), { target: { value: 'Monitor' } });
+  await press('Add');
+  await wait(0);
+  expect(chats.changes).toContain('POST /conversations/c/webhooks');
+  expect(screen.getByText(`https://nexus.test/hooks/${'t'.repeat(64)}`)).toBeInTheDocument();
+  await press('Done');
+  expect(screen.queryByText(/nexus.test\/hooks/)).toBeNull();
+  expect(screen.getByText('Monitor')).toBeInTheDocument();
+  const apps = screen.getByRole('region', { name: 'Apps' });
+  await act(async () => {
+    fireEvent.click(within(apps).getByRole('button', { name: 'Remove' }));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(chats.changes).toContain('DELETE /conversations/c/webhooks/w1');
 });
 
 test('messages: where administrators create the channels, the form says so', async () => {

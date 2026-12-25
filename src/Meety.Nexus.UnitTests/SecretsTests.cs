@@ -101,6 +101,17 @@ public sealed class SecretsTests
     }
 
     [Fact]
+    public void WebhookToken_IsNeverUntagged_AndOfAnOlderKeyIsKnownByItsOwnHash()
+    {
+        Assert.Null(With(NewKey).CheckToken(SecretPurpose.Webhook, Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32))));
+
+        string old = With(OldKey).NewToken(SecretPurpose.Webhook);
+        TokenCheck check = Assert.IsType<TokenCheck>(With(NewKey, OldKey).CheckToken(SecretPurpose.Webhook, old));
+        Assert.Equal(Secrets.HashOfIssued(old), check.Former); // Webhooks look it up by this one: nobody can replace it.
+        Assert.Null(With(NewKey).CheckToken(SecretPurpose.Webhook, old));
+    }
+
+    [Fact]
     public void Keys_AreRequired_AndNeverNamed()
     {
         SecretOptionsValidator validator = new();

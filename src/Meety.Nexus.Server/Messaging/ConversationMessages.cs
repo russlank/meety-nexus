@@ -375,7 +375,7 @@ public sealed partial class ConversationMessages(
             : (ConversationOutcome.MessageNotFound, null);
 
     /// <summary>The message keeps its place without its text, its reactions and its files; a reply no longer counts in its
-    /// thread. Repeating it changes nothing.</summary>
+    /// thread. Repeating it changes nothing. Authors delete their own messages, owners also those of webhooks.</summary>
     public Task<ConversationOutcome> DeleteAsync(SignedInDevice device, Guid id, Guid messageId, CancellationToken cancellationToken) =>
         OwnMessageAsync(device, id, messageId, async (scope, message) =>
         {
@@ -410,7 +410,7 @@ public sealed partial class ConversationMessages(
             }
 
             return ConversationOutcome.Done;
-        }, cancellationToken);
+        }, cancellationToken, appsToo: true);
 
     /// <summary>Puts an emoji on a visible message that is not deleted, or takes it away; each member puts each emoji once.
     /// Repeating it changes nothing. A change counts as a change of the message, so the other members catch up with it.</summary>
@@ -509,15 +509,19 @@ public sealed partial class ConversationMessages(
     }
 
     /// <summary>Changes a message of the own user that the own user can see.</summary>
+    /// <summary>Work on a message of the own user; with <c>appsToo</c>, owners of the conversation also work on messages of
+    /// webhooks (they delete them).</summary>
     private Task<ConversationOutcome> OwnMessageAsync(
         SignedInDevice device, Guid id, Guid messageId, Func<MemberScope, Message, Task<ConversationOutcome>> change,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken, bool appsToo = false) =>
         access.AsMemberAsync(device, id, [], async scope =>
         {
             Message? message = await scope.VisibleMessages.AsTracking().FirstOrDefaultAsync(row => row.Id == messageId, CancellationToken.None)
                 .ConfigureAwait(false);
+            bool mine = message is not null && (message.AuthorId == scope.Me.UserId
+                || (appsToo && message.WebhookId is not null && scope.Me.Role == MemberRole.Owner));
             return message is null ? ConversationOutcome.MessageNotFound
-                : message.AuthorId != scope.Me.UserId ? ConversationOutcome.NotTheAuthor
+                : !mine ? ConversationOutcome.NotTheAuthor
                 : await change(scope, message).ConfigureAwait(false);
         }, cancellationToken);
 

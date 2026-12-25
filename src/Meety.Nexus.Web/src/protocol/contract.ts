@@ -28,6 +28,9 @@ import type {
   Member,
   MessageChanges,
   MessagePage,
+  NewWebhook,
+  Webhook,
+  WebhookList,
 } from './types';
 
 /** Checks at run time that answers which change the state of the client have the shape of the
@@ -293,9 +296,31 @@ export function isChatMessage(value: unknown): value is ChatMessage {
     Array.isArray(value.reactions) &&
     value.reactions.every(isReaction) &&
     (value.attachments === undefined ||
-      (Array.isArray(value.attachments) && value.attachments.every(isAttachment)))
+      (Array.isArray(value.attachments) && value.attachments.every(isAttachment))) &&
+    (value.app === undefined || value.app === null || isApp(value.app))
   );
 }
+
+const isApp = (value: unknown) =>
+  isObject(value) &&
+  isId(value.id) &&
+  typeof value.name === 'string' &&
+  typeof value.removed === 'boolean';
+
+const isWebhook = (value: unknown): value is Webhook =>
+  isObject(value) &&
+  isId(value.id) &&
+  typeof value.name === 'string' &&
+  (value.createdBy === null || isPerson(value.createdBy)) &&
+  isTime(value.createdAt) &&
+  isTimeOrNull(value.lastUsedAt);
+
+export const isWebhookList = (value: unknown): value is WebhookList =>
+  isListOf('webhooks', isWebhook)(value) &&
+  typeof (value as Record<string, unknown>).ownersCreate === 'boolean';
+
+export const isNewWebhook = (value: unknown): value is NewWebhook =>
+  isObject(value) && isWebhook(value.webhook) && typeof value.url === 'string';
 
 const isReaction = (value: unknown): value is ReactionItem =>
   isObject(value) &&

@@ -3,6 +3,7 @@ using Meety.Nexus.Server.Meetings;
 using Meety.Nexus.Server.Messaging;
 using Meety.Nexus.Server.Storage;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Meety.Nexus.Server.Huddles;
 
@@ -13,21 +14,25 @@ namespace Meety.Nexus.Server.Huddles;
 /// <param name="Occurrence">Of its meeting, once known.</param>
 /// <param name="Since">When it began to run, or was started.</param>
 /// <param name="Deadline">While starting: by when the meeting has to be there; while running: the time limit, if any.</param>
-public sealed record OpenHuddle(Guid Id, Guid Conversation, HuddleState State, string? Occurrence, DateTimeOffset Since, DateTimeOffset? Deadline);
+/// <param name="MembersGoneAt">Since when only guests are in it.</param>
+public sealed record OpenHuddle(
+    Guid Id, Guid Conversation, HuddleState State, string? Occurrence, DateTimeOffset Since, DateTimeOffset? Deadline, DateTimeOffset? MembersGoneAt = null);
 
 /// <summary>What to do after a reading of a huddle's meeting: connections of people who are no longer members, to remove.</summary>
 public sealed record HuddleReading(IReadOnlyList<string> Remove);
 
 /// <summary>Keeps huddles in step with their meetings, as Meety's readings and notifications say: each decision under the
 /// conversation's lock, from the huddle as it is then, and only under the ownership in which Meety was asked.</summary>
-public sealed class HuddleMeetings(ConversationAccess access, Changes changes, ILogger<HuddleMeetings> logger)
+public sealed class HuddleMeetings(ConversationAccess access, Changes changes, IOptions<HuddleOptions> options, ILogger<HuddleMeetings> logger)
 {
     /// <summary>The huddles that start or run, oldest first.</summary>
     public Task<List<OpenHuddle>> OpenAsync(CancellationToken cancellationToken) =>
         access.ReadAsync(
             database => database.Huddles.Where(huddle => huddle.State == HuddleState.Starting || huddle.State == HuddleState.Running)
                 .OrderBy(huddle => huddle.CreatedAt)
-                .Select(huddle => new OpenHuddle(huddle.Id, huddle.ConversationId, huddle.State, huddle.MeetingOccurrence, huddle.ReadyAt ?? huddle.CreatedAt, huddle.Deadline))
+                .Select(huddle => new OpenHuddle(
+                    huddle.Id, huddle.ConversationId, huddle.State, huddle.MeetingOccurrence, huddle.ReadyAt ?? huddle.CreatedAt, huddle.Deadline,
+                    huddle.MembersGoneAt))
                 .ToListAsync(cancellationToken),
             cancellationToken);
 
@@ -38,8 +43,9 @@ public sealed class HuddleMeetings(ConversationAccess access, Changes changes, I
                 .ToDictionaryAsync(huddle => huddle.Id, huddle => (huddle.State, huddle.MeetingOccurrence), cancellationToken),
             cancellationToken);
 
-    /// <summary>A reading of a running huddle's meeting: notes its occurrence if none is known yet, who is there, and which
-    /// connections belong to people who are no longer members. Ends it at its time limit.</summary>
+    /// <summary>A reading of a running huddle's meeting: notes its occurrence if none is known yet, who is there, how many guests,
+    /// and which connections belong to people who are no longer members. Ends it at its time limit, and when only guests have
+    /// been in it for the grace period: guests never keep a huddle alive.</summary>
     /// <param name="ownership">The one under which Meety was asked.</param>
     /// <param name="huddle">The huddle.</param>
     /// <param name="occurrence">The one that runs; a huddle with another one is not changed.</param>
@@ -97,6 +103,22 @@ public sealed class HuddleMeetings(ConversationAccess access, Changes changes, I
             }
 
             row.People = people.Count(person => person.FirstSeenAt is not null && members.Contains(person.UserId));
+            HashSet<string> known = [.. people.Select(person => person.Participant)];
+            int guests = connections.Count(connection => !known.Contains(connection.Participant));
+            if (guests != row.Guests)
+            {
+                (row.Guests, changed) = (guests, true);
+            }
+
+            bool membersHere = people.Exists(person => person.Present && members.Contains(person.UserId));
+            row.MembersGoneAt = membersHere || guests == 0 ? null : row.MembersGoneAt ?? now;
+            if (row.MembersGoneAt is { } gone && now >= gone + GuestGrace)
+            {
+                ended = HuddleEndReason.Empty;
+                await HuddleEnding.EndAsync(scope, row, HuddleEndReason.Empty, endMeeting: true).ConfigureAwait(false);
+                return;
+            }
+
             if (changed)
             {
                 // Who is in it is shown in the conversation, but it is no change of its history: no new version.
@@ -108,6 +130,9 @@ public sealed class HuddleMeetings(ConversationAccess access, Changes changes, I
         Measure(huddle.Id, ended);
         return new HuddleReading(remove);
     }
+
+    /// <summary>How long guests may stay without a member.</summary>
+    public TimeSpan GuestGrace => TimeSpan.FromSeconds(options.Value.GuestGraceSeconds);
 
     /// <summary>Meety has said that this occurrence of the huddle's meeting has ended, or that it has no such meeting
     /// (<paramref name="occurrence"/> <c>null</c>): the huddle is over, since it was empty.</summary>

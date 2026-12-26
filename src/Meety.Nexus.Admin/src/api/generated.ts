@@ -352,6 +352,8 @@ export interface HuddleInfo {
   startedAt: string;
   /** In it now, as Nexus last saw it. */
   people: number;
+  /** Guests in it now, as Nexus last saw it. */
+  guests: number;
 }
 
 export interface HuddleListAnswer {

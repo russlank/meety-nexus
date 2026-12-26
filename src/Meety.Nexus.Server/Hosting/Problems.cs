@@ -99,6 +99,10 @@ public static class Problems
     public const string HuddleNotFound = Prefix + "huddle-not-found";
     public const string HuddleOver = Prefix + "huddle-over";
     public const string HuddleStarting = Prefix + "huddle-starting";
+    public const string GuestsOff = Prefix + "guests-off";
+    public const string NotInHuddle = Prefix + "not-in-huddle";
+    public const string GuestLinkNotValid = Prefix + "guest-link-not-valid";
+    public const string HuddleGuestsFull = Prefix + "huddle-guests-full";
 
     public static ProblemHttpResult Create(int status, string type, string title) =>
         TypedResults.Problem(statusCode: status, type: type, title: title);

@@ -12,6 +12,7 @@ public static class HuddleRegistration
         services.AddOptions<HuddleOptions>().Bind(configuration.GetSection(HuddleOptions.SectionName)).ValidateDataAnnotations();
         services.AddSingleton<HuddleService>();
         services.AddSingleton<HuddleJoining>();
+        services.AddSingleton<HuddleGuests>();
         services.AddSingleton<HuddleMeetings>();
         services.AddSingleton<HuddleReadings>();
         services.AddSingleton<INotifier>(provider => provider.GetRequiredService<HuddleReadings>());

@@ -141,8 +141,10 @@ public sealed record HuddleEntryView(Guid Id, DateTimeOffset StartedAt, DateTime
 /// <param name="People">Some of those in it now, at most <see cref="HuddleViews.ListedPeople"/>.</param>
 /// <param name="Count">All in it now, as Nexus last saw it.</param>
 /// <param name="YouAreIn">The own user is in it, from one of their devices.</param>
+/// <param name="Guests">Guests in it now, as Nexus last saw it; not in <paramref name="Count"/>.</param>
 public sealed record HuddleView(
-    Guid Id, HuddleState State, Person? StartedBy, DateTimeOffset StartedAt, DateTimeOffset? EndsAt, IReadOnlyList<Guid> People, int Count, bool YouAreIn);
+    Guid Id, HuddleState State, Person? StartedBy, DateTimeOffset StartedAt, DateTimeOffset? EndsAt, IReadOnlyList<Guid> People, int Count, bool YouAreIn,
+    int Guests);
 
 /// <summary>A file as members see it. <c>Available</c> is <c>false</c> once its bytes are lost: it is shown, not opened.</summary>
 public sealed record AttachmentView(Guid Id, string Name, string ContentType, long Size, int? Width, int? Height, bool Available, bool? LocationRemoved = null);

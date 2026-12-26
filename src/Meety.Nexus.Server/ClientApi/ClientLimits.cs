@@ -25,6 +25,8 @@ internal static class ClientLimits
     public const string Uploads = "uploads";
     public const string Hooks = "hooks";
     public const string Huddles = "huddles";
+    public const string GuestLinks = "guest-links";
+    public const string Guests = "guests";
 
     /// <summary>Clients tell every few seconds while the user types; more is of no use to anybody.</summary>
     private const int TypingPerMinute = 40;
@@ -38,6 +40,8 @@ internal static class ClientLimits
 
     /// <summary>Each request asks Meety, so a client that repeats without a pause must not keep it busy.</summary>
     private const int MediaCredentialsPerMinute = 30;
+    private const int GuestLinksPerMinute = 30;
+    private const int GuestsPerMinute = 10;
 
     public static void AddClientLimits(this IServiceCollection services) => services.Configure<RateLimiterOptions>(limiter =>
     {
@@ -56,6 +60,8 @@ internal static class ClientLimits
         limiter.AddPolicy(Reactions, context => RequestLimits.PerMinute(context.Device().User.Id, ReactionsPerMinute));
         limiter.AddPolicy(Huddles, context => RequestLimits.PerMinute(
             context.Device().User.Id, context.RequestServices.GetRequiredService<IOptions<HuddleOptions>>().Value.StartsPerMinute));
+        limiter.AddPolicy(GuestLinks, context => RequestLimits.PerMinute(context.Device().User.Id, GuestLinksPerMinute));
+        limiter.AddPolicy(Guests, context => RequestLimits.PerMinute(RequestLimits.Network(context.Connection.RemoteIpAddress), GuestsPerMinute));
         limiter.AddPolicy(Hooks, context => RequestLimits.PerMinute(RequestLimits.Network(context.Connection.RemoteIpAddress), HooksPerMinute));
         limiter.AddPolicy(Uploads, context => RequestLimits.PerMinute(
             context.Device().User.Id, context.RequestServices.GetRequiredService<IOptions<AttachmentOptions>>().Value.UploadsPerMinute));

@@ -73,6 +73,8 @@ public static class AccountEndpoints
             .Produces(StatusCodes.Status202Accepted).ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status429TooManyRequests);
 
+        api.MapGuestEndpoints();
+
         RouteGroupBuilder signedIn = api.MapGroup(string.Empty);
         signedIn.ProducesProblem(StatusCodes.Status401Unauthorized);
         signedIn.MapGet("/me", Me).WithName("Me").WithSummary("The own account and this device");

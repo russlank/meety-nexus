@@ -7,6 +7,7 @@ export type {
   TimelineState,
 } from './conversations';
 export type { DraftFile } from './draftFiles';
+export { guestEntry, type GuestEntry } from './guestEntry';
 export type { HuddleTarget } from './huddles';
 export type { HistoryState } from './history';
 export {

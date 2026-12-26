@@ -26,6 +26,7 @@ export function Huddles({ session }: { session: Session }) {
                 <th>Where</th>
                 <th>Since</th>
                 <th>People</th>
+                <th>Guests</th>
                 <th />
               </tr>
             </thead>
@@ -37,6 +38,7 @@ export function Huddles({ session }: { session: Session }) {
                   </td>
                   <td>{huddle.state === 'starting' ? 'Starting' : timeText(huddle.startedAt)}</td>
                   <td>{huddle.people}</td>
+                  <td>{huddle.guests}</td>
                   <td>
                     <button
                       disabled={action.busy}

@@ -315,6 +315,7 @@ Besides the metrics of ASP.NET Core, .NET and Npgsql there are these:
 | `nexus.secrets.refused` | `purpose` | Tokens and codes refused by their signature, before the database: forged, guessed, or of a removed key. Many at once mean somebody is trying |
 | `nexus.webhook.messages` | | Messages posted by incoming webhooks. They count in `nexus.messages.sent` too |
 | `nexus.huddles.started` | | Huddles started in groups and channels |
+| `nexus.huddles.guests` | | Guests let into huddles |
 | `nexus.huddles.ended` | `reason` | Huddles that are over: `Empty`, `Ended` (by an owner or an administrator), `TimeLimit`, `Closed` (archived or deleted), `Other` |
 | `nexus.mails` | `outcome` | Attempts to deliver a mail |
 | `nexus.admin.actions` | `action` | What administrators do |

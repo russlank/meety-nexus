@@ -243,6 +243,11 @@ export class Client {
     return this.#state.own?.features.createsChannels === true;
   }
 
+  /** Whether members in a huddle can let guests in. */
+  get huddleGuests() {
+    return this.#state.own?.features.huddleGuests === true;
+  }
+
   /** Whether this client can open the meeting of a huddle; elsewhere huddles can only be seen. */
   get joinsHuddles() {
     return !!this.#platform.openHuddlePage;
@@ -460,6 +465,24 @@ export class Client {
   /** Ends a huddle for everybody: owners of its conversation. */
   endHuddle = async (id: string) => {
     await this.#huddles.end(id);
+    this.#conversations.refresh();
+  };
+
+  /** Makes a guest link for a huddle and copies it; answers the link when it could not be copied. */
+  copyGuestLink = async (id: string) => {
+    const { link } = await this.#huddles.guestLink(id);
+    return this.#platform.copy(link).then(
+      () => null,
+      () => link,
+    );
+  };
+
+  /** Every guest link of the huddle stops working; guests inside stay. */
+  withdrawGuestLinks = (id: string) => this.#huddles.withdrawGuestLinks(id);
+
+  /** The guest links stop working and every guest leaves the huddle. */
+  removeGuests = async (id: string) => {
+    await this.#huddles.removeGuests(id);
     this.#conversations.refresh();
   };
 

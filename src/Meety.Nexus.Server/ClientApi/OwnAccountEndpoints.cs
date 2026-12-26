@@ -1,5 +1,6 @@
 using Meety.Nexus.Server.Accounts;
 using Meety.Nexus.Server.Hosting;
+using Meety.Nexus.Server.Huddles;
 using Meety.Nexus.Server.Meetings;
 using Meety.Nexus.Server.Messaging;
 using Meety.Nexus.Server.Notifications;
@@ -20,9 +21,10 @@ public static class OwnAccountEndpoints
     /// <param name="Messages">Users have conversations with messages. Missing from servers before they existed.</param>
     /// <param name="Attachments">What users may send as files in messages; `null` if they cannot.</param>
     /// <param name="CreatesChannels">Users can create channels. `false`: only administrators create them.</param>
+    /// <param name="HuddleGuests">Members in a huddle can let guests in by a link.</param>
     public sealed record FeaturesAnswer(
         bool Email, bool Gravatar, bool Presence, bool Meetings, bool Invitations, bool Messages, AttachmentsAnswer? Attachments,
-        bool CreatesChannels);
+        bool CreatesChannels, bool HuddleGuests);
 
     /// <param name="MaxFileBytes">The largest file.</param>
     /// <param name="MaxPerMessage">Files in one message.</param>
@@ -102,7 +104,7 @@ public static class OwnAccountEndpoints
 
     private static async Task<AccountAnswer> GetAsync(
         EmailService emails, PresenceService presence, GravatarClient gravatar, IOptions<MeetingOptions> meetings, Conversations conversations,
-        Attachments attachments, Channels channels, NotificationService notifications, HttpContext context)
+        Attachments attachments, Channels channels, HuddleService huddles, HuddleGuests guests, NotificationService notifications, HttpContext context)
     {
         SignedInDevice me = context.Device();
         OwnEmail email = await emails.GetAsync(me, context.RequestAborted).ConfigureAwait(false);
@@ -113,7 +115,8 @@ public static class OwnAccountEndpoints
                 conversations.IsOn && attachments.IsOn
                     ? new AttachmentsAnswer(attachments.Limits.MaxFileBytes, attachments.Limits.MaxPerMessage, attachments.Limits.QuotaBytes)
                     : null,
-                conversations.IsOn && channels.UsersCreate),
+                conversations.IsOn && channels.UsersCreate,
+                conversations.IsOn && huddles.IsOn && guests.IsOn),
             await attachments.RemovesPhotoLocationAsync(me, context.RequestAborted).ConfigureAwait(false),
             await notifications.NotifiesMessagesAsync(me, context.RequestAborted).ConfigureAwait(false));
     }

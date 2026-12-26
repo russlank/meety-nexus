@@ -350,6 +350,162 @@
         }
       }
     },
+    "/api/v1/guests/link": {
+      "post": {
+        "tags": [
+          "HuddleEndpoints"
+        ],
+        "summary": "Where a guest link leads, before the guest gives a name",
+        "description": "`token` is the part after `#guest=` of the link. A link that is unknown, expired, withdrawn, or of a huddle that is over is `404 guest-link-not-valid`, whichever it is.",
+        "operationId": "GuestLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/GuestLinkRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestLinkInfoAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guests/admissions": {
+      "post": {
+        "tags": [
+          "HuddleEndpoints"
+        ],
+        "summary": "Let a guest into a huddle",
+        "description": "With the token of a guest link and the name the guest typed (1 to 50 characters). The answer is a link for Meety's page: open it at once. The guest enters with camera and microphone off, after Meety's \"Ready to join?\". Guests come only while a member is in the huddle; `409 huddle-guests-full` when it has as many as it may.",
+        "operationId": "AdmitGuest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/GuestAdmissionRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestAdmissionAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -3557,6 +3713,264 @@
           },
           "204": {
             "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/huddles/{id}/guest-links": {
+      "post": {
+        "tags": [
+          "HuddleEndpoints"
+        ],
+        "summary": "A link that lets guests into the huddle",
+        "description": "For members who are in the huddle now (`403 not-in-huddle` otherwise). Each request is a new link; several guests can use it until `expiresAt`, never after the huddle. A guest opens it in a browser and gives a name; the others see it with \"(guest)\" after it. Where the server lets no guests in: `403 guests-off`.",
+        "operationId": "CreateGuestLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestLinkAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "HuddleEndpoints"
+        ],
+        "summary": "Withdraw every guest link of the huddle",
+        "description": "For members who are in the huddle now. Guests who are in it stay.",
+        "operationId": "WithdrawGuestLinks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/huddles/{id}/guests": {
+      "delete": {
+        "tags": [
+          "HuddleEndpoints"
+        ],
+        "summary": "Withdraw the guest links and disconnect every guest",
+        "description": "For members who are in the huddle now.",
+        "operationId": "RemoveGuests",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "404": {
             "description": "Not Found",
@@ -7946,7 +8360,8 @@
           "invitations",
           "messages",
           "attachments",
-          "createsChannels"
+          "createsChannels",
+          "huddleGuests"
         ],
         "type": "object",
         "properties": {
@@ -7988,9 +8403,93 @@
           "createsChannels": {
             "type": "boolean",
             "description": "Users can create channels. `false`: only administrators create them."
+          },
+          "huddleGuests": {
+            "type": "boolean",
+            "description": "Members in a huddle can let guests in by a link."
           }
         },
         "description": "What this server offers. A client hides the rest."
+      },
+      "GuestAdmissionAnswer": {
+        "required": [
+          "link",
+          "expiresInSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "link": {
+            "type": "string",
+            "description": "Meety's page for this guest; open it at once."
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "description": "How long it can be used to enter.",
+            "format": "int32"
+          }
+        }
+      },
+      "GuestAdmissionRequest": {
+        "required": [
+          "token",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "From the link, after `#guest=`."
+          },
+          "name": {
+            "type": "string",
+            "description": "What the others see, with \"(guest)\" after it."
+          }
+        }
+      },
+      "GuestLinkAnswer": {
+        "required": [
+          "link",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "link": {
+            "type": "string",
+            "description": "For the guests: anyone with it can enter until it expires."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Until then it can be used to enter.",
+            "format": "date-time"
+          }
+        }
+      },
+      "GuestLinkInfoAnswer": {
+        "required": [
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the channel (with `#`) or group; `null` for a group without a name."
+          }
+        }
+      },
+      "GuestLinkRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "From the link, after `#guest=`."
+          }
+        }
       },
       "HistoryAnswer": {
         "required": [
@@ -8084,7 +8583,8 @@
           "endsAt",
           "people",
           "count",
-          "youAreIn"
+          "youAreIn",
+          "guests"
         ],
         "type": "object",
         "properties": {
@@ -8137,6 +8637,11 @@
           "youAreIn": {
             "type": "boolean",
             "description": "The own user is in it from one of their devices."
+          },
+          "guests": {
+            "type": "integer",
+            "description": "How many guests are in it now, as the server last saw it; not counted in `count`.",
+            "format": "int32"
           }
         }
       },
@@ -9439,6 +9944,9 @@
       "name": "Meety.Nexus.IntegrationTests"
     },
     {
+      "name": "HuddleEndpoints"
+    },
+    {
       "name": "NotificationEndpoints"
     },
     {
@@ -9455,9 +9963,6 @@
     },
     {
       "name": "MeetingEndpoints"
-    },
-    {
-      "name": "HuddleEndpoints"
     },
     {
       "name": "EventEndpoints"

@@ -40,7 +40,7 @@ internal static class HuddleViews
             row => row.Huddle.ConversationId,
             row => new HuddleView(
                 row.Huddle.Id, row.Huddle.State, row.Starter, row.Huddle.CreatedAt,
-                row.Huddle.State == HuddleState.Running ? row.Huddle.Deadline : null, row.Present, row.Count, row.Mine));
+                row.Huddle.State == HuddleState.Running ? row.Huddle.Deadline : null, row.Present, row.Count, row.Mine, row.Huddle.Guests));
     }
 }
 
@@ -78,14 +78,15 @@ internal static class HuddleEnding
     /// <param name="huddle">Tracked, and not over.</param>
     /// <param name="reason">Why.</param>
     /// <param name="entry">Write the history entry.</param>
-    public static async Task EndAsync(ConversationScope scope, Huddle huddle, HuddleEndReason reason, bool entry = true)
+    /// <param name="endMeeting">End the meeting also when it ends as empty: guests are still in it.</param>
+    public static async Task EndAsync(ConversationScope scope, Huddle huddle, HuddleEndReason reason, bool entry = true, bool endMeeting = false)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(huddle);
         NexusDbContext database = scope.Database;
         DateTimeOffset now = scope.Change.Now;
         bool running = huddle.State is HuddleState.Running;
-        if (reason is not HuddleEndReason.Empty || !running)
+        if (reason is not HuddleEndReason.Empty || !running || endMeeting)
         {
             database.MeetingEnds.Add(new MeetingEnd
             {
@@ -97,7 +98,7 @@ internal static class HuddleEnding
         }
 
         huddle.State = running ? HuddleState.Ended : HuddleState.Failed;
-        (huddle.EndedAt, huddle.Deadline, huddle.MeetingOccurrence) = (now, null, null);
+        (huddle.EndedAt, huddle.Deadline, huddle.MeetingOccurrence, huddle.MembersGoneAt, huddle.Guests) = (now, null, null, null, 0);
         huddle.EndReason = running ? reason : null;
         huddle.Failure = running ? null : CallFailure.Unavailable;
         await database.HuddlePeople.Where(person => person.HuddleId == huddle.Id).ExecuteDeleteAsync(CancellationToken.None).ConfigureAwait(false);

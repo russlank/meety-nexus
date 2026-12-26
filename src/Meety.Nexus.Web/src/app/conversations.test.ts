@@ -699,6 +699,7 @@ test('a huddle that another member starts is told once, where the user wants all
     endsAt: null,
     people: [startedBy.id],
     count: 1,
+    guests: 0,
     youAreIn: false,
   });
   const group = (

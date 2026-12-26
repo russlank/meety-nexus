@@ -40,6 +40,8 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
 
     public DbSet<HuddlePerson> HuddlePeople => Set<HuddlePerson>();
 
+    public DbSet<HuddleGuestLink> HuddleGuestLinks => Set<HuddleGuestLink>();
+
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
     public DbSet<FileStoreIdentity> FileStoreIdentities => Set<FileStoreIdentity>();
@@ -254,6 +256,7 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
                     "ck_huddles_end_reason", "(end_reason IS NOT NULL) = (state = 'ended') AND (end_reason IS NULL OR end_reason IN ('empty', 'ended', 'timelimit', 'closed', 'other'))");
                 table.HasCheckConstraint("ck_huddles_failure", "(failure IS NOT NULL) = (state = 'failed') AND (failure IS NULL OR failure IN ('nofreemeeting', 'unavailable'))");
                 table.HasCheckConstraint("ck_huddles_people", "people >= 0");
+                table.HasCheckConstraint("ck_huddles_guests", "guests >= 0");
             });
             huddle.Property(row => row.Id).ValueGeneratedNever();
             huddle.Property(row => row.State).HasConversion(Word<HuddleState>()).HasMaxLength(MaxWordLength);
@@ -275,6 +278,17 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
             person.HasIndex(row => row.UserId);
             person.HasOne<Huddle>().WithMany().HasForeignKey(row => row.HuddleId).OnDelete(DeleteBehavior.Cascade);
             person.HasOne<User>().WithMany().HasForeignKey(row => row.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<HuddleGuestLink>(link =>
+        {
+            link.ToTable("huddle_guest_links");
+            link.Property(row => row.Id).ValueGeneratedNever();
+            link.Property(row => row.TokenHash).HasMaxLength(32);
+            link.HasIndex(row => row.TokenHash).IsUnique();
+            link.HasIndex(row => row.HuddleId);
+            link.HasOne<Huddle>().WithMany().HasForeignKey(row => row.HuddleId).OnDelete(DeleteBehavior.Cascade);
+            link.HasOne<User>().WithMany().HasForeignKey(row => row.CreatedBy).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<ChannelWebhook>(webhook =>

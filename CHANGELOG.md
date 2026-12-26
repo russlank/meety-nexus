@@ -49,6 +49,14 @@ All notable changes are recorded here. The format follows
   `StartsPerMinute`; Admin API `/huddles` lists running ones and ends one (audit `endhuddle`); metrics
   `nexus.huddles.started`, `nexus.huddles.ended`; problems `huddles-off`, `huddle-not-found`, `huddle-over`,
   `huddle-starting`. A migration adds the tables.
+- Huddle guests: members in a huddle make a link (`POST /huddles/{id}/guest-links`, valid 60 minutes, never after the
+  huddle) that lets people without an account in, under their name with " (guest)" and with devices off, through the
+  web page `/#guest=<token>` (anonymous `POST /guests/link`, `POST /guests/admissions`). Guests get in only while a
+  member is in the huddle, and a huddle with only guests ends after a minute. `DELETE /huddles/{id}/guest-links`
+  withdraws the links, `DELETE /huddles/{id}/guests` also removes the guests. `guests` in huddles (Client and Admin
+  API), `features.huddleGuests`; settings `Nexus:Huddles:Guests`, `MaxGuests`, `GuestLinkMinutes`,
+  `GuestGraceSeconds`; metric `nexus.huddles.guests`; problems `guests-off`, `not-in-huddle`, `guest-link-not-valid`,
+  `huddle-guests-full`. A migration adds the table of guest links.
 
 ### Changed
 

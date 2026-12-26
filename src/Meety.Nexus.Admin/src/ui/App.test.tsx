@@ -434,6 +434,7 @@ describe('channels', () => {
         state: 'running',
         startedAt: '2026-12-25T10:00:00Z',
         people: 3,
+        guests: 1,
       },
     ];
     await openSignedIn('#/huddles');

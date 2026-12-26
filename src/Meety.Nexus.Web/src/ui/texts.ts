@@ -39,6 +39,10 @@ const problems: Record<string, string> = {
   'urn:meety-nexus:huddle-not-found': 'This huddle is gone.',
   'urn:meety-nexus:huddle-over': 'This huddle has ended.',
   'urn:meety-nexus:huddle-starting': 'The huddle is starting. Try again.',
+  'urn:meety-nexus:guests-off': 'Guests are switched off.',
+  'urn:meety-nexus:not-in-huddle': 'Join the huddle first.',
+  'urn:meety-nexus:guest-link-not-valid': 'This link no longer works.',
+  'urn:meety-nexus:huddle-guests-full': 'The huddle has enough guests.',
   'urn:meety-nexus:unavailable': 'Not available now. Try again.',
   'urn:meety-nexus:too-many-members': 'Too many people.',
   'urn:meety-nexus:not-the-author': 'Only its author can change it.',
@@ -265,6 +269,12 @@ export const filesText = (names: readonly string[]) =>
   names.length === 1 ? `📎 ${names[0]}` : `📎 ${names.length} files`;
 
 export const peopleText = (count: number) => (count === 1 ? '1 person' : `${count} people`);
+
+/** Who is in a huddle: its members, and its guests when there are any. */
+export const huddlePeopleText = (count: number, guests = 0) =>
+  guests === 0
+    ? peopleText(count)
+    : `${peopleText(count)} · ${guests === 1 ? '1 guest' : `${guests} guests`}`;
 
 /** How long something lasted: minutes, or hours and minutes. Under a minute counts as one. */
 export function lastedText(from: string, to: string) {

@@ -12,8 +12,9 @@ namespace Meety.Nexus.Server.Administration;
 /// <param name="State">Starting or running.</param>
 /// <param name="StartedAt">When it was started.</param>
 /// <param name="People">In it now, as Nexus last saw it.</param>
+/// <param name="Guests">Guests in it now, as Nexus last saw it.</param>
 public sealed record HuddleInfo(
-    Guid Id, Guid ConversationId, ConversationKind Kind, string? ConversationName, HuddleState State, DateTimeOffset StartedAt, int People);
+    Guid Id, Guid ConversationId, ConversationKind Kind, string? ConversationName, HuddleState State, DateTimeOffset StartedAt, int People, int Guests);
 
 /// <summary>What administrators do with huddles: see those that run, and end one for everybody, audited.</summary>
 public sealed class HuddleAdministration(ConversationAccess access, IDbContextFactory<NexusDbContext> contexts)
@@ -33,7 +34,7 @@ public sealed class HuddleAdministration(ConversationAccess access, IDbContextFa
                 orderby huddle.CreatedAt, huddle.Id
                 select new HuddleInfo(
                     huddle.Id, conversation.Id, conversation.Kind, conversation.Name, huddle.State, huddle.CreatedAt,
-                    database.HuddlePeople.Count(person => person.HuddleId == huddle.Id && person.Present)))
+                    database.HuddlePeople.Count(person => person.HuddleId == huddle.Id && person.Present), huddle.Guests))
                 .Take(PageSize).ToListAsync(cancellationToken).ConfigureAwait(false);
         }
     }

@@ -40,7 +40,107 @@ public static class HuddleEndpoints
         api.MapPost("/huddles/{id:guid}/end", EndAsync).WithName("EndHuddle").WithSummary("End a huddle for everybody")
             .WithDescription("Owners of the conversation only. Everybody in it is disconnected; the conversation gets its history entry.")
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
+        api.MapPost("/huddles/{id:guid}/guest-links", CreateGuestLinkAsync).RequireRateLimiting(ClientLimits.GuestLinks)
+            .WithName("CreateGuestLink").WithSummary("A link that lets guests into the huddle")
+            .WithDescription("For members who are in the huddle now (`403 not-in-huddle` otherwise). Each request is a new link; several guests "
+                + "can use it until `expiresAt`, never after the huddle. A guest opens it in a browser and gives a name; the others see it "
+                + "with \"(guest)\" after it. Where the server lets no guests in: `403 guests-off`.")
+            .Produces<GuestLinkAnswer>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+        api.MapDelete("/huddles/{id:guid}/guest-links", WithdrawGuestLinksAsync).WithName("WithdrawGuestLinks")
+            .WithSummary("Withdraw every guest link of the huddle")
+            .WithDescription("For members who are in the huddle now. Guests who are in it stay.")
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
+        api.MapDelete("/huddles/{id:guid}/guests", RemoveGuestsAsync).WithName("RemoveGuests")
+            .WithSummary("Withdraw the guest links and disconnect every guest")
+            .WithDescription("For members who are in the huddle now.")
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
+
+    /// <summary>The guest page: no account, only the link from a member. Mapped outside the signed-in group.</summary>
+    internal static void MapGuestEndpoints(this RouteGroupBuilder api)
+    {
+        api.MapPost("/guests/link", InspectAsync).AllowAnonymous().RequireRateLimiting(ClientLimits.Guests)
+            .WithName("GuestLink").WithSummary("Where a guest link leads, before the guest gives a name")
+            .WithDescription("`token` is the part after `#guest=` of the link. A link that is unknown, expired, withdrawn, or of a huddle "
+                + "that is over is `404 guest-link-not-valid`, whichever it is.")
+            .Produces<GuestLinkInfoAnswer>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status429TooManyRequests);
+        api.MapPost("/guests/admissions", AdmitGuestAsync).AllowAnonymous().RequireRateLimiting(ClientLimits.Guests)
+            .WithName("AdmitGuest").WithSummary("Let a guest into a huddle")
+            .WithDescription("With the token of a guest link and the name the guest typed (1 to 50 characters). The answer is a link for "
+                + "Meety's page: open it at once. The guest enters with camera and microphone off, after Meety's \"Ready to join?\". "
+                + "Guests come only while a member is in the huddle; `409 huddle-guests-full` when it has as many as it may.")
+            .Produces<GuestAdmissionAnswer>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+    }
+
+    /// <param name="Link">For the guests: anyone with it can enter until it expires.</param>
+    /// <param name="ExpiresAt">Until then it can be used to enter.</param>
+    public sealed record GuestLinkAnswer(string Link, DateTimeOffset ExpiresAt);
+
+    /// <param name="Token">From the link, after `#guest=`.</param>
+    public sealed record GuestLinkRequest(string? Token);
+
+    /// <param name="Title">The name of the channel (with `#`) or group; `null` for a group without a name.</param>
+    public sealed record GuestLinkInfoAnswer(string? Title);
+
+    /// <param name="Token">From the link, after `#guest=`.</param>
+    /// <param name="Name">What the others see, with "(guest)" after it.</param>
+    public sealed record GuestAdmissionRequest(string? Token, string? Name);
+
+    /// <param name="Link">Meety's page for this guest; open it at once.</param>
+    /// <param name="ExpiresInSeconds">How long it can be used to enter.</param>
+    public sealed record GuestAdmissionAnswer(string Link, int ExpiresInSeconds);
+
+    private static async Task<IResult> CreateGuestLinkAsync(Guid id, HuddleGuests guests, HttpContext context)
+    {
+        (GuestOutcome outcome, GuestLink? link) = await guests.CreateLinkAsync(context.Device(), id, context.RequestAborted).ConfigureAwait(false);
+        return link is null ? GuestRefused(outcome) : TypedResults.Created((string?)null, new GuestLinkAnswer(link.Link, link.ExpiresAt));
+    }
+
+    private static async Task<IResult> WithdrawGuestLinksAsync(Guid id, HuddleGuests guests, HttpContext context)
+    {
+        GuestOutcome outcome = await guests.WithdrawLinksAsync(context.Device(), id, context.RequestAborted).ConfigureAwait(false);
+        return outcome is GuestOutcome.Done ? TypedResults.NoContent() : GuestRefused(outcome);
+    }
+
+    private static async Task<IResult> RemoveGuestsAsync(Guid id, HuddleGuests guests, HttpContext context)
+    {
+        GuestOutcome outcome = await guests.RemoveGuestsAsync(context.Device(), id, context.RequestAborted).ConfigureAwait(false);
+        return outcome is GuestOutcome.Done ? TypedResults.NoContent() : GuestRefused(outcome);
+    }
+
+    private static async Task<IResult> InspectAsync(GuestLinkRequest? request, HuddleGuests guests, HttpContext context)
+    {
+        (GuestOutcome outcome, string? title) = await guests.InspectAsync(request?.Token, context.RequestAborted).ConfigureAwait(false);
+        return outcome is GuestOutcome.Done ? TypedResults.Ok(new GuestLinkInfoAnswer(title)) : GuestRefused(outcome);
+    }
+
+    private static async Task<IResult> AdmitGuestAsync(GuestAdmissionRequest? request, HuddleGuests guests, HttpContext context)
+    {
+        (GuestOutcome outcome, AdmissionAnswer? admission) = await guests.AdmitAsync(request?.Token, request?.Name, context.RequestAborted)
+            .ConfigureAwait(false);
+        return admission?.Link is { } link
+            ? TypedResults.Ok(new GuestAdmissionAnswer(link, (int)HuddleGuests.AdmissionLifetime.TotalSeconds))
+            : GuestRefused(outcome is GuestOutcome.Done ? GuestOutcome.Unavailable : outcome);
+    }
+
+    private static ProblemHttpResult GuestRefused(GuestOutcome outcome) => outcome switch
+    {
+        GuestOutcome.NotFound => Problems.Create(StatusCodes.Status404NotFound, Problems.HuddleNotFound, "There is no such huddle."),
+        GuestOutcome.Off => Problems.Create(StatusCodes.Status403Forbidden, Problems.GuestsOff, "Guests are switched off."),
+        GuestOutcome.Over => Problems.Create(StatusCodes.Status409Conflict, Problems.HuddleOver, "The huddle is over."),
+        GuestOutcome.NotInHuddle => Problems.Create(StatusCodes.Status403Forbidden, Problems.NotInHuddle, "Join the huddle first."),
+        GuestOutcome.LinkNotValid => Problems.Create(StatusCodes.Status404NotFound, Problems.GuestLinkNotValid, "This link cannot be used now."),
+        GuestOutcome.Full => Problems.Create(StatusCodes.Status409Conflict, Problems.HuddleGuestsFull, "The huddle has no place for more guests."),
+        GuestOutcome.InvalidName => Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidName, "A name needs 1 to 50 visible characters."),
+        _ => Problems.Create(StatusCodes.Status503ServiceUnavailable, Problems.Unavailable, "Not available at the moment. Try again."),
+    };
 
     private static async Task<IResult> StartAsync(Guid id, HuddleService huddles, HttpContext context)
     {

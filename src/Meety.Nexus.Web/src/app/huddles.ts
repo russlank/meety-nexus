@@ -30,6 +30,13 @@ export class Huddles {
   /** Ends the huddle for everybody: owners of its conversation. */
   end = (id: string) => this.#api.endHuddle(id);
 
+  /** A new link for guests: members in the huddle. */
+  guestLink = (id: string) => this.#api.createGuestLink(id);
+
+  withdrawGuestLinks = (id: string) => this.#api.withdrawGuestLinks(id);
+
+  removeGuests = (id: string) => this.#api.removeGuests(id);
+
   /** A personal link to a huddle for another browser; show it on request only. */
   linkForAnotherDevice = (id: string, signal?: AbortSignal): Promise<ElsewhereLink> =>
     this.#api.joinHuddleElsewhere(id, signal);

@@ -40,8 +40,10 @@ public static class ConversationEndpoints
     /// <param name="People">IDs of some of those in it now, at most 8, the earliest first.</param>
     /// <param name="Count">How many are in it now, as the server last saw it.</param>
     /// <param name="YouAreIn">The own user is in it from one of their devices.</param>
+    /// <param name="Guests">How many guests are in it now, as the server last saw it; not counted in `count`.</param>
     public sealed record HuddleItem(
-        Guid Id, HuddleState State, Person? StartedBy, DateTimeOffset StartedAt, DateTimeOffset? EndsAt, IReadOnlyList<Guid> People, int Count, bool YouAreIn);
+        Guid Id, HuddleState State, Person? StartedBy, DateTimeOffset StartedAt, DateTimeOffset? EndsAt, IReadOnlyList<Guid> People, int Count, bool YouAreIn,
+        int Guests);
 
     /// <param name="Id">Of the huddle.</param>
     /// <param name="StartedAt">When its meeting was there.</param>
@@ -541,7 +543,7 @@ public static class ConversationEndpoints
             summary.Unread, summary.ReadUpTo, summary.Version, summary.ActiveAt, Item(summary.Channel), summary.Notify, Item(summary.ActiveHuddle));
 
     internal static HuddleItem? Item(HuddleView? huddle) =>
-        huddle is null ? null : new(huddle.Id, huddle.State, huddle.StartedBy, huddle.StartedAt, huddle.EndsAt, huddle.People, huddle.Count, huddle.YouAreIn);
+        huddle is null ? null : new(huddle.Id, huddle.State, huddle.StartedBy, huddle.StartedAt, huddle.EndsAt, huddle.People, huddle.Count, huddle.YouAreIn, huddle.Guests);
 
     internal static ChannelItem? Item(ChannelFacts? channel) =>
         channel is null ? null : new(channel.Visibility, channel.Topic, channel.ArchivedAt, channel.JoinsNewUsers);

@@ -15,6 +15,9 @@ import {
   isIdText,
   isInvitation,
   isElsewhereLink,
+  isGuestAdmission,
+  isGuestLink,
+  isGuestLinkInfo,
   isHuddleAnswer,
   isJoinLink,
   isListOf,
@@ -38,6 +41,8 @@ import type {
   ConfirmEmailRequest,
   EmailRequest,
   EnrolRequest,
+  GuestAdmissionRequest,
+  GuestLinkRequest,
   InvitationAnswer,
   InvitationRequest,
   CreateAccountRequest,
@@ -75,6 +80,9 @@ import type {
   ConversationPage,
   Departure,
   ElsewhereLink,
+  GuestAdmission,
+  GuestLink,
+  GuestLinkInfo,
   HistoryRule,
   Huddle,
   JoinLink,
@@ -813,6 +821,43 @@ export class Api {
   /** Ends a huddle for everybody: owners of its conversation. */
   async endHuddle(id: string): Promise<void> {
     await this.#json('POST', `/huddles/${encodeURIComponent(id)}/end`, {});
+  }
+
+  /** A new link for guests of a huddle: members who are in it. */
+  async createGuestLink(id: string): Promise<GuestLink> {
+    const path = `/huddles/${encodeURIComponent(id)}/guest-links`;
+    const { link, expiresAt } = valid((await this.#json('POST', path, {})).body, isGuestLink);
+    return { link, expiresAt };
+  }
+
+  /** Every guest link of a huddle stops working; guests inside stay. */
+  async withdrawGuestLinks(id: string): Promise<void> {
+    await this.#json('DELETE', `/huddles/${encodeURIComponent(id)}/guest-links`, {});
+  }
+
+  /** The guest links stop working and every guest leaves the huddle. */
+  async removeGuests(id: string): Promise<void> {
+    await this.#json('DELETE', `/huddles/${encodeURIComponent(id)}/guests`, {});
+  }
+
+  /** Without an account: what a guest link leads to. */
+  async guestLink(token: string, signal?: AbortSignal): Promise<GuestLinkInfo> {
+    const content: GuestLinkRequest = { token };
+    const { title } = valid(
+      (await this.#json('POST', '/guests/link', { content, signal })).body,
+      isGuestLinkInfo,
+    );
+    return { title };
+  }
+
+  /** Without an account: Meety's page for a guest of a huddle, to open at once. */
+  async admitGuest(token: string, name: string): Promise<GuestAdmission> {
+    const content: GuestAdmissionRequest = { token, name };
+    const { link, expiresInSeconds } = valid(
+      (await this.#json('POST', '/guests/admissions', { content })).body,
+      isGuestAdmission,
+    );
+    return { link, expiresInSeconds };
   }
 
   /** The stream stays open until `signal` ends it.

@@ -233,6 +233,15 @@ export function MessagesPage({
               connected={connected}
               onJoin={client.joinsHuddles ? () => client.joinHuddle(huddle.id) : undefined}
               onEnd={() => client.endHuddle(huddle.id)}
+              guests={
+                client.huddleGuests
+                  ? {
+                      copyLink: () => client.copyGuestLink(huddle.id),
+                      withdrawLinks: () => client.withdrawGuestLinks(huddle.id),
+                      remove: () => client.removeGuests(huddle.id),
+                    }
+                  : undefined
+              }
             />
           )
         }

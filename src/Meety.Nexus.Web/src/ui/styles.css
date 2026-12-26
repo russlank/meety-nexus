@@ -726,6 +726,10 @@ form.callpanel {
   min-width: 10ch;
 }
 
+.guestlink {
+  width: 100%;
+}
+
 /* The history entry of a huddle that has ended. */
 .huddleentry {
   display: flex;

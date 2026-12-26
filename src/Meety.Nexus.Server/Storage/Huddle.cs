@@ -73,6 +73,12 @@ public sealed class Huddle
     /// <summary>Different people seen in the meeting so far.</summary>
     public int People { get; set; }
 
+    /// <summary>Guests in the meeting, as the last reading saw them.</summary>
+    public int Guests { get; set; }
+
+    /// <summary>Since when only guests are in the meeting; <c>null</c> while a member is there. Guests never keep a huddle alive.</summary>
+    public DateTimeOffset? MembersGoneAt { get; set; }
+
     /// <summary>The meeting's id at Meety.</summary>
     public static string ReferenceOf(Guid huddle) => string.Create(CultureInfo.InvariantCulture, $"{ReferencePrefix}{huddle:N}");
 
@@ -98,4 +104,26 @@ public sealed class HuddlePerson
 
     /// <summary>As the last reading says.</summary>
     public bool Present { get; set; }
+}
+
+/// <summary>A link that lets guests into a running huddle until it expires, is withdrawn or the huddle is over. Only the hash
+/// of its token is kept.</summary>
+public sealed class HuddleGuestLink
+{
+    public required Guid Id { get; init; }
+
+    public required Guid HuddleId { get; init; }
+
+    /// <summary>Of the whole token, tag included.</summary>
+    public required byte[] TokenHash { get; init; }
+
+    /// <summary><c>null</c> once that account is deleted.</summary>
+    public Guid? CreatedBy { get; init; }
+
+    public required DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>Until then it can be used to enter.</summary>
+    public required DateTimeOffset ExpiresAt { get; init; }
+
+    public DateTimeOffset? WithdrawnAt { get; set; }
 }

@@ -2,11 +2,19 @@ import { useEffect, useState } from 'react';
 import { AvatarStack, Button, ErrorMessage, InlineConfirm } from '@meety-labs/ui';
 import type { Huddle, Member } from '../app';
 import { PersonAvatar } from './PersonAvatar';
-import { peopleText } from './texts';
+import { huddlePeopleText } from './texts';
 import { useAction } from './useAction';
 
 /** Shown before the time limit of a huddle. */
 const notice = 5 * 60_000;
+
+/** What members in a huddle can do about guests; missing where the server lets no guests in. */
+export interface GuestActions {
+  /** Makes a new link and copies it; answers the link when it could not be copied. */
+  copyLink: () => Promise<string | null>;
+  withdrawLinks: () => Promise<void>;
+  remove: () => Promise<void>;
+}
 
 /**
  * A running huddle of a group or channel, above the composer: who is in it, Join, and End for owners. A huddle
@@ -19,6 +27,7 @@ export function HuddleBar({
   connected,
   onJoin,
   onEnd,
+  guests,
 }: {
   huddle: Huddle;
   members: readonly Member[];
@@ -27,6 +36,7 @@ export function HuddleBar({
   /** Missing where this client cannot open its meeting. Runs inside the click. */
   onJoin: (() => Promise<void>) | undefined;
   onEnd: () => Promise<void>;
+  guests?: GuestActions;
 }) {
   const [asking, setAsking] = useState(false);
   const ending = useAction();
@@ -50,8 +60,8 @@ export function HuddleBar({
           {starting
             ? 'Huddle starting…'
             : huddle.youAreIn
-              ? `You are in the huddle · ${peopleText(huddle.count)}`
-              : `Huddle · ${peopleText(huddle.count)}`}
+              ? `You are in the huddle · ${huddlePeopleText(huddle.count, huddle.guests)}`
+              : `Huddle · ${huddlePeopleText(huddle.count, huddle.guests)}`}
         </span>
         {onJoin && !starting && (
           <Button
@@ -68,6 +78,7 @@ export function HuddleBar({
           </Button>
         )}
       </div>
+      {guests && huddle.youAreIn && !starting && <Guests actions={guests} count={huddle.guests} />}
       {endsSoon && <p className="note">The huddle ends in a few minutes.</p>}
       {asking && (
         <InlineConfirm
@@ -88,6 +99,68 @@ export function HuddleBar({
       )}
       <ErrorMessage>{ending.problem || joining.problem}</ErrorMessage>
     </section>
+  );
+}
+
+/** Copy a guest link, withdraw the links, remove the guests. */
+function Guests({ actions, count }: { actions: GuestActions; count: number }) {
+  const working = useAction();
+  const [note, setNote] = useState('');
+  const [shown, setShown] = useState<string | null>(null);
+  const done = (text: string) => {
+    setNote(text);
+    setShown(null);
+  };
+  return (
+    <>
+      <div className="huddleline">
+        <Button
+          disabled={working.busy}
+          onClick={() =>
+            void working.run(async () => {
+              const link = await actions.copyLink();
+              setShown(link);
+              setNote(
+                link ? 'Copy the link. Valid 60 minutes.' : 'Guest link copied. Valid 60 minutes.',
+              );
+            })
+          }
+        >
+          Copy guest link
+        </Button>
+        <Button
+          disabled={working.busy}
+          onClick={() =>
+            void working.run(async () => {
+              await actions.withdrawLinks();
+              done('Guest links withdrawn.');
+            })
+          }
+        >
+          Withdraw links
+        </Button>
+        {count > 0 && (
+          <Button
+            disabled={working.busy}
+            onClick={() =>
+              void working.run(async () => {
+                await actions.remove();
+                done('Guests removed.');
+              })
+            }
+          >
+            Remove guests
+          </Button>
+        )}
+      </div>
+      {shown && <input className="guestlink" readOnly value={shown} aria-label="Guest link" />}
+      {note && (
+        <p className="note" role="status">
+          {note}
+        </p>
+      )}
+      <ErrorMessage>{working.problem}</ErrorMessage>
+    </>
   );
 }
 

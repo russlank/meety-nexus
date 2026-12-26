@@ -254,6 +254,22 @@ under **Channels** at the top of **Messages**.
   nobody can write in it, until an owner switches it off again.
 - **Leave** takes you out; the channel stays for the others, and you can join a public one again.
 
+### Huddles
+
+A huddle is a meeting of a group or channel that nobody is called to: start it in the conversation, and the others see
+it above the message field and join and leave as they like. It ends a little after the last person left; owners can
+end it for everybody.
+
+While you are in a huddle, you can let people without an account in:
+
+- **Copy guest link** copies a link that anyone can use for 60 minutes, and never after the huddle. Guests enter under
+  their name with **(guest)** after it, with camera and microphone off, and see only the meeting.
+- Guests get in only while somebody of the conversation is in the huddle; when only guests are left, it ends after a
+  minute.
+- **Withdraw links** makes all guest links stop working; **Remove guests** also takes the guests out.
+
+If there is no **Copy guest link**, the person who runs the server lets no guests in.
+
 ### Mentions and notifications
 
 Write `@` and someone's login name, such as `@ada`, to mention them; in a channel, `@channel` mentions all members and

@@ -1289,7 +1289,7 @@ are possible in many places and not repeated here; see [Problems](#problems).
 | `GET /account/gravatar` | → a picture file that gravatar.com has for the own address. Changes nothing | `switched-off`, `picture-not-found`, `unavailable` |
 
 - `features` says what this server offers: `email`, `gravatar`, `presence`, `meetings`, `invitations`, `messages`,
-  `attachments`, `createsChannels`. Hide the rest.
+  `attachments`, `createsChannels`, `huddleGuests`. Hide the rest.
   Servers before 0.4.5 do not send `invitations`: treat it as `false`.
 - Fetch the account again when the revision has grown.
 - **A picture** has at most 64 KiB and 512 x 512 points. Cut it to a square of 256 x 256 in the client and encode it
@@ -1540,8 +1540,8 @@ A huddle is a meeting of the members of a group or channel, without ringing: one
 in the conversation and join and leave as they like. At most one runs in a conversation; direct conversations have
 [calls](#calls) instead. `activeHuddle` in the conversation (list and one conversation) is `null`, or has `id`, `state`
 (`starting` for a moment, then `running`), `startedBy` (a person or `null`), `startedAt`, `endsAt` (its time limit, or
-`null`), `people` (IDs of up to 8 who are in it, the earliest first), `count` (all in it) and `youAreIn`; it is there
-also after the own user cleared the history.
+`null`), `people` (IDs of up to 8 who are in it, the earliest first), `count` (all members in it), `guests` (guests in it, not
+in `count`) and `youAreIn`; it is there also after the own user cleared the history.
 
 | Request | Body → answer | Problems |
 |---|---|---|
@@ -1550,6 +1550,9 @@ also after the own user cleared the history.
 | `POST /huddles/{id}/join-elsewhere` | → `url`, `expiresInSeconds`: a personal link for another browser, as for calls | as `join`, `too-many-requests` |
 | `POST /huddles/{id}/media-credentials` | → `serverUrl`, `accessToken`, `expiresInSeconds`, for a client of its own | as `join`, `too-many-requests` |
 | `POST /huddles/{id}/end` | → `204`. Owners of the conversation end it for everybody | `huddle-not-found`, `huddle-over`, `owners-only` |
+| `POST /huddles/{id}/guest-links` | → `201` `link`, `expiresAt`: a new [guest link](#guests-in-huddles). Members in the huddle | `huddle-not-found`, `huddle-over`, `not-in-huddle`, `guests-off`, `too-many-requests` |
+| `DELETE /huddles/{id}/guest-links` | → `204`: every guest link of the huddle stops working; guests inside stay. Members in the huddle | `huddle-not-found`, `huddle-over`, `not-in-huddle` |
+| `DELETE /huddles/{id}/guests` | → `204`: the links stop working and every guest is disconnected. Members in the huddle | as above, `unavailable` |
 
 - **Joining:** the first device of a user enters with the microphone on and the camera off, every further one with
   everything off (`alsoElsewhere` `true`). Joining an ended huddle answers `409 huddle-over` and never starts a new one;
@@ -1566,6 +1569,26 @@ also after the own user cleared the history.
   level for the conversation is `all` get a quiet notification when somebody else starts one: a client that holds its
   event stream shows it itself; a woken device finds it in `huddles` of `GET /devices/current/news`.
 - **One meeting at a time** is a matter of the client: being in a huddle does not make the user busy for calls.
+
+##### Guests in huddles
+
+Where `features.huddleGuests` of `GET /account` is `true`, a member who is in a huddle can let people without an account
+in: `POST /huddles/{id}/guest-links` makes a link `https://<nexus>/#guest=<token>`. Several guests can use it until
+`expiresAt` (60 minutes by default, never after the huddle). The web client's page for it needs no sign-in; a client of
+its own can do the same with two anonymous requests, rate-limited per address:
+
+| Request | Body → answer | Problems |
+|---|---|---|
+| `POST /guests/link` | `token` (after `#guest=`) → `title`: the channel's name with `#`, the group's name, or `null` | `guest-link-not-valid`, `too-many-requests` |
+| `POST /guests/admissions` | `token`, `name` (1 to 50 characters) → `link` for Meety's page, `expiresInSeconds`: open it at once | `guest-link-not-valid`, `invalid-name`, `huddle-guests-full`, `unavailable`, `too-many-requests` |
+
+- **Guests** enter with camera and microphone off, after Meety's **Ready to join?**, under their name with
+  ` (guest)` after it. They see only the meeting: no conversation, member, message or file.
+- **Only with members:** a guest gets in only while a member is in the huddle, and when only guests are left, the
+  huddle ends after a minute. A link that is unknown, expired, withdrawn, or of a huddle that is over or has no member in
+  it answers `404 guest-link-not-valid`, whichever it is.
+- **Show** `guests` beside `count`, and offer **Copy guest link**, **Withdraw guest links** and **Remove guests** to
+  those in the huddle.
 
 #### Mentions and notifications
 
@@ -1804,6 +1827,10 @@ Show people a text of your own. `traceId` helps the operator to find the request
 | `huddle-not-found` | 404 | No such huddle, or the own user is not a member of its conversation |
 | `huddle-over` | 409 | The huddle has ended; start a new one if wanted |
 | `huddle-starting` | 409 | Its meeting is being made; ask again after `Retry-After` |
+| `guests-off` | 403 | This server lets no guests into huddles; hide the actions |
+| `not-in-huddle` | 403 | Only members who are in the huddle now invite guests and decide about them |
+| `guest-link-not-valid` | 404 | The guest link is unknown, expired or withdrawn, or its huddle is over or has no member in it |
+| `huddle-guests-full` | 409 | The huddle has as many guests as it may |
 | `invalid-reaction` | 400 | `emoji` is not one emoji, or `on` is missing |
 | `too-many-reactions` | 409 | The message has 20 different emoji already; the ones it has can still be added |
 | `owners-only` | 409 | Only owners can do this, and the last owner stays one |

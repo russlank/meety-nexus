@@ -136,8 +136,10 @@ public sealed partial class HuddleWatcher(
                 }
 
                 DateTimeOffset last = _asked.TryGetValue(huddle.Id, out DateTimeOffset asked) ? asked : huddle.Since;
+                DateTimeOffset? graceOver = huddle.MembersGoneAt + huddles.GuestGrace;
                 bool due = nudged.Contains(huddle.Id) || now >= last + times.Between
-                    || (huddle.Deadline is { } limit && now >= limit && (last < limit || now >= last + times.Retry));
+                    || (huddle.Deadline is { } limit && now >= limit && (last < limit || now >= last + times.Retry))
+                    || (graceOver is { } over && now >= over && (last < over || now >= last + times.Retry));
                 if (!due)
                 {
                     continue;

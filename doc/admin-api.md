@@ -236,7 +236,7 @@ never who.
 
 | Request | Body → answer | Problems |
 |---|---|---|
-| `GET /huddles` | → `huddles` (each with `id`, `conversationId`, `kind`, `conversationName` (`null` for a group without a name), `state` (`starting` or `running`), `startedAt`, `people`). Oldest first, at most 100 | |
+| `GET /huddles` | → `huddles` (each with `id`, `conversationId`, `kind`, `conversationName` (`null` for a group without a name), `state` (`starting` or `running`), `startedAt`, `people`, `guests`). Oldest first, at most 100 | |
 | `POST /huddles/{id}/end` | → `204`. Everybody in it is disconnected; its conversation gets the history entry. Ending one that is over changes nothing | `huddle-not-found` |
 
 - Ending is an audit record: `endhuddle`, with the huddle as subject.

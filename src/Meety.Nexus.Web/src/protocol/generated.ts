@@ -407,6 +407,39 @@ export interface FeaturesAnswer {
   attachments: null | AttachmentsAnswer;
   /** Users can create channels. `false`: only administrators create them. */
   createsChannels: boolean;
+  /** Members in a huddle can let guests in by a link. */
+  huddleGuests: boolean;
+}
+
+export interface GuestAdmissionAnswer {
+  /** Meety's page for this guest; open it at once. */
+  link: string;
+  /** How long it can be used to enter. */
+  expiresInSeconds: number;
+}
+
+export interface GuestAdmissionRequest {
+  /** From the link, after `#guest=`. */
+  token: string;
+  /** What the others see, with "(guest)" after it. */
+  name: string;
+}
+
+export interface GuestLinkAnswer {
+  /** For the guests: anyone with it can enter until it expires. */
+  link: string;
+  /** Until then it can be used to enter. */
+  expiresAt: string;
+}
+
+export interface GuestLinkInfoAnswer {
+  /** The name of the channel (with `#`) or group; `null` for a group without a name. */
+  title: null | string;
+}
+
+export interface GuestLinkRequest {
+  /** From the link, after `#guest=`. */
+  token: string;
 }
 
 export interface HistoryAnswer {
@@ -453,6 +486,8 @@ export interface HuddleItem {
   count: number;
   /** The own user is in it from one of their devices. */
   youAreIn: boolean;
+  /** How many guests are in it now, as the server last saw it; not counted in `count`. */
+  guests: number;
 }
 
 /** A huddle that somebody started in a group or channel of the user, who wants all its messages: as a woken device may show it, quietly. Never the name of the conversation. */

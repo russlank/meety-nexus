@@ -19,6 +19,9 @@ const huddleAddress = (target: HuddleTarget) =>
 /** A code to sign in, or that of an invitation: the form finds out which. */
 const codeIn = (address: string) => /^#(?:code|invite)=([\w-]+)$/.exec(address)?.[1];
 
+/** The token of a guest link, `#guest=<token>`: the page is a guest's, without an account. */
+export const guestToken = (address: string) => /^#guest=([\w.-]+)$/.exec(address)?.[1] ?? null;
+
 /** Between the pages of this browser. */
 const silence = new BroadcastChannel('nexus-silence');
 

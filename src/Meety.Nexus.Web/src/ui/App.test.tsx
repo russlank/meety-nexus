@@ -641,6 +641,7 @@ test('a planned meeting: mailed to the user and others, with its times', async (
       messages: false,
       attachments: null,
       createsChannels: true,
+      huddleGuests: false,
     },
   });
   await answer(signedIn);
@@ -841,6 +842,7 @@ const withChats = async (unread = 0, files = false, createsChannels = true) => {
       messages: true,
       attachments: files ? { maxFileBytes: 1000, maxPerMessage: 3, quotaBytes: 10_000 } : null,
       createsChannels,
+      huddleGuests: false,
     },
   });
   server.contacts = [{ ...carol, canCall: true }];

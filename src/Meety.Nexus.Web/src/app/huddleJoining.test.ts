@@ -16,6 +16,7 @@ const huddle = {
   endsAt: null,
   people: [],
   count: 0,
+  guests: 0,
   youAreIn: false,
 };
 

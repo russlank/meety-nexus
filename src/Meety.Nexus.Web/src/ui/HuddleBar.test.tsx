@@ -24,6 +24,7 @@ const huddle: Huddle = {
   endsAt: null,
   people: ['u2'],
   count: 1,
+  guests: 0,
   youAreIn: false,
 };
 
@@ -140,4 +141,67 @@ test('a huddle that has ended is an entry in the history, without an author', ()
   );
   expect(screen.getByText('Huddle · 42 min · 3 people')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Add reaction' })).toBeNull();
+});
+
+test('guests count beside the members, and those in the huddle can invite and remove them', async () => {
+  const guests = {
+    copyLink: vi.fn(() => Promise.resolve(null)),
+    withdrawLinks: vi.fn(() => Promise.resolve()),
+    remove: vi.fn(() => Promise.resolve()),
+  };
+  render(
+    <HuddleBar
+      huddle={{ ...huddle, youAreIn: true, guests: 2 }}
+      members={members}
+      owner={false}
+      connected
+      onJoin={vi.fn()}
+      onEnd={vi.fn()}
+      guests={guests}
+    />,
+  );
+  expect(screen.getAllByRole('status')[0]?.textContent).toBe(
+    'You are in the huddle · 1 person · 2 guests',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Copy guest link' }));
+  expect(await screen.findByText('Guest link copied. Valid 60 minutes.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Remove guests' }));
+  expect(await screen.findByText('Guests removed.')).toBeTruthy();
+  expect(guests.remove).toHaveBeenCalled();
+});
+
+test('a guest link that could not be copied is shown, and only to those in the huddle', async () => {
+  const guests = {
+    copyLink: () => Promise.resolve('https://nexus.example/#guest=t'),
+    withdrawLinks: vi.fn(() => Promise.resolve()),
+    remove: vi.fn(() => Promise.resolve()),
+  };
+  const { rerender } = render(
+    <HuddleBar
+      huddle={huddle}
+      members={members}
+      owner={false}
+      connected
+      onJoin={vi.fn()}
+      onEnd={vi.fn()}
+      guests={guests}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: 'Copy guest link' })).toBeNull();
+  rerender(
+    <HuddleBar
+      huddle={{ ...huddle, youAreIn: true }}
+      members={members}
+      owner={false}
+      connected
+      onJoin={vi.fn()}
+      onEnd={vi.fn()}
+      guests={guests}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: 'Remove guests' })).toBeNull(); // No guests in it.
+  fireEvent.click(screen.getByRole('button', { name: 'Copy guest link' }));
+  expect(((await screen.findByLabelText('Guest link')) as HTMLInputElement).value).toBe(
+    'https://nexus.example/#guest=t',
+  );
 });

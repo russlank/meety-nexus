@@ -3608,7 +3608,8 @@
           "conversationName",
           "state",
           "startedAt",
-          "people"
+          "people",
+          "guests"
         ],
         "type": "object",
         "properties": {
@@ -3645,6 +3646,11 @@
           "people": {
             "type": "integer",
             "description": "In it now, as Nexus last saw it.",
+            "format": "int32"
+          },
+          "guests": {
+            "type": "integer",
+            "description": "Guests in it now, as Nexus last saw it.",
             "format": "int32"
           }
         },

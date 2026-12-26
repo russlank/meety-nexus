@@ -60,6 +60,9 @@ public sealed class PublicAddress(IOptions<NexusOptions> options)
     /// <summary>Opens the communication client with a form to make an account. Browsers do not send the part after # to servers.</summary>
     public string InvitationLink(string code) => $"{Origin}/#invite={code}";
 
+    /// <summary>The guest page with a huddle's guest link: the token stays in the fragment, which browsers do not send.</summary>
+    public string GuestLink(string token) => $"{Origin}/#guest={token}";
+
     /// <summary>The address to which a program posts the messages of a webhook; the token is its secret.</summary>
     public string WebhookLink(string token) => $"{Origin}{WebhookEndpoints.HooksPath}/{token}";
 }

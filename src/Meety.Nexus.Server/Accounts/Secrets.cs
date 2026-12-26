@@ -18,6 +18,9 @@ public enum SecretPurpose
 
     /// <summary>The address of an incoming webhook. Never untagged, and never replaced: other programs keep it.</summary>
     Webhook,
+
+    /// <summary>A guest link of a huddle. Never untagged: it came after signing.</summary>
+    HuddleGuest,
 }
 
 /// <summary>A token that may be what the database knows.</summary>
@@ -87,7 +90,7 @@ public sealed class Secrets
     /// <returns><c>null</c> if it cannot be a token of this purpose.</returns>
     public TokenCheck? CheckToken(SecretPurpose purpose, string? token)
     {
-        if (token is { Length: RandomPartLength } && AcceptsUntagged && purpose != SecretPurpose.Webhook && Base64Url.IsValid(token)
+        if (token is { Length: RandomPartLength } && AcceptsUntagged && purpose is not (SecretPurpose.Webhook or SecretPurpose.HuddleGuest) && Base64Url.IsValid(token)
             && Base64Url.DecodeFromChars(token) is { Length: RandomBytes } untagged)
         {
             string replacement = Token(purpose, untagged, _keys[0]);
@@ -217,6 +220,7 @@ public sealed class Secrets
         SecretPurpose.Email => "email",
         SecretPurpose.AdminSetup => "admin-setup",
         SecretPurpose.Webhook => "webhook",
+        SecretPurpose.HuddleGuest => "huddle-guest",
         _ => throw new ArgumentOutOfRangeException(nameof(purpose)),
     };
 

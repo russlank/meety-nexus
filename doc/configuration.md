@@ -219,6 +219,10 @@ services:
 | `Nexus:Huddles:MaxConnections` | `25` | Connections in one huddle, 2 to 500. Meety's `MaxConnections` and LiveKit's room size (`max_participants`, 10 in the example deployments) limit it too: raise them for larger huddles |
 | `Nexus:Huddles:TimeLimitMinutes` | `240` | How long a huddle may run; `0` switches the limit off, and Meety's own still applies |
 | `Nexus:Huddles:StartsPerMinute` | `10` | Huddles that a user can start |
+| `Nexus:Huddles:Guests` | `true` | Members in a huddle can let people without an account in by a link. Off, links stop working; guests inside stay until they leave |
+| `Nexus:Huddles:MaxGuests` | `10` | Guests in one huddle at a time, 1 to 100; they count toward `MaxConnections` too |
+| `Nexus:Huddles:GuestLinkMinutes` | `60` | How long a guest link works, 1 to 1440, never after its huddle |
+| `Nexus:Huddles:GuestGraceSeconds` | `60` | How long guests may stay alone before the huddle ends, 10 to 3600 |
 | `Nexus:Messages:MessagesPerMinute` | `60` | Messages that a user can send |
 | `Nexus:Messages:ConversationsPerHour` | `30` | Conversations that a user can start |
 | `Nexus:Attachments:Enabled` | `true` | Users can send files in messages. Off, nothing is deleted |

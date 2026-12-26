@@ -28,6 +28,9 @@ import type {
   Member,
   MessageChanges,
   MessagePage,
+  GuestAdmission,
+  GuestLink,
+  GuestLinkInfo,
   Huddle,
   NewWebhook,
   Webhook,
@@ -121,8 +124,8 @@ export function isAccount(value: unknown): value is AccountAnswer {
     ['email', 'gravatar', 'presence', 'meetings'].every(
       (name) => typeof features[name] === 'boolean',
     ) &&
-    // Servers before 0.4.5 do not know it, nor `messages` before 0.4.8, nor `createsChannels` before 0.6.0.
-    ['invitations', 'messages', 'createsChannels'].every(
+    // Servers before 0.4.5 do not know it, nor `messages` before 0.4.8, nor the last two before 0.6.0.
+    ['invitations', 'messages', 'createsChannels', 'huddleGuests'].every(
       (name) => features[name] === undefined || typeof features[name] === 'boolean',
     ) &&
     (features.attachments === undefined ||
@@ -322,12 +325,24 @@ const isHuddle = (value: unknown) =>
   Array.isArray(value.people) &&
   value.people.every(isId) &&
   isCounter(value.count) &&
+  (value.guests === undefined || isCounter(value.guests)) &&
   typeof value.youAreIn === 'boolean';
 
 /** Absent from servers before huddles. */
 const isHuddleOrNone = (value: unknown) => value === undefined || value === null || isHuddle(value);
 
 export const isHuddleAnswer = (value: unknown): value is Huddle => isHuddle(value);
+
+const isAddress = (value: unknown) => typeof value === 'string' && /^https?:\/\//.test(value);
+
+export const isGuestLink = (value: unknown): value is GuestLink =>
+  isObject(value) && isAddress(value.link) && isTime(value.expiresAt);
+
+export const isGuestLinkInfo = (value: unknown): value is GuestLinkInfo =>
+  isObject(value) && isTextOrNull(value.title);
+
+export const isGuestAdmission = (value: unknown): value is GuestAdmission =>
+  isObject(value) && isAddress(value.link) && isCounter(value.expiresInSeconds);
 
 const isApp = (value: unknown) =>
   isObject(value) &&

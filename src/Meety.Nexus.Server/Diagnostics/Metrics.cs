@@ -34,6 +34,8 @@ public static class Metrics
 
     public static Counter<long> HuddlesStarted { get; } = Nexus.CreateCounter<long>("nexus.huddles.started", "{huddle}", "Huddles started in groups and channels");
 
+    public static Counter<long> HuddleGuests { get; } = Nexus.CreateCounter<long>("nexus.huddles.guests", "{guest}", "Guests let into huddles");
+
     public static Counter<long> HuddlesEnded { get; } = Nexus.CreateCounter<long>("nexus.huddles.ended", "{huddle}", "Huddles that are over, by reason");
 
     public static Counter<long> AttachmentsStored { get; } = Nexus.CreateCounter<long>("nexus.attachments.stored", "{file}", "Files uploaded and stored");

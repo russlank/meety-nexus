@@ -15,10 +15,14 @@ Upgrading: **add `NEXUS_SIGNING_KEY` first** (`openssl rand -base64 32`; Kuberne
 then set `NEXUS_VERSION=0.6.0` (Kubernetes: `newTag` in the overlay). Back up before: the tables change (channels,
 mentions, signed tokens, webhooks, huddles, guest links), and an older Nexus refuses them. Nobody is signed out. Nexus
 0.6 needs Meety 0.5.1 or later. The client contract is 0.6: the discovery document asks for Desktop 0.3.0 at least, so
-Desktop 0.2 asks to update until Desktop 0.3.0 is installed.
+Desktop 0.2 asks to update until Desktop 0.3.0 is installed. With the presets `local` or `complete`, update Docker
+to Engine 28.1 and Compose 2.36 or newer first.
 
 ### Fixed
 
+- Docker Compose with Meety (`local`, `complete`): LiveKit takes media only on the edge network's interface. On the
+  internal network, which has no way out, its packets could leave untranslated after a restart, and calls and huddles
+  stayed at "Connecting…". Needs Docker Engine 28.1 and Compose 2.36 or newer.
 - Messages: code blocks as Markdown reads them. Four or more backticks (or `~~~`) open a block that only a fence at
   least as long closes, a language after the opening fence (```` ```cs ````) is no longer shown as code, and inline
   code of several backticks, also over lines, shows as code (UI library 0.9.1). Published examples added.

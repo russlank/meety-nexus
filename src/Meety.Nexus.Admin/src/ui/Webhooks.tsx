@@ -81,7 +81,7 @@ function List({
           ))}
         </tbody>
       </table>
-      <small>Removing stops its address at once; its messages stay.</small>
+      <small>Removing stops it at once; its messages stay.</small>
       <ProblemLine text={problem} />
       {next && (
         <button

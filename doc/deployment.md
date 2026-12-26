@@ -59,7 +59,8 @@ change a Meety that runs already.
 | A server with Meety and a reverse proxy | [`existing-meety`](#a-server-with-meety) | Meety 0.5.1 or later ([which one](#which-meety)), one name in the DNS |
 
 For all of them: Docker Engine 25 or newer with Compose v2, and for the check
-`curl` and `python3`. One processor core and 1 GB of memory are enough for
+`curl` and `python3`. `local` and `complete` start Meety's LiveKit with its media on one fixed network interface,
+which needs Docker Engine 28.1 and Compose 2.36 or newer. One processor core and 1 GB of memory are enough for
 Nexus and PostgreSQL in a small group. For meetings, see the
 [requirements of Meety](https://github.com/russlank/meety/blob/main/doc/deployment.md#requirements).
 The image is made for `amd64` and `arm64`; the one for `arm64` has not been tried on
@@ -535,7 +536,7 @@ To replace the key, for example after a copy of `.env` went astray:
    `docker compose up -d --wait`. Codes and sessions made before keep working until they expire.
 2. Devices move to the new key as they connect. The dashboard counts those that have not.
 3. Webhook addresses are kept by other programs and cannot move by themselves: Nexus Admin marks those on the old key
-   (**Webhooks**, "Older key"). Make a new webhook for each and give its address to the program.
+   (**Webhooks**, "Older key"). Make a new webhook for each and give its token or address to the program.
 4. Empty `NEXUS_PREVIOUS_SIGNING_KEY` and start again: devices still on the old key are signed out and need a new
    code; webhooks still on it stop working.
 
@@ -558,6 +559,6 @@ First: `./verify.sh`, then `docker compose ps` and `docker compose logs nexus`.
 | "Too many attempts" for everybody | `NEXUS_TRUSTED_PROXY_NETWORK` does not contain the proxy, so all people look like one |
 | "The meeting could not be created" | Nexus cannot use Meety. The log says why: wrong key, integration API off, or an address that does not answer |
 | "Check `Nexus:Meety:PublicUrl`" in the log | Meety's links lead to another address than `NEXUS_MEETY_PUBLIC_URL` |
-| A meeting opens, without sound or picture | The ports of LiveKit are closed, or it names the wrong address. See [Meety's guide](https://github.com/russlank/meety/blob/main/doc/deployment.md#troubleshooting) |
+| A meeting opens, without sound or picture | The ports of LiveKit are closed, or it names the wrong address. With `local` or `complete`, an older Docker than 28.1 (Compose 2.36) cannot keep LiveKit's media on the edge network: `docker compose config` refuses `interface_name`. See [Meety's guide](https://github.com/russlank/meety/blob/main/doc/deployment.md#troubleshooting) |
 | Nexus Admin: the sign-in does not stay | Open exactly the address in `NEXUS_ADMIN_URL`: `127.0.0.1`, not `localhost`, with the same port. Not Safari without HTTPS |
 | "No answer from a running server" from `./nexus` | The server does not run. Look at its log |

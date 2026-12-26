@@ -142,6 +142,22 @@ Click on a channel:
 Whether users can create channels themselves is a setting: `Nexus:Messages:Channels:Creators`, see
 [configuration](configuration.md).
 
+On the page of a channel, **New webhook** makes an [incoming webhook](#webhooks) for it.
+
+## Webhooks
+
+**Webhooks** lists the incoming webhooks of all channels: their name, channel, who made them and when they last posted,
+never what they posted. A new one shows its token and address once, with examples for curl and JavaScript to copy;
+whoever has either can post in that channel. **Remove** stops it at once; its messages stay, shown as from a removed app.
+"Older key" marks webhooks made with a [previous signing key](deployment.md#replacing-the-signing-key): replace them
+before that key goes. Who else may make webhooks is the setting `Nexus:Messages:Channels:Webhooks`.
+
+## Huddles
+
+**Huddles** shows the huddles that run now: where, since when, and how many people and guests are in them. **End** ends
+one for everybody, for example one that somebody forgot; it is an audit record. Huddles end by themselves when everybody
+left or at their time limit (`Nexus:Huddles:TimeLimitMinutes`).
+
 ## Overview
 
 <img src="images/admin-overview.png" width="700" alt="The overview: Nexus, database, Meety, mail, users, calls">

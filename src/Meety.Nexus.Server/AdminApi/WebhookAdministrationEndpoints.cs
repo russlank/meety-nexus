@@ -28,7 +28,7 @@ public static class WebhookAdministrationEndpoints
             .WithDescription("`olderKey`: its address is signed with a previous signing key and stops working when that key is removed.")
             .Produces<WebhookListAnswer>();
         api.MapPost("/channels/{id:guid}/webhooks", CreateAsync).WithName("AdminCreateWebhook").WithSummary("Make a webhook for a channel")
-            .WithDescription($"Whatever owners may do, unless webhooks are off; at most {ChannelWebhook.MaxPerChannel} per channel. The answer has the address once.")
+            .WithDescription($"Whatever owners may do, unless webhooks are off; at most {ChannelWebhook.MaxPerChannel} per channel. The answer has the address and its token once.")
             .Produces<MadeWebhookAnswer>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         api.MapDelete("/webhooks/{id:guid}", RemoveAsync).WithName("AdminRemoveWebhook").WithSummary("Remove a webhook")

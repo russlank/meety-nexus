@@ -313,7 +313,13 @@ Besides the metrics of ASP.NET Core, .NET and Npgsql there are these:
 | `nexus.streams.closed` | `reason` | Streams that were closed |
 | `nexus.sign_ins` | `who`, `outcome` | Attempts of devices and administrators |
 | `nexus.secrets.refused` | `purpose` | Tokens and codes refused by their signature, before the database: forged, guessed, or of a removed key. Many at once mean somebody is trying |
+| `nexus.messages.sent` | | Messages written in conversations, by people and webhooks |
 | `nexus.webhook.messages` | | Messages posted by incoming webhooks. They count in `nexus.messages.sent` too |
+| `nexus.attachments.stored` | | Files uploaded and stored |
+| `nexus.attachments.stored.size` | | Bytes of those files |
+| `nexus.attachments.deleted` | | Files removed from the file store |
+| `nexus.attachments.lost` | | Files that the file store did not have any more. More than none: see [files in messages](#files-in-messages) |
+| `nexus.attachments.quarantined` | | Objects without records set aside in the file store |
 | `nexus.huddles.started` | | Huddles started in groups and channels |
 | `nexus.huddles.guests` | | Guests let into huddles |
 | `nexus.huddles.ended` | `reason` | Huddles that are over: `Empty`, `Ended` (by an owner or an administrator), `TimeLimit`, `Closed` (archived or deleted), `Other` |

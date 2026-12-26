@@ -61,7 +61,7 @@ public static class WebhookEndpoints
             .Produces<WebhooksAnswer>().ProducesProblem(StatusCodes.Status409Conflict);
         webhooks.MapPost(string.Empty, CreateAsync).RequireRateLimiting(ClientLimits.Conversations).WithName("CreateWebhook")
             .WithSummary("Make a webhook for a channel")
-            .WithDescription($"Owners only, at most {ChannelWebhook.MaxPerChannel} per channel. The answer has the address once; to "
+            .WithDescription($"Owners only, at most {ChannelWebhook.MaxPerChannel} per channel. The answer has the address and its token once; to "
                 + "replace it, make another webhook and remove this one. Where administrators make them: `403 webhooks-by-administrators`; "
                 + "switched off: `403 webhooks-off`.")
             .Produces<NewWebhookAnswer>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest)

@@ -82,7 +82,7 @@ cp secrets.properties.example secrets.properties
 
 1. `config.properties`: your names, the address of Meety, and the network of the pods. The names of the Ingresses
    come from here.
-2. `secrets.properties`: a password for the database, and a key of
+2. `secrets.properties`: a password for the database, the signing key (`openssl rand -base64 32`), and a key of
    [Meety's integration API](https://github.com/russlank/meety/blob/main/doc/integration-api.md). Git ignores this file.
 3. `kustomization.yaml`: the version, the ingress controller and its namespace, and the issuer of the certificates.
 4. `nexus-admin.yaml`: [decide who may open Nexus Admin](#nexus-admin-and-the-internet).
@@ -261,7 +261,8 @@ What to think of afterwards: [Operations](../../doc/operations.md#restore).
 ## Update
 
 1. Read the [changelog](../../CHANGELOG.md), and back up. An older version refuses newer tables.
-2. Set the new `newTag` in `kustomization.yaml`, and compare the files with the new example.
+2. Set the new `newTag` in `kustomization.yaml`, and compare the files with the new example. Coming from 0.5: add
+   `signing-key` to `secrets.properties` first, or Nexus does not start.
 3. `kubectl apply -k .`, then `verify.sh`.
 
 **Remove it:** `kubectl delete -k .` deletes the namespace with the volume, so **all users and the history too**.

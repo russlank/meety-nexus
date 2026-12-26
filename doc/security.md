@@ -44,6 +44,7 @@ flowchart LR
 | Administrators who deny something | Every change leaves an audit record in the same step. Without a record, nothing changes |
 | Meety's links in wrong hands | They go only to the two devices of a call, appear in no log of Nexus, and are deleted when the call ends. Nexus asks Meety with the key of the meeting in the address, so let no proxy between them write addresses to a log |
 | Media credentials in wrong hands | They go to the same two devices under the same conditions, over the same connection, and are stored and logged nowhere. They let somebody into one meeting under one name, for about 5 minutes. They cannot be taken back, also not by signing out the device |
+| Webhook tokens in wrong hands | They let a program post into one channel, nothing else: no reading. Only hashes are stored; owners and administrators see when each was last used and remove it at once. Prefer the header to the address: proxies log addresses |
 | Guest links in wrong hands | They let anybody into one huddle under a name of their choice, marked as guest, with nothing of the conversation: only while a member is in it, for 60 minutes at most. Those in the huddle see the guests, withdraw the links and remove the guests. The database keeps only hashes of the links |
 | A hole in Nexus | The container runs without root, without additional rights and with a read-only file system. The database is in a network without a way out |
 

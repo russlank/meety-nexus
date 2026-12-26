@@ -31,6 +31,14 @@ for preset in presets/*.env.example; do
   if echo "$configuration" | grep -q 'docker.sock'; then socket=yes; else socket=no; fi
   if [ "$name" = complete ]; then expected=yes; else expected=no; fi
   if [ "$socket" = "$expected" ]; then ok "$name: access to Docker: $socket"; else fail "$name: access to Docker: $socket"; fi
+  # With Meety: LiveKit takes media only on the edge network's interface, never on the internal one.
+  if echo "$configuration" | grep -q 'livekit-server'; then
+    if echo "$configuration" | grep -qF 'interface_name: media0' && echo "$configuration" | grep -qF 'includes: [media0]'; then
+      ok "$name: LiveKit media only on the edge interface"
+    else
+      fail "$name: LiveKit must take media only on the edge interface media0"
+    fi
+  fi
 done
 
 for variable in $(cat compose*.yaml | grep -oE '\$\{[A-Z_]+' | tr -d '${' | sort -u); do

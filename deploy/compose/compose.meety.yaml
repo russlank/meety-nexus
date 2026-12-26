@@ -82,6 +82,10 @@ services:
           udp_port: ${MEETY_RTC_UDP_PORT:-7882}
           use_external_ip: ${MEETY_RTC_USE_EXTERNAL_IP:-false}
           node_ip: "${MEETY_RTC_NODE_IP:-}"
+          # Media only on the edge network: the internal one has no way out, so packets sent from
+          # its address would leave untranslated and never reach browsers.
+          interfaces:
+            includes: [media0]
         webhook:
           api_key: "${MEETY_LIVEKIT_API_KEY:?set MEETY_LIVEKIT_API_KEY in .env}"
           urls: ["http://${COMPOSE_PROJECT_NAME:-meety-nexus}-meety:8080/system/livekit/webhook"]
@@ -106,6 +110,8 @@ services:
       internal:
         aliases: ["${COMPOSE_PROJECT_NAME:-meety-nexus}-livekit"]
       edge:
+        # A fixed name, whatever order Docker attaches the networks in (rtc.interfaces above).
+        interface_name: media0
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

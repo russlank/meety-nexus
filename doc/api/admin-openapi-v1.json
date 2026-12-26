@@ -817,7 +817,7 @@
           "WebhookAdministrationEndpoints"
         ],
         "summary": "Make a webhook for a channel",
-        "description": "Whatever owners may do, unless webhooks are off; at most 10 per channel. The answer has the address once.",
+        "description": "Whatever owners may do, unless webhooks are off; at most 10 per channel. The answer has the address and its token once.",
         "operationId": "AdminCreateWebhook",
         "parameters": [
           {

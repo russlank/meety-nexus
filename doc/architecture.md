@@ -5,7 +5,7 @@ is in [Client API](client-api.md) and [Admin API](admin-api.md).
 
 - [Folders of the server](#folders-of-the-server) and its [entrances](#entrances)
 - [Signing in](#signing-in) and [administrators](#administrators)
-- [Calls](#calls), [history](#history), [meetings](#meetings) and [events](#events)
+- [Calls](#calls), [history](#history), [messages](#messages), [huddles](#huddles), [meetings](#meetings) and [events](#events)
 - [Web client](#web-client) and [Nexus Admin](#nexus-admin)
 - [One server per database](#one-server-per-database) and [changing data](#changing-data)
 - [Container](#container) and [logs, traces and metrics](#logs-traces-and-metrics)
@@ -31,8 +31,9 @@ that it uses only what it may.
 | `Accounts` | Users, devices, one-time codes, accounts made with invitations, e-mail addresses, pictures, search, personal directory, who sees whom connected, settings of users |
 | `Calls` | States and rules of calls, deadlines |
 | `Meetings` | Getting a meeting from Meety and letting the devices of a call in |
+| `Huddles` | Meetings of groups and channels: starting, joining, watching who is in them, ending; guest links |
 | `Mail` | Giving mails to the mail server |
-| `Messaging` | Conversations, their members and messages, what each member may read and has read; files of messages, their checks and the sweep of the store |
+| `Messaging` | Conversations and channels, their members and messages, what each member may read and has read, mentions and notification levels, incoming webhooks; files of messages, their checks and the sweep of the store |
 | `Files` | Stores of bytes (a folder now), their marker of the installation, and setting objects aside |
 | `Notifications` | Waking devices that do not listen, through providers such as Web Push |
 | `Events` | Open event streams of the devices |
@@ -42,6 +43,7 @@ that it uses only what it may.
 | `Storage` | Tables, migrations, ownership of the database, changes, and the interface that is told about them |
 | `Hosting` | Start, settings, entrances, errors, exit codes |
 | `Diagnostics` | Health, version, logs, traces and metrics |
+| `Discovery` | The discovery document for clients, their header, the contract of the Client API |
 
 ## Entrances
 
@@ -270,8 +272,23 @@ for everybody else it is not found, just like one that does not exist.
 - **The event** `conversations` goes to all members after the commit and names only the conversations, at most 16
   (more: none, so all); the client fetches the list, and an open conversation only if it is named. While it reads,
   further events make one more read, not one each.
-- **Kinds.** Messages have a `kind`; today only `text`. Clients show kinds they do not know as not supported, so a
-  later kind does not break them.
+- **Kinds.** Messages have a `kind`: `text`, or `huddle` for the entry of a huddle that has ended. Clients show kinds
+  they do not know as not supported, so a later kind does not break them.
+- **Channels** are conversations with a unique name that stay when people leave: public ones are found and joined by
+  everybody, private ones only by those their owners add. Archived ones are read-only.
+- **Notification levels and mentions.** Each member chooses `all`, `mentions` or `nothing` per conversation; mentions
+  are found in the text when it is stored and notify by that choice.
+- **Incoming webhooks** let other programs post into a channel with a signed token, in the address or in a header;
+  only a hash is stored. Their messages have an app instead of an author.
+- **Formatting.** The text is a small Markdown subset; the server stores it as written and clients render it.
+
+## Huddles
+
+A huddle is a meeting of a group or channel that members join and leave without ringing, at most one per
+conversation. Nexus makes its meeting in Meety under the reference `huddle:<id>` and lets each member in with an
+admission of their own. A watcher asks Meety who is in it, ends it about 30 seconds after the last member left or at
+its time limit, and writes the history entry. Guests come in by a signed, expiring link of the huddle; Nexus names
+them with " (guest)" after their name, and they never keep a huddle alive: with only guests left it ends after a minute.
 
 The text is stored as written: no end-to-end encryption ([privacy](security.md#privacy)).
 

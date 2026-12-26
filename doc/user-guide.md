@@ -253,6 +253,9 @@ under **Channels** at the top of **Messages**.
 - **Archived** (under **Members**, for owners) makes a channel read-only: everybody can still read, find and join it,
   nobody can write in it, until an owner switches it off again.
 - **Leave** takes you out; the channel stays for the others, and you can join a public one again.
+- **Apps** (under **Members**) are other programs that post into the channel, such as a build server. Their messages
+  show **App** beside the name. Owners add one with **Add** and see its token and address once, with examples to copy
+  and try at once; whoever has them can post here. **Remove** stops it; owners can delete what it posted.
 
 ### Huddles
 

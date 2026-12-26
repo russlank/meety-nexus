@@ -10,7 +10,7 @@ All notable changes are recorded here. The format follows
 
 - Messages: code blocks as Markdown reads them. Four or more backticks (or `~~~`) open a block that only a fence at
   least as long closes, a language after the opening fence (```` ```cs ````) is no longer shown as code, and inline
-  code of several backticks, also over lines, shows as code (UI library with the fix). Published examples added.
+  code of several backticks, also over lines, shows as code (UI library 0.9.1). Published examples added.
 
 ### Added
 
@@ -61,7 +61,7 @@ All notable changes are recorded here. The format follows
   browsers get a new cookie, programs the header `Nexus-Token`; they are refused from 0.7. Rotation with
   `NEXUS_PREVIOUS_SIGNING_KEY`; the dashboard counts devices still on an older key; metric `nexus.secrets.refused`.
   A migration adds the key of each device's token.
-- The web client uses UI library 0.9.0 (formatted messages, mentions, formatting in the composer, drafts).
+- The web client uses UI library 0.9.1 (formatted messages with code fences as Markdown reads them, mentions, formatting in the composer, drafts).
 
 ## [0.5.1] - 2026-12-25
 

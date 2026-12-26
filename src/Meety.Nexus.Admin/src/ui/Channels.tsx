@@ -135,7 +135,7 @@ function NewChannel({ session }: { session: Session }) {
       }}
     >
       <h2 id="new-channel">New channel</h2>
-      <div className="line">
+      <div className="fields">
         <Field
           label="Name"
           value={name}
@@ -161,26 +161,30 @@ function NewChannel({ session }: { session: Session }) {
           autoComplete="off"
         />
       </div>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={secret}
-          onChange={(event) => setSecret(event.target.checked)}
-        />
-        Private: only members find it
-      </label>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={everybody}
-          onChange={(event) => setEverybody(event.target.checked)}
-        />
-        New users join it
-      </label>
+      <div className="checks">
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={secret}
+            onChange={(event) => setSecret(event.target.checked)}
+          />
+          Private: only members find it
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={everybody}
+            onChange={(event) => setEverybody(event.target.checked)}
+          />
+          New users join it
+        </label>
+      </div>
       <ProblemLine text={problem} />
-      <button className="main" disabled={busy}>
-        Create
-      </button>
+      <div className="actions">
+        <button className="main" disabled={busy}>
+          Create
+        </button>
+      </div>
     </form>
   );
 }

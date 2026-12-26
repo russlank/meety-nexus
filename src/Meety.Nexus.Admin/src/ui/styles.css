@@ -295,6 +295,26 @@ a.button {
   align-items: end;
 }
 
+/* A form of several fields: equal columns, labels on one line, hints below. */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem 1.25rem;
+  align-items: start;
+  max-width: 52rem;
+}
+
+.fields input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.checks {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.25rem 0;
+}
+
 .check {
   display: flex;
   gap: 0.5rem;

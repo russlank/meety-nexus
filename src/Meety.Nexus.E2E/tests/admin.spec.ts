@@ -32,7 +32,7 @@ test('An administrator manages a user', async ({ browser }) => {
   await press(admin, 'Create');
   await expect(admin.getByRole('heading', { name })).toBeVisible();
   await press(admin, 'Create code');
-  const code = (await admin.getByText(/^\w{4}-\w{4}-\w{4}$/).textContent()) ?? '';
+  const code = (await admin.getByText(/^\w{4}-\w{4}-\w{4}-\w{4}$/).textContent()) ?? '';
   const user = await signedIn(browser, code);
   await expect(admin.getByRole('cell', { name: 'Connected' })).toBeVisible();
   await picture(admin, 'user');

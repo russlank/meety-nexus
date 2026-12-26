@@ -23,7 +23,7 @@ browser_tests() {
     codes+=("$(code_for "stack-check-$browser-caller")" "$(code_for "stack-check-$browser-recipient")")
   done
   NEXUS_E2E_TAB_CODES="${codes[*]}"
-  expect "one-time codes" "14 29 29 44 29 89" \
+  expect "one-time codes" "19 39 39 59 39 119" \
     "${#NEXUS_E2E_CODE} ${#NEXUS_E2E_CALL_CODES} ${#NEXUS_E2E_CONNECTION_CODES} ${#NEXUS_E2E_PROGRAM_CODES} ${#NEXUS_E2E_CONTACT_CODES} ${#NEXUS_E2E_TAB_CODES}"
   # There since an earlier check, or new.
   link="$( (nexus admin reset stack-check 2>/dev/null || nexus admin create stack-check) | sed -nE 's/.*(http[^ ]+#setup=[^ ]+).*/\1/p')"

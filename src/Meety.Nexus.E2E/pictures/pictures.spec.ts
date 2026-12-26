@@ -192,7 +192,7 @@ test('Pictures', async ({ browser }) => {
   await take(admin, 'admin-users');
   await admin.getByRole('link', { name: 'emma', exact: true }).click();
   await press(admin, 'Create code');
-  await expect(admin.getByText(/^\w{4}-\w{4}-\w{4}$/)).toBeVisible();
+  await expect(admin.getByText(/^\w{4}-\w{4}-\w{4}-\w{4}$/)).toBeVisible();
   await take(admin, 'admin-code');
   await admin.goBack();
   await admin.getByRole('link', { name: 'alice', exact: true }).click();

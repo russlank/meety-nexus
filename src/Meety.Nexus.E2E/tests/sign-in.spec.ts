@@ -34,7 +34,7 @@ test('A browser signs in with a code and stays signed in until it signs out', as
   const devices = page.getByRole('region', { name: 'My devices' });
   await devices.getByRole('button', { name: 'Add a device' }).click();
   await expect(devices.getByRole('img', { name: 'QR code of the link' })).toBeVisible();
-  const newCode = (await devices.getByText(/^\w{4}-\w{4}-\w{4}$/).textContent()) ?? '';
+  const newCode = (await devices.getByText(/^\w{4}-\w{4}-\w{4}-\w{4}$/).textContent()) ?? '';
   const friend = await (await browser.newContext()).newPage();
   await friend.goto(`${nexusUrl}/#code=${newCode}`);
   await expect(friend.getByLabel('Code')).toHaveValue(newCode);

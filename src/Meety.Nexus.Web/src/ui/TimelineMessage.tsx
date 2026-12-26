@@ -108,9 +108,12 @@ export function TimelineMessage({
       time={clockText(createdAt)}
       dateTime={createdAt}
       continued={continued}
+      // The tag belongs beside the name: a continued message has no header, and its note would stand below the text.
       note={
         app ? (
-          <Tag>{app.removed ? 'Removed app' : 'App'}</Tag>
+          continued ? undefined : (
+            <Tag>{app.removed ? 'Removed app' : 'App'}</Tag>
+          )
         ) : editedAt && !deleted ? (
           '(edited)'
         ) : undefined

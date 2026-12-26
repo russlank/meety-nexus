@@ -1025,7 +1025,11 @@ test('messages: an app posts in a channel; owners add one, see its address once,
     app: { id: 'w0', name: 'Build server', removed: false },
     text: 'Build 812 failed',
   };
-  chats.messages.c = [posted];
+  // A second one right after: one header, one tag.
+  chats.messages.c = [
+    posted,
+    { ...posted, id: 'a2', sequence: posted.sequence + 1, text: 'Build 813 passed' },
+  ];
   chats.channels = {
     found: [{ id: 'c', name: 'Builds', channel, members: 2, joined: false }],
     joinable: {
@@ -1050,8 +1054,9 @@ test('messages: an app posts in a channel; owners add one, see its address once,
   await wait(0);
   const chat = screen.getByRole('region', { name: '#Builds' });
   expect(within(chat).getByText('Build server')).toBeInTheDocument();
-  expect(within(chat).getByText('App')).toBeInTheDocument();
-  expect(within(chat).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+  expect(within(chat).getByText('App')).toBeInTheDocument(); // Only beside the name, not under each message.
+  expect(within(chat).getByText('Build 813 passed')).toBeInTheDocument();
+  expect(within(chat).getAllByRole('button', { name: 'Delete' })).toHaveLength(2);
   expect(within(chat).queryByRole('button', { name: 'Edit' })).toBeNull();
 
   await press(/^Members/);

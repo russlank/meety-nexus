@@ -48,7 +48,7 @@ steps:
       # PostgreSQL writes without waiting for its disk; "on" as in production (doc/development.md).
       NEXUS_IT_POSTGRES_DURABLE: "off"
       # Tests at once; without it the number of cores, at most 16.
-      NEXUS_TEST_THREADS: "8"
+      NEXUS_TEST_THREADS: "32"
     commands:
       - bash ci/gates.sh dotnet "$${CI_COMMIT_BRANCH}" "$${CI_REPO_URL}"
 

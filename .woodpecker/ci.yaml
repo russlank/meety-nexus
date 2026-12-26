@@ -45,6 +45,10 @@ steps:
       NEXUS_IT_MEETY: http://meety:8080
       # Groups of integration tests to skip (doc/development.md); crash recovery is too slow here at times.
       NEXUS_IT_SKIP: crash
+      # PostgreSQL writes without waiting for its disk; "on" as in production (doc/development.md).
+      NEXUS_IT_POSTGRES_DURABLE: "off"
+      # Tests at once; without it the number of cores, at most 16.
+      NEXUS_TEST_THREADS: "8"
     commands:
       - bash ci/gates.sh dotnet "$${CI_COMMIT_BRANCH}" "$${CI_REPO_URL}"
 

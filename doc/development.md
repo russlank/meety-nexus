@@ -200,6 +200,13 @@ NEXUS_IT_SKIP=crash ci/gates.sh dotnet
 The Woodpecker pipeline skips `crash` for now: on its disk, PostgreSQL sometimes needs longer to
 recover than the tests wait. Locally, everything runs.
 
+Two more switches, both set in `.woodpecker/ci.yaml`:
+
+| Variable | Effect |
+|---|---|
+| `NEXUS_IT_POSTGRES_DURABLE=off` | PostgreSQL writes without waiting for its disk (`fsync`, `synchronous_commit`, `full_page_writes` off, through `ALTER SYSTEM`); `crash` is then skipped, since a crash would lose commits. Otherwise the settings are reset to their defaults |
+| `NEXUS_TEST_THREADS` | Tests at once in `ci/gates.sh`; without it the number of cores, at most 16 |
+
 The versions of the three images are in `.woodpecker/ci.yaml`, in the test
 project and in the AppHost. A gate checks that they agree.
 

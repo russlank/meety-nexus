@@ -45,6 +45,13 @@ public sealed class PostgresServer : IAsyncLifetime
         // Otherwise it writes each file of each database on its own when it recovers from a crash, which
         // takes long with the many databases of the tests.
         await ExecuteAsync(_admin, "ALTER SYSTEM SET recovery_init_sync_method = syncfs");
+        // Without waiting for the disk only when asked (TestGroups.Durable); otherwise as in production, also on a
+        // server that a run before had switched.
+        foreach (string setting in (string[])["fsync", "synchronous_commit", "full_page_writes"])
+        {
+            await ExecuteAsync(_admin, TestGroups.Durable ? $"ALTER SYSTEM RESET {setting}" : $"ALTER SYSTEM SET {setting} = off");
+        }
+
         await ExecuteAsync(_admin, "SELECT pg_reload_conf()");
         Template = await CreateTemplateAsync(_admin, MigrateAsync);
     }

@@ -3,7 +3,7 @@
 #
 # Usage: ci/gates.sh [all|dotnet|web] [branch] [repository-url]
 #   dotnet  restore (locked), build, format check, tests, image pins, the backup script. Needs the .NET SDK and, for the tests,
-#           Docker, or servers named by NEXUS_IT_POSTGRES and NEXUS_IT_MEETY
+#           Docker, or servers named by NEXUS_IT_POSTGRES and NEXUS_IT_MEETY; NEXUS_TEST_THREADS: tests at once
 #   web     npm ci, format check, lint, import circles, type check, unit tests, production build,
 #           boundaries of the client package, audit; type check
 #           of the browser tests (ci/apphost-check.sh runs them)
@@ -25,8 +25,10 @@ run_dotnet() {
   step "dotnet build";            dotnet build Meety.Nexus.slnx -c Release --no-restore "${props[@]}"
   step "dotnet format";           dotnet format Meety.Nexus.slnx --verify-no-changes --no-restore
   # Each integration test has a server and a database: more than 16 at once overload the one PostgreSQL.
-  local threads; threads="$(nproc 2>/dev/null || echo 4)"; [ "$threads" -le 16 ] || threads=16
-  step "dotnet test";             dotnet test --solution Meety.Nexus.slnx -c Release --no-build --timeout 10m --output Detailed --max-threads "$threads"
+  # NEXUS_TEST_THREADS sets another number.
+  local threads="${NEXUS_TEST_THREADS:-}"
+  if [ -z "$threads" ]; then threads="$(nproc 2>/dev/null || echo 4)"; [ "$threads" -le 16 ] || threads=16; fi
+  step "dotnet test";             dotnet test --solution Meety.Nexus.slnx -c Release --no-build --timeout 15m --output Detailed --max-threads "$threads"
   # Tests, CI, the development stack and an installation run the same PostgreSQL, LiveKit and Meety.
   step "image pins agree"
   local image pins

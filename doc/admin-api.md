@@ -251,7 +251,7 @@ never who.
 
 ```json
 {
-  "server": { "version": "0.5.1", "commit": "d3b54d1bb9", "startedAt": "2026-12-11T06:36:19.574+00:00", "ready": true,
+  "server": { "version": "0.6.0", "commit": "d3b54d1bb9", "startedAt": "2026-12-11T06:36:19.574+00:00", "ready": true,
     "processorPercent": 0.4, "memoryBytes": 213561344, "memoryLimitBytes": null, "openStreams": 2 },
   "database": { "answerMilliseconds": 0.3, "version": "18.7", "sizeBytes": 8992447,
     "connections": 3, "maxConnections": 100, "checkedAt": "2026-12-11T06:37:26.027+00:00" },

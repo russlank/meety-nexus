@@ -26,11 +26,14 @@ talk in a Meety meeting.
   <img src="doc/images/incoming-phone.png" height="420" alt="An incoming video call on a phone">
 </p>
 
-- Runs in the browser, with nothing to install for users.
+- Runs in the browser, with nothing to install for users; [Meety Nexus Desktop](https://github.com/russlank/meety-nexus-desktop) for those who want a program for Windows or Linux.
 - No open registration and no passwords: people sign in with a code from you, or by e-mail if you allow it, or create their own account with an invitation from you.
 - All devices of a person ring; one accepts.
-- Messages between two people and in groups, with threads, reactions and files. Pictures, video and sound
-  play in the browser. Stored on your server, readable by it, as e-mail is.
+- Messages between two people, in groups and in channels that people find and join, with formatting, mentions,
+  threads, reactions and files. Pictures, video and sound play in the browser. Stored on your server, readable by
+  it, as e-mail is.
+- Huddles: a meeting in a group or channel that members join and leave as they like, with guests by a link.
+- Other programs, such as a build server, post into channels through webhooks.
 - Personal directory with pictures, who of your contacts is connected, history with missed calls, ringing tones, notifications.
 - If you switch it on, a closed browser or phone shows calls and missed calls.
 - A new meeting with one press, and a link for guests without an account. Or one planned for later, with the
@@ -69,7 +72,7 @@ You need Docker. This starts Nexus, PostgreSQL, Meety and LiveKit on your
 computer:
 
 ```bash
-git clone --branch v0.5.1 --depth 1 https://github.com/russlank/meety-nexus.git
+git clone --branch v0.6.0 --depth 1 https://github.com/russlank/meety-nexus.git
 cd meety-nexus/deploy/compose
 ./setup.sh local
 docker compose up -d --wait

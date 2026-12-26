@@ -2,7 +2,7 @@ import { isObject } from './contract';
 
 /** The contract of the Client API this client was written for, `major.minor`. The server names the same value
  * (`ClientContract.Current`); a test compares them. */
-export const contract = '0.5';
+export const contract = '0.6';
 
 /** Below the server's address. Outside every generation of the API: it stays where it is. */
 export const discoveryPath = '/.well-known/meety-nexus';
@@ -131,5 +131,5 @@ export function compareVersions(left: string, right: string): number {
   return a.pre === b.pre ? 0 : a.pre ? -1 : 1;
 }
 
-/** The value of the `Nexus-Client` header, such as `desktop/0.2.0 contract=0.5`. */
+/** The value of the `Nexus-Client` header, such as `desktop/0.3.0 contract=0.6`. */
 export const clientHeader = (client: string) => `${client} contract=${contract}`;

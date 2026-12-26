@@ -6,6 +6,17 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
+Channels that people find and join, mentions and notification levels, formatted messages, incoming webhooks, huddles
+with guests, and signed tokens. Tested with Meety 0.5.1 and PostgreSQL 18.
+
+Upgrading: **add `NEXUS_SIGNING_KEY` first** (`openssl rand -base64 32`; Kubernetes: `signing-key` in the secret),
+then set `NEXUS_VERSION=0.6.0` (Kubernetes: `newTag` in the overlay). Back up before: the tables change (channels,
+mentions, signed tokens, webhooks, huddles, guest links), and an older Nexus refuses them. Nobody is signed out. Nexus
+0.6 needs Meety 0.5.1 or later. The client contract is 0.6: the discovery document asks for Desktop 0.3.0 at least, so
+Desktop 0.2 asks to update until Desktop 0.3.0 is installed.
+
 ### Fixed
 
 - Messages: code blocks as Markdown reads them. Four or more backticks (or `~~~`) open a block that only a fence at
@@ -70,6 +81,8 @@ All notable changes are recorded here. The format follows
   browsers get a new cookie, programs the header `Nexus-Token`; they are refused from 0.7. Rotation with
   `NEXUS_PREVIOUS_SIGNING_KEY`; the dashboard counts devices still on an older key; metric `nexus.secrets.refused`.
   A migration adds the key of each device's token.
+- Client contract 0.6 (`apis.client.contract` and `oldest` in the discovery document); Desktop 0.3.0 is the minimum and
+  the recommended version.
 - The web client uses UI library 0.9.1 (formatted messages with code fences as Markdown reads them, mentions, formatting in the composer, drafts).
 
 ## [0.5.1] - 2026-12-25
@@ -710,7 +723,8 @@ Tested with Meety 0.3.2 and PostgreSQL 18. How to begin:
 - The `arm64` image has not been tried on such a machine yet. It has the same
   application files as the one for `amd64`.
 
-[Unreleased]: https://github.com/russlank/meety-nexus/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/russlank/meety-nexus/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/russlank/meety-nexus/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/russlank/meety-nexus/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/russlank/meety-nexus/compare/v0.4.8...v0.5.0
 [0.4.8]: https://github.com/russlank/meety-nexus/compare/v0.4.7...v0.4.8

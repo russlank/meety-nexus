@@ -6,7 +6,7 @@ const document = (desktop?: Discovery['clients']['desktop']): Discovery => ({
   format: 1,
   product: 'meety-nexus',
   server: { version: '0.5.0', commit: 'abc' },
-  apis: { client: { base: '/api/v1', contract: '0.5', oldest: '0.5' } },
+  apis: { client: { base: '/api/v1', contract: '0.6', oldest: '0.6' } },
   clients: { web: { url: 'https://nexus.example.com/' }, ...(desktop ? { desktop } : {}) },
   links: {},
 });
@@ -30,7 +30,7 @@ describe('discovery', () => {
       release,
     });
     expect(fit(document(), 'desktop', '0.0.1', '0.4').verdict).toBe('update');
-    expect(fit(document(), 'desktop', '0.2.0', '0.6')).toEqual({
+    expect(fit(document(), 'desktop', '0.2.0', '0.7')).toEqual({
       verdict: 'fits',
       serverOlder: true,
     });
@@ -59,7 +59,7 @@ describe('discovery', () => {
       .mockResolvedValue(Response.json({ byEmail: true }));
     await new Api({ fetch, client: 'desktop/0.2.0', token: 't' }).signInByEmail();
     const headers = fetch.mock.calls[0]?.[1]?.headers as Record<string, string>;
-    expect(headers['Nexus-Client']).toBe('desktop/0.2.0 contract=0.5');
+    expect(headers['Nexus-Client']).toBe('desktop/0.2.0 contract=0.6');
     expect(headers.Authorization).toBe('Bearer t');
   });
 });

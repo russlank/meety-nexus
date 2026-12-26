@@ -56,7 +56,7 @@ change a Meety that runs already.
 |---|---|---|
 | Try it, or write a client | [`local`](#on-this-computer) | Docker |
 | A server that has nothing yet | [`complete`](#a-server-that-has-nothing-yet) | A server with a public address, four names in the DNS |
-| A server with Meety and a reverse proxy | [`existing-meety`](#a-server-with-meety) | Meety 0.5 ([which one](#which-meety)), one name in the DNS |
+| A server with Meety and a reverse proxy | [`existing-meety`](#a-server-with-meety) | Meety 0.5.1 or later ([which one](#which-meety)), one name in the DNS |
 
 For all of them: Docker Engine 25 or newer with Compose v2, and for the check
 `curl` and `python3`. One processor core and 1 GB of memory are enough for
@@ -495,14 +495,13 @@ docker compose up -d --wait
 
 | `NEXUS_VERSION` | Follows |
 |---|---|
-| `0.5.1` | Nothing. Recommended |
-| `0.5` | Every release of 0.5. They can change the tables. Only with backups that you have tried |
+| `0.6.0` | Nothing. Recommended |
+| `0.6` | Every release of 0.6. They can change the tables. Only with backups that you have tried |
 | `latest` | Every release. Only with backups that you have tried |
 
 ### Which Meety
 
-**Take the same first two numbers:** every Nexus 0.5.x works with every Meety 0.5.x.
-The last number may differ. Nexus 0.5 needs Meety 0.5: calls use its meetings by reference and admissions, which
+**Nexus 0.6 needs Meety 0.5.1 or later;** `compose.meety.yaml` starts Meety 0.5.1. Nexus 0.5 needs Meety 0.5: calls use its meetings by reference and admissions, which
 Meety 0.4 does not have. Nexus reports an older Meety on the dashboard.
 
 - **Updating: Meety first, then Nexus.** With `compose.meety.yaml` both come
@@ -513,6 +512,7 @@ Other pairs that were tried:
 
 | Nexus | Meety | Result |
 |---|---|---|
+| 0.6.0 | 0.5.1 | Works (the tests against Meety) |
 | 0.5.1 | 0.5.0 | Works (the tests against Meety) |
 | 0.1.0 | 0.4.0 | Works |
 | 0.4.2 | 0.4.1 | Works; meeting tabs stay open after leaving |

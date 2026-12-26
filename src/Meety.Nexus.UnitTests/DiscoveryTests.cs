@@ -111,8 +111,8 @@ public sealed class DiscoveryTests
 
     [Theory]
     [InlineData(null, "none", null, "none")]
-    [InlineData("desktop/0.2.0 contract=0.5", "desktop", "0.2.0", "0.5")]
-    [InlineData("web/0.5.0-dev+abc contract=0.5", "web", "0.5.0-dev+abc", "0.5")]
+    [InlineData("desktop/0.3.0 contract=0.6", "desktop", "0.3.0", "0.6")]
+    [InlineData("web/0.6.0-dev+abc contract=0.6", "web", "0.6.0-dev+abc", "0.6")]
     [InlineData("desktop/0.1.9 contract=0.4", "desktop", "0.1.9", "older")]
     [InlineData("android/1.0.0 contract=7.12", "android", "1.0.0", "newer")]
     [InlineData("toaster/1.0.0", "other", "1.0.0", "unknown")]

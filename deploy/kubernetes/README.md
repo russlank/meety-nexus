@@ -147,7 +147,7 @@ kubectl -n meety-nexus port-forward svc/meety-nexus 8091:8091
 
 ## Meety in the same cluster
 
-Nexus 0.5 needs Meety 0.5, with Nexus as one of its integrations. In Meety's configuration, with the addresses of
+Nexus 0.6 needs Meety 0.5.1 or later, with Nexus as one of its integrations. In Meety's configuration, with the addresses of
 your installation:
 
 ```properties

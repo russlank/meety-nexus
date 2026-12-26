@@ -170,10 +170,15 @@ ci/gates.sh web      # web applications
 The integration tests start PostgreSQL, Meety and LiveKit with Docker. To use
 an existing PostgreSQL instead, put its connection string into
 `NEXUS_IT_POSTGRES`. **Use one that serves nothing else:** the tests kill its
-processes to see what happens after a crash, and leave their databases behind.
+processes to see what happens after a crash, and leave their databases behind (only the template below is dropped at the end).
 The account must be a superuser. `NEXUS_IT_MEETY` does the same for Meety. It needs the settings in `.woodpecker/ci.yaml`, and no meeting
 may be running. To try a version of Meety before its release, name its image in
 `NEXUS_IT_MEETY_IMAGE`.
+
+Each test's database is a copy of a template that a run migrates once with the server's `migrate` command
+(`CREATE DATABASE … TEMPLATE`): copying takes about as long as an empty database, migrating takes longer. A
+server still checks the migrations when it starts. Tests of a new installation and of migrating take an empty
+database (`CreateEmptyDatabaseAsync`).
 
 Outside WSL, the suite can run out of network ports on Windows. All integration tests run in parallel, each with a server and a database of its own; the gate
 runs at most 16 at a time. Tests that

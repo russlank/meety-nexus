@@ -193,7 +193,7 @@ public sealed class DatabaseOwnerTests(PostgresServer postgres)
     [Fact]
     public async Task Start_TablesAreOldAndUpdatingIsOff_StopsUntilMigrated()
     {
-        string connection = await postgres.CreateDatabaseAsync();
+        string connection = await postgres.CreateEmptyDatabaseAsync();
         await using (RunningServer refused = await RunningServer.StartAsync(connection, migrate: false))
         {
             Assert.Equal(ExitCodes.SchemaMismatch, await refused.UntilStoppedAsync());
@@ -203,6 +203,19 @@ public sealed class DatabaseOwnerTests(PostgresServer postgres)
 
         await using RunningServer server = await RunningServer.StartAsync(connection, migrate: false);
         await server.UntilAsync(() => server.Owner.Current is not null);
+    }
+
+    /// <summary>A new installation: all migrations at the first start, as before the tests copied a template.</summary>
+    [Fact]
+    public async Task Start_EmptyDatabase_MigratesEverythingAndTakesOver()
+    {
+        string connection = await postgres.CreateEmptyDatabaseAsync();
+
+        await using RunningServer server = await RunningServer.StartReadyAsync(connection);
+
+        (string[] applied, string[] known) = await PostgresServer.MigrationsAsync(connection);
+        Assert.Equal(known, applied);
+        Assert.Equal(1L, await PostgresServer.ReadAsync<long>(connection, "SELECT count(*) FROM instance"));
     }
 
     [Fact]
@@ -231,7 +244,7 @@ public sealed class DatabaseOwnerTests(PostgresServer postgres)
     [Fact]
     public async Task RunAsync_ServerStopsByItself_EndsWithTheReason()
     {
-        string connection = await postgres.CreateDatabaseAsync();
+        string connection = await postgres.CreateEmptyDatabaseAsync(); // Without tables it has a reason to stop.
         string folder = Directory.CreateTempSubdirectory("nexus-").FullName;
 
         int code = await NexusServer.RunAsync(
@@ -247,7 +260,7 @@ public sealed class DatabaseOwnerTests(PostgresServer postgres)
     {
         string folder = Directory.CreateTempSubdirectory("nexus-").FullName;
         WebApplication app = NexusServer.Create(
-            ["--urls=http://127.0.0.1:0", $"--Nexus:Database:ConnectionString={await postgres.CreateDatabaseAsync()}",
+            ["--urls=http://127.0.0.1:0", $"--Nexus:Database:ConnectionString={await postgres.CreateEmptyDatabaseAsync()}",
              "--Nexus:PublicBaseUrl=https://nexus.test", "--Nexus:Meety:PublicUrl=https://meet.test", "--Nexus:Meety:ApiKey=key", $"--Nexus:Secrets:SigningKeys:0={RunningServer.SigningKey}", $"--Nexus:Admin:SocketPath={folder}/admin.sock"],
             builder => builder.Services.Insert(0, ServiceDescriptor.Singleton<IHostedService, StopsAtOnce>()));
         await using (app)

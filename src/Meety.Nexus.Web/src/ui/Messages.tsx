@@ -143,6 +143,7 @@ export function MessagesPage({
         <ChannelBrowser
           client={client}
           connected={connected}
+          creates={client.createsChannels}
           onBack={() => onShow(null)}
           onOpen={(id) => onShow({ mode: 'chat', id })}
         />
@@ -251,16 +252,18 @@ export function MessagesPage({
             <ListHeader count={state.unread > 0 ? `${state.unread} unread` : undefined}>
               Messages
             </ListHeader>
-            <IconButton
-              label="Find channels"
-              icon={<Icon name="search" />}
-              onClick={() => onShow({ mode: 'channels' })}
-            />
-            <IconButton
-              label="New conversation"
-              icon={<Icon name="plus" />}
-              onClick={() => onShow({ mode: 'new' })}
-            />
+            <span className="listactions">
+              <IconButton
+                label="New conversation"
+                icon={<Icon name="group" />}
+                onClick={() => onShow({ mode: 'new' })}
+              />
+              <IconButton
+                label="Channels"
+                icon={<Icon name="channel" />}
+                onClick={() => onShow({ mode: 'channels' })}
+              />
+            </span>
           </div>
           {!state.list && <EmptyState>Loading…</EmptyState>}
           {state.list?.length === 0 && <EmptyState>No conversations yet.</EmptyState>}

@@ -205,7 +205,7 @@ Under **Messages** you write to other people. Only the members of a conversation
 - **Add reaction** puts an emoji under a message. Press an emoji under a message to add yours, or to take yours
   away; point at it to see who put it there.
 - Messages can be formatted with Markdown: `**bold**`, `*italic*` or `_italic_`, `~~struck through~~`,
-  `` `code` ``, a block of code between lines of three backticks (```` ``` ````), `>` before a quote, and lists with
+  `` `code` ``, a block of code between lines of three or more backticks (```` ``` ````, a language may follow the first: ```` ```cs ````), `>` before a quote, and lists with
   `-` or `1.` at the start of lines. With text selected, **Ctrl+B** (bold), **Ctrl+I** (italic), **Ctrl+E** (code) and
   **Ctrl+Shift+X** (struck through) add or remove the markers; on a Mac use **⌘**. **Shift+Enter** in a list starts
   the next item; in an empty item it ends the list. Headings, tables, pictures and HTML are shown as typed.
@@ -242,12 +242,12 @@ You can start a new conversation with that person afterwards.
 A channel is a conversation with a name, such as **#general**, that stays when people leave. Your channels are listed
 under **Channels** at the top of **Messages**.
 
-- **Find channels** (the magnifier beside **New**) lists the public channels and your private ones. Type part of a
+- **Channels** (the **#** beside **New conversation**) lists the public channels and your private ones. Type part of a
   name to narrow it down. **Join** makes you a member; you see what the channel shows to new members, by default all
   earlier messages. **Open** goes to one you are in already.
-- **New channel**, at the end of that list, creates one with you as its owner. Names are unique, whatever the case.
+- **New channel** (the **+** on that page) creates one with you as its owner. Names are unique, whatever the case.
   **Private** keeps a channel to its members: others do not find it, and its owners add people under **Members**. On
-  some servers only administrators create channels; the form then says so.
+  some servers only administrators create channels; there is no **+** then.
 - The topic of a channel is shown under its name. Its owners change the name and the topic under **Members**, as in a
   group.
 - **Archived** (under **Members**, for owners) makes a channel read-only: everybody can still read, find and join it,

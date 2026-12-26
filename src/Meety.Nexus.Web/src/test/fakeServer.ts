@@ -185,6 +185,7 @@ export const ownAccount = (rest: Partial<OwnAccount> = {}): OwnAccount => ({
     invitations: false,
     messages: false,
     attachments: null,
+    createsChannels: true,
   },
   ...rest,
 });

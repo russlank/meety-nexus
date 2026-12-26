@@ -17,6 +17,9 @@
     { "text": "> said\n> twice", "plain": "said\ntwice" },
     { "text": "```\nconst a = 1;\n  *b*\n```", "plain": "const a = 1;\n  *b*" },
     { "text": "```x = 1```", "plain": "x = 1" },
+    { "text": "````cs\nCode line 1\n```\nCode line 2\n````", "plain": "Code line 1\n```\nCode line 2" },
+    { "text": "~~~\nCode line 1\n~~~", "plain": "Code line 1" },
+    { "text": "``a `b` c`` and ``\nLine 1\nLine 2\n``", "plain": "a `b` c and Line 1 Line 2" },
     { "text": "```\nnot closed", "plain": "```\nnot closed" },
     { "text": "one\ntwo\n\nthree", "plain": "one\ntwo\nthree" },
     { "text": "# not a heading\n<b>not markup</b>", "plain": "# not a heading\n<b>not markup</b>" }

@@ -19,8 +19,10 @@ public static class OwnAccountEndpoints
     /// <param name="Invitations">Users can mail the link of a meeting to others, not only to themselves.</param>
     /// <param name="Messages">Users have conversations with messages. Missing from servers before they existed.</param>
     /// <param name="Attachments">What users may send as files in messages; `null` if they cannot.</param>
+    /// <param name="CreatesChannels">Users can create channels. `false`: only administrators create them.</param>
     public sealed record FeaturesAnswer(
-        bool Email, bool Gravatar, bool Presence, bool Meetings, bool Invitations, bool Messages, AttachmentsAnswer? Attachments);
+        bool Email, bool Gravatar, bool Presence, bool Meetings, bool Invitations, bool Messages, AttachmentsAnswer? Attachments,
+        bool CreatesChannels);
 
     /// <param name="MaxFileBytes">The largest file.</param>
     /// <param name="MaxPerMessage">Files in one message.</param>
@@ -100,7 +102,7 @@ public static class OwnAccountEndpoints
 
     private static async Task<AccountAnswer> GetAsync(
         EmailService emails, PresenceService presence, GravatarClient gravatar, IOptions<MeetingOptions> meetings, Conversations conversations,
-        Attachments attachments, NotificationService notifications, HttpContext context)
+        Attachments attachments, Channels channels, NotificationService notifications, HttpContext context)
     {
         SignedInDevice me = context.Device();
         OwnEmail email = await emails.GetAsync(me, context.RequestAborted).ConfigureAwait(false);
@@ -110,7 +112,8 @@ public static class OwnAccountEndpoints
                 emails.IsOn && meetings.Value.OnRequest && meetings.Value.InviteOthers, conversations.IsOn,
                 conversations.IsOn && attachments.IsOn
                     ? new AttachmentsAnswer(attachments.Limits.MaxFileBytes, attachments.Limits.MaxPerMessage, attachments.Limits.QuotaBytes)
-                    : null),
+                    : null,
+                conversations.IsOn && channels.UsersCreate),
             await attachments.RemovesPhotoLocationAsync(me, context.RequestAborted).ConfigureAwait(false),
             await notifications.NotifiesMessagesAsync(me, context.RequestAborted).ConfigureAwait(false));
     }

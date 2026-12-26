@@ -6,6 +6,12 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Messages: code blocks as Markdown reads them. Four or more backticks (or `~~~`) open a block that only a fence at
+  least as long closes, a language after the opening fence (```` ```cs ````) is no longer shown as code, and inline
+  code of several backticks, also over lines, shows as code (UI library with the fix). Published examples added.
+
 ### Added
 
 - Channels in the Client API: conversations of kind `channel` with a unique name, a topic, public (found with
@@ -16,8 +22,9 @@ All notable changes are recorded here. The format follows
 - Channels in Nexus Admin and the Admin API (`/channels`): list by name with members and activity (never messages),
   create for an owner, rename, change the topic and whether new users join, archive and restore, make somebody
   owner, delete with the password. Each is an audit record; audit records name the channel.
-- Channels in the web client: a **Channels** section in **Messages**, **Find channels** to search and join, a form
-  for new channels (public or private), the topic under the name, archiving for owners and a read-only archived
+- Channels in the web client: a **Channels** section in **Messages**, **#** beside **New conversation** to search
+  and join, **+** there for a new channel (public or private) where users may create them (`createsChannels` in
+  `features` of `GET /account`), the topic under the name, archiving for owners and a read-only archived
   channel. Problem texts for the new problems; `invalid-name` now reads "Choose another name." for any name.
 - Mentions and notification levels: `@loginname` mentions a member, `@channel` all members of a channel and `@here`
   those connected. `notify` in a conversation (`all`, `mentions`, `nothing`; channels begin with `mentions`) is changed

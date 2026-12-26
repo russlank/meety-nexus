@@ -405,6 +405,8 @@ export interface FeaturesAnswer {
   messages: boolean;
   /** What users may send as files in messages; `null` if they cannot. */
   attachments: null | AttachmentsAnswer;
+  /** Users can create channels. `false`: only administrators create them. */
+  createsChannels: boolean;
 }
 
 export interface HistoryAnswer {

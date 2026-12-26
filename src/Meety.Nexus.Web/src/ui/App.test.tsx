@@ -640,6 +640,7 @@ test('a planned meeting: mailed to the user and others, with its times', async (
       invitations: true,
       messages: false,
       attachments: null,
+      createsChannels: true,
     },
   });
   await answer(signedIn);
@@ -792,6 +793,7 @@ test('the location in photos is removed where the server can send files', async 
     features: {
       ...account.features,
       attachments: { maxFileBytes: 1000, maxPerMessage: 10, quotaBytes: 10_000 },
+      createsChannels: true,
     },
   });
   await answer(signedIn);
@@ -825,7 +827,7 @@ test('a code to sign in by e-mail, where the server offers it', async () => {
 const carol = { id: 'c', loginName: 'carol', displayName: 'Carol', picture: null };
 
 /** Signed in where the server offers messages, with one conversation with Carol. */
-const withChats = async (unread = 0, files = false) => {
+const withChats = async (unread = 0, files = false, createsChannels = true) => {
   open();
   const me = signedIn.user;
   server.account = ownAccount({
@@ -838,6 +840,7 @@ const withChats = async (unread = 0, files = false) => {
       invitations: false,
       messages: true,
       attachments: files ? { maxFileBytes: 1000, maxPerMessage: 3, quotaBytes: 10_000 } : null,
+      createsChannels,
     },
   });
   server.contacts = [{ ...carol, canCall: true }];
@@ -975,7 +978,7 @@ test('messages: a channel is found, joined, shown with its topic, and read-only 
     },
   };
   await goTo('Messages');
-  await press('Find channels');
+  await press('Channels');
   await wait(300);
   expect(screen.getByText('#General')).toBeInTheDocument();
   expect(screen.getByText('3 members · Everything else')).toBeInTheDocument();
@@ -1039,7 +1042,7 @@ test('messages: an app posts in a channel; owners add one, see its address once,
     },
   };
   await goTo('Messages');
-  await press('Find channels');
+  await press('Channels');
   await wait(300);
   await press('Join');
   await wait(0);
@@ -1067,14 +1070,25 @@ test('messages: an app posts in a channel; owners add one, see its address once,
   expect(chats.changes).toContain('DELETE /conversations/c/webhooks/w1');
 });
 
-test('messages: where administrators create the channels, the form says so', async () => {
-  await withChats();
+test('messages: where administrators create the channels, users get no form', async () => {
+  await withChats(0, false, false);
   await goTo('Messages');
-  await press('Find channels');
+  await press('Channels');
+  expect(screen.queryByRole('button', { name: 'New channel' })).toBeNull();
+});
+
+test('messages: a new channel from the channels page; a refusal shows in the form', async () => {
+  const chats = await withChats();
+  await goTo('Messages');
+  await press('Channels');
+  await press('New channel');
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mine' } });
   await press('Create');
   await wait(0);
+  expect(chats.changes).toContain('POST /channels');
   expect(screen.getByText('Administrators create the channels here.')).toBeInTheDocument();
+  await press('Cancel');
+  expect(screen.getByLabelText('Find a channel')).toBeInTheDocument();
 });
 
 test('messages: either of two clears the history for themselves, or deletes it for both', async () => {

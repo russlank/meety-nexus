@@ -238,6 +238,11 @@ export class Client {
     return this.becomesMeeting && !!this.#platform.huddlePage;
   }
 
+  /** Whether the own user may create channels; elsewhere administrators create them. */
+  get createsChannels() {
+    return this.#state.own?.features.createsChannels === true;
+  }
+
   /** Whether this client can open the meeting of a huddle; elsewhere huddles can only be seen. */
   get joinsHuddles() {
     return !!this.#platform.openHuddlePage;

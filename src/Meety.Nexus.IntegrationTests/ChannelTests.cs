@@ -135,7 +135,18 @@ public sealed class ChannelTests(PostgresServer postgres)
         await using Scene scene = await Scene.CreateAsync(await postgres.CreateDatabaseAsync(), arguments: ["--Nexus:Messages:Channels:Creators=Administrators"]);
         Assert.Equal((HttpStatusCode.Forbidden, Problems.ChannelsByAdministrators), Of(await CreateAsync(scene.Alice, "Mine")));
         Assert.Empty(await FindAsync(scene.Alice, null));
+        Assert.False(await CreatesChannelsAsync(scene.Alice));
     }
+
+    [Fact]
+    public async Task ByDefault_TheAccountSaysUsersCreateThem()
+    {
+        await using Scene scene = await Scene.CreateAsync(await postgres.CreateDatabaseAsync());
+        Assert.True(await CreatesChannelsAsync(scene.Alice));
+    }
+
+    private static async Task<bool> CreatesChannelsAsync(Device device) =>
+        (await device.GetAsync("/api/v1/account")).Body.GetProperty("features").GetProperty("createsChannels").GetBoolean();
 
     private static (HttpStatusCode, string?) Of(Accounts.Answer answer) => (answer.Status, answer.Type);
 

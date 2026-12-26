@@ -7945,7 +7945,8 @@
           "meetings",
           "invitations",
           "messages",
-          "attachments"
+          "attachments",
+          "createsChannels"
         ],
         "type": "object",
         "properties": {
@@ -7983,6 +7984,10 @@
                 "$ref": "#/components/schemas/AttachmentsAnswer"
               }
             ]
+          },
+          "createsChannels": {
+            "type": "boolean",
+            "description": "Users can create channels. `false`: only administrators create them."
           }
         },
         "description": "What this server offers. A client hides the rest."

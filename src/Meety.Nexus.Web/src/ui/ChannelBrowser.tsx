@@ -5,7 +5,6 @@ import {
   EmptyState,
   ErrorMessage,
   IconButton,
-  ListHeader,
   PersonList,
   PersonRow,
   Switch,
@@ -23,15 +22,18 @@ export const topicLength = 250;
 /** How long typing rests before the search goes out, in milliseconds. */
 const searchPause = 300;
 
-/** Public channels to find and join, and the own private ones; a new channel. */
+/** Public channels to find and join, and the own private ones; a new channel for those who may. */
 export function ChannelBrowser({
   client,
   connected,
+  creates,
   onBack,
   onOpen,
 }: {
   client: Client;
   connected: boolean;
+  /** Whether the own user may create channels. */
+  creates: boolean;
   onBack: () => void;
   /** A channel the user is a member of now. */
   onOpen: (id: string) => void;
@@ -39,6 +41,7 @@ export function ChannelBrowser({
   const [query, setQuery] = useState('');
   const [page, setPage] = useState<ChannelPage | null>(null);
   const [failed, setFailed] = useState('');
+  const [creating, setCreating] = useState(false);
   const more = useAction();
   const joining = useAction();
 
@@ -64,6 +67,17 @@ export function ChannelBrowser({
       ? onOpen(channel.id)
       : void joining.run(async () => onOpen(await client.joinChannel(channel.id)));
 
+  if (creating) {
+    return (
+      <NewChannel
+        client={client}
+        connected={connected}
+        onBack={() => setCreating(false)}
+        onCreated={onOpen}
+      />
+    );
+  }
+
   return (
     <div className="newchat">
       <div className="header">
@@ -71,6 +85,15 @@ export function ChannelBrowser({
           <IconButton label="Back to conversations" icon={<Icon name="back" />} onClick={onBack} />
         </span>
         <h2 className="chattitle">Channels</h2>
+        {creates && (
+          <span className="listactions">
+            <IconButton
+              label="New channel"
+              icon={<Icon name="plus" />}
+              onClick={() => setCreating(true)}
+            />
+          </span>
+        )}
       </div>
       <TextField
         label="Find a channel"
@@ -119,7 +142,6 @@ export function ChannelBrowser({
         </Button>
       )}
       <ErrorMessage>{more.problem}</ErrorMessage>
-      <NewChannel client={client} connected={connected} onCreated={onOpen} />
     </div>
   );
 }
@@ -139,10 +161,12 @@ function ChannelLine({ channel }: { channel: FoundChannel }) {
 function NewChannel({
   client,
   connected,
+  onBack,
   onCreated,
 }: {
   client: Client;
   connected: boolean;
+  onBack: () => void;
   onCreated: (id: string) => void;
 }) {
   const [name, setName] = useState('');
@@ -160,9 +184,14 @@ function NewChannel({
         );
       }}
     >
-      <ListHeader>
-        <span id="new-channel">New channel</span>
-      </ListHeader>
+      <div className="header">
+        <span className="back">
+          <IconButton label="Back to channels" icon={<Icon name="back" />} onClick={onBack} />
+        </span>
+        <h2 className="chattitle" id="new-channel">
+          New channel
+        </h2>
+      </div>
       <TextField
         label="Name"
         value={name}
@@ -189,6 +218,7 @@ function NewChannel({
         >
           Create
         </Button>
+        <Button onClick={onBack}>Cancel</Button>
       </div>
     </form>
   );

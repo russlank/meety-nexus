@@ -497,6 +497,24 @@ form.callpanel {
   margin-bottom: 6px;
 }
 
+.listactions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* A new channel: room between the fields. */
+.newchannel {
+  display: grid;
+  gap: 20px;
+  max-width: 560px;
+}
+
+.newchannel .switchline {
+  margin-top: -4px;
+}
+
 .conversations {
   display: grid;
   gap: 2px;
@@ -593,6 +611,7 @@ form.callpanel {
 }
 
 .newchat .header,
+.newchannel .header,
 .members-page .header {
   display: flex;
   align-items: center;

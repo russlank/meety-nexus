@@ -121,8 +121,8 @@ export function isAccount(value: unknown): value is AccountAnswer {
     ['email', 'gravatar', 'presence', 'meetings'].every(
       (name) => typeof features[name] === 'boolean',
     ) &&
-    // Servers before 0.4.5 do not know it, nor `messages` before 0.4.8.
-    ['invitations', 'messages'].every(
+    // Servers before 0.4.5 do not know it, nor `messages` before 0.4.8, nor `createsChannels` before 0.6.0.
+    ['invitations', 'messages', 'createsChannels'].every(
       (name) => features[name] === undefined || typeof features[name] === 'boolean',
     ) &&
     (features.attachments === undefined ||

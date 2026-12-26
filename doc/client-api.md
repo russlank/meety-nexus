@@ -1288,7 +1288,8 @@ are possible in many places and not repeated here; see [Problems](#problems).
 | `DELETE /account/picture` | → `204` | |
 | `GET /account/gravatar` | → a picture file that gravatar.com has for the own address. Changes nothing | `switched-off`, `picture-not-found`, `unavailable` |
 
-- `features` says what this server offers: `email`, `gravatar`, `presence`, `meetings`, `invitations`. Hide the rest.
+- `features` says what this server offers: `email`, `gravatar`, `presence`, `meetings`, `invitations`, `messages`,
+  `attachments`, `createsChannels`. Hide the rest.
   Servers before 0.4.5 do not send `invitations`: treat it as `false`.
 - Fetch the account again when the revision has grown.
 - **A picture** has at most 64 KiB and 512 x 512 points. Cut it to a square of 256 x 256 in the client and encode it
@@ -1500,8 +1501,9 @@ it; `private`: only its members know it, others get `404`), `topic` (one line of
 - **Leaving:** `DELETE /conversations/{id}/members/{own user}`, as in a group.
 - **Archived:** read-only. Sending, editing, deleting messages and reactions answer `409 channel-archived`; reading,
   clearing, read marks and leaving still work. Restoring makes it writable again.
-- **Creating:** where the operator lets only administrators create channels, `POST /channels` answers
-  `403 channels-by-administrators`; hide the action then.
+- **Creating:** `createsChannels` in `features` of `GET /account` says whether users may create channels; show the
+  action only then. Where the operator lets only administrators create them, `POST /channels` answers
+  `403 channels-by-administrators`.
 - **Older clients** do not know the kind `channel` and show such conversations as not supported; the server's
   [discovery document](#discovery-document) names the oldest client version that knows it.
 
@@ -1591,8 +1593,8 @@ strike-through as GitHub writes it). The server neither checks nor changes it: f
 | `**bold**`, `__bold__` | bold |
 | `*italic*`, `_italic_` | italic |
 | `~~struck~~`, `~struck~` | struck through |
-| `` `code` `` | code in a line |
-| a line starting with ```` ``` ````, up to a line ending with ```` ``` ```` | a block of code, shown as typed |
+| `` `code` ``, ``` ``co`de`` ``` | code in a line: a run of backticks up to a run of as many; it may continue on the next lines of a paragraph, whose breaks become spaces |
+| a line starting with ```` ``` ```` or `~~~` (three or more), up to a line ending with at least as many of the same | a block of code, shown as typed; one word after the opening fence names the language (```` ```cs ````) and is not code |
 | `> ` at the start of lines | a quote |
 | `- `, `* ` or `• ` at the start of lines; `1. ` or `1) ` | a list; a numbered list starts at its first number |
 | `[text](https://example.com)` | a link; only `https:`, `http:` and `mailto:` |

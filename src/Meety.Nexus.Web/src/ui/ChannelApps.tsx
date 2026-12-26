@@ -3,6 +3,7 @@ import { Avatar, Button, ErrorMessage, ItemRow, ListHeader, TextField } from '@m
 import type { Client, NewWebhook, Webhook } from '../app';
 import { problemText, whenText } from './texts';
 import { useAction } from './useAction';
+import { webhookExamples } from './webhookExamples';
 
 /** As the server allows. */
 export const webhookNameLength = 80;
@@ -44,6 +45,11 @@ export function ChannelApps({
   }, [client, id, round]);
 
   const again = () => setRound((count) => count + 1);
+  const copy = (label: string, text: string) =>
+    void client.copy(text).then(
+      () => setCopied(`${label} copied.`),
+      () => setCopied(`Select the text to copy it.`),
+    );
   if (!webhooks) return <ErrorMessage>{failed}</ErrorMessage>;
   if (webhooks.length === 0 && !(owner && ownersCreate)) return null;
 
@@ -77,23 +83,25 @@ export function ChannelApps({
         />
       ))}
       {made && (
-        <div className="newapp" role="status">
-          <p>Address of {made.webhook.name}, shown only now:</p>
-          <code>{made.url}</code>
+        <div className="newapp" role="group" aria-label={`New app ${made.webhook.name}`}>
+          <p>
+            {made.webhook.name}: shown only now. Whoever has the token or the address can post here.
+          </p>
+          <Copyable label="Token" text={made.token} copy={copy} />
+          <Copyable label="Address" text={made.url} copy={copy} />
+          {webhookExamples(made.url, made.token).map((example) => (
+            <Copyable
+              key={example.label}
+              label={example.label}
+              text={example.code}
+              copy={copy}
+              block
+            />
+          ))}
+          <small role="status">{copied}</small>
           <span className="actions">
-            <Button
-              onClick={() =>
-                void navigator.clipboard.writeText(made.url).then(
-                  () => setCopied('Copied.'),
-                  () => setCopied('Select the address to copy it.'),
-                )
-              }
-            >
-              Copy
-            </Button>
             <Button onClick={() => setMade(null)}>Done</Button>
           </span>
-          <small>{copied || 'Whoever has it can post here.'}</small>
         </div>
       )}
       {owner && ownersCreate && !made && (
@@ -123,6 +131,37 @@ export function ChannelApps({
       )}
       <ErrorMessage>{action.problem || failed}</ErrorMessage>
     </section>
+  );
+}
+
+/** A secret or an example to copy, with its name. */
+function Copyable({
+  label,
+  text,
+  copy,
+  block = false,
+}: {
+  label: string;
+  text: string;
+  copy: (label: string, text: string) => void;
+  block?: boolean;
+}) {
+  return (
+    <figure className="copyable">
+      <figcaption>
+        {label}
+        <Button aria-label={`Copy ${label}`} onClick={() => copy(label, text)}>
+          Copy
+        </Button>
+      </figcaption>
+      {block ? (
+        <pre>
+          <code>{text}</code>
+        </pre>
+      ) : (
+        <code>{text}</code>
+      )}
+    </figure>
   );
 }
 

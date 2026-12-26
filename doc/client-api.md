@@ -1516,21 +1516,24 @@ app, never as a person. Members reply, react and get notified as for any message
 | Request | Body → answer | Problems |
 |---|---|---|
 | `GET /conversations/{id}/webhooks` | → `webhooks` (each with `id`, `name`, `createdBy` (a person or `null`), `createdAt`, `lastUsedAt`), `ownersCreate`. Members of the channel; never an address | `conversation-not-found`, `not-a-channel` |
-| `POST /conversations/{id}/webhooks` | `name` (1 to 80 characters) → `201` `webhook` and `url`. Owners; at most 10 per channel. The `url` is shown this once | `invalid-name`, `owners-only`, `not-a-channel`, `channel-archived`, `too-many-webhooks`, `webhooks-by-administrators`, `webhooks-off`, `too-many-requests` |
+| `POST /conversations/{id}/webhooks` | `name` (1 to 80 characters) → `201` `webhook`, `url` and `token` (the secret of the `url` alone). Owners; at most 10 per channel. Both are shown this once | `invalid-name`, `owners-only`, `not-a-channel`, `channel-archived`, `too-many-webhooks`, `webhooks-by-administrators`, `webhooks-off`, `too-many-requests` |
 | `DELETE /conversations/{id}/webhooks/{webhook}` | → `204`. Owners, whatever the setting. The address stops working; its messages stay, with `removed` `true` | `owners-only`, `not-a-channel`, `webhook-not-found` |
 
-- **Posting** is outside the API generations: `POST /hooks/{token}`, the `url` itself, without signing in.
-  The body: `text` (the Markdown subset, 1 to 4000 characters; mentions and `@channel` work), optional `threadId` (a
+- **Posting** is outside the API generations, without signing in: `POST /hooks` with `Authorization: Bearer <token>`
+  (preferred: proxies often log addresses, rarely headers), or `POST /hooks/{token}`, the `url` itself, for programs that
+  only take an address. The body: `text` (the Markdown subset, 1 to 4000 characters; mentions and `@channel` work), optional `threadId` (a
   message of the channel, to reply in its thread) and `requestId` (repeating it with the same text answers with the
-  first message). The answer is `200` with `id` and `sequence`. An unknown, removed or mistyped address is
+  first message). The answer is `200` with `id` and `sequence`. An unknown, removed, mistyped or missing token is
   `404 webhook-not-found`; an archived channel `409 channel-archived`; more than the webhook's messages per minute
   (30 unless the operator changes it) `429` with `Retry-After`; bodies over 16 KiB `413`.
 
   ```sh
+  curl -X POST "https://nexus.example.com/hooks" -H "Authorization: Bearer $TOKEN" \
+    -H 'Content-Type: application/json' -d '{"text": "Build **812** failed"}'
   curl -X POST "$URL" -H 'Content-Type: application/json' -d '{"text": "Build **812** failed"}'
   ```
 
-- **Keep the `url` secret:** whoever has it can post. To replace it, make a second webhook, switch the program over,
+- **Keep the `url` and `token` secret:** whoever has either can post. To replace it, make a second webhook, switch the program over,
   remove the first. `ownersCreate` `false` means administrators make them here (hide the action then).
 - **Owners delete** messages of webhooks in their channel (`DELETE` of the message); nobody edits them.
 

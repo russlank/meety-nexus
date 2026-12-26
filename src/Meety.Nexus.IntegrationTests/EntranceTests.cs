@@ -34,6 +34,7 @@ public sealed class EntranceTests(PostgresServer postgres)
         "POST /api/v1/guests/admissions",
         "POST /integration/meety/v1/notifications", // Meety's signature instead; refused without it.
         "POST /hooks/{token}", // The signed token in the address is the secret; refused without a known one.
+        "POST /hooks", // The same token in `Authorization`.
         "any /health/live",
         "any /health/ready",
     ];

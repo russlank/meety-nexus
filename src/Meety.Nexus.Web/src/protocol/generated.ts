@@ -638,6 +638,8 @@ export interface NewWebhookAnswer {
   webhook: WebhookItem;
   /** Its address, with its secret: shown this once, kept nowhere. Whoever has it can post in the channel. */
   url: string;
+  /** The same secret alone, for `Authorization: Bearer` on `POST /hooks`, which keeps it out of addresses that proxies log. Shown this once. */
+  token: string;
 }
 
 export interface NotificationProviderAnswer {

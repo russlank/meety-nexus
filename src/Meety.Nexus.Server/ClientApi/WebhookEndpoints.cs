@@ -33,7 +33,9 @@ public static class WebhookEndpoints
 
     /// <param name="Webhook">The new webhook.</param>
     /// <param name="Url">Its address, with its secret: shown this once, kept nowhere. Whoever has it can post in the channel.</param>
-    public sealed record NewWebhookAnswer(WebhookItem Webhook, string Url);
+    /// <param name="Token">The same secret alone, for `Authorization: Bearer` on `POST /hooks`, which keeps it out of addresses
+    /// that proxies log. Shown this once.</param>
+    public sealed record NewWebhookAnswer(WebhookItem Webhook, string Url, string Token);
 
     /// <param name="Text">The message: the Markdown subset of messages, 1 to 4000 characters after trimming. Mentions work as
     /// in messages of people, `@channel` too.</param>
@@ -70,14 +72,24 @@ public static class WebhookEndpoints
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    /// <summary>The address itself: no sign-in, the token is the secret.</summary>
-    internal static void MapHooks(this WebApplication app) =>
-        app.MapPost(HooksPath + "/{token}", PostAsync).At(Entrance.Client).AllowAnonymous().RequireRateLimiting(ClientLimits.Hooks)
+    private const string Bearer = "Bearer ";
+
+    /// <summary>The address itself, or the token in the header: no sign-in, the token is the secret.</summary>
+    internal static void MapHooks(this WebApplication app)
+    {
+        Described(app.MapPost(HooksPath + "/{token}", PostAsync), "PostToWebhook", "Post a message to a channel, as a program",
+            "The address comes from making a webhook. The message shows the webhook's name as an app. An unknown, removed or mistyped "
+            + "address is `404 webhook-not-found`; an archived channel `409 channel-archived`; a webhook that posts too much `429` with "
+            + "`Retry-After`.");
+        Described(app.MapPost(HooksPath, PostWithHeaderAsync), "PostToWebhookWithHeader", "Post a message to a channel, the token in a header",
+            "As `POST /hooks/{token}`, with `Authorization: Bearer <token>` instead: the secret stays out of addresses, which proxies "
+            + "often log. A missing, unknown or removed token is `404 webhook-not-found`.");
+    }
+
+    private static void Described(RouteHandlerBuilder hook, string name, string summary, string description) =>
+        hook.At(Entrance.Client).AllowAnonymous().RequireRateLimiting(ClientLimits.Hooks)
             .WithMetadata(new RequestSizeLimitAttribute(MaxPostBytes))
-            .WithName("PostToWebhook").WithSummary("Post a message to a channel, as a program")
-            .WithDescription("The address comes from making a webhook. The message shows the webhook's name as an app. An unknown, "
-                + "removed or mistyped address is `404 webhook-not-found`; an archived channel `409 channel-archived`; a webhook that "
-                + "posts too much `429` with `Retry-After`.")
+            .WithName(name).WithSummary(summary).WithDescription(description)
             .Produces<PostAnswer>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge).ProducesProblem(StatusCodes.Status429TooManyRequests)
@@ -103,7 +115,7 @@ public static class WebhookEndpoints
         (ConversationOutcome outcome, WebhookView? made, string? token) = await webhooks.CreateAsync(context.Device(), id, name, context.RequestAborted)
             .ConfigureAwait(false);
         return outcome == ConversationOutcome.Done && made is not null && token is not null
-            ? TypedResults.Json(new NewWebhookAnswer(Item(made), address.WebhookLink(token)), statusCode: StatusCodes.Status201Created)
+            ? TypedResults.Json(new NewWebhookAnswer(Item(made), address.WebhookLink(token), token), statusCode: StatusCodes.Status201Created)
             : ConversationProblems.Refused(outcome);
     }
 
@@ -111,6 +123,14 @@ public static class WebhookEndpoints
     {
         ConversationOutcome outcome = await webhooks.RemoveAsync(context.Device(), id, webhook, context.RequestAborted).ConfigureAwait(false);
         return outcome == ConversationOutcome.Done ? TypedResults.NoContent() : ConversationProblems.Refused(outcome);
+    }
+
+    private static Task<IResult> PostWithHeaderAsync(PostRequest? request, Webhooks webhooks, Conversations conversations, HttpContext context)
+    {
+        string header = context.Request.Headers.Authorization.ToString();
+        // Without a token it answers as for an unknown one, which the tag refuses before the database.
+        string token = header.StartsWith(Bearer, StringComparison.OrdinalIgnoreCase) ? header[Bearer.Length..].Trim() : string.Empty;
+        return PostAsync(token, request, webhooks, conversations, context);
     }
 
     private static async Task<IResult> PostAsync(string token, PostRequest? request, Webhooks webhooks, Conversations conversations, HttpContext context)

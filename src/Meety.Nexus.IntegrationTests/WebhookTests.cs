@@ -59,6 +59,25 @@ public sealed class WebhookTests(PostgresServer postgres)
     }
 
     [Fact]
+    public async Task Program_PostsWithTheTokenInAHeader_AndWithoutOneIsRefusedLikeAnUnknownOne()
+    {
+        await using Scene scene = await SceneAsync();
+        Guid id = await ChannelAsync(scene, "Builds");
+        Accounts.Answer created = await CreateAsync(scene.Alice, id, "CI");
+        string url = created.Body.GetProperty("url").GetString()!;
+        string token = created.Body.GetProperty("token").GetString()!;
+        Assert.Equal(Token(url), token);
+
+        Assert.Equal(HttpStatusCode.OK, (await scene.Server.SendAsync(HttpMethod.Post, "/hooks", new { text = "Build 813 passed" }, token)).Status);
+        Assert.Equal((HttpStatusCode.NotFound, Problems.WebhookNotFound),
+            Of(await scene.Server.SendAsync(HttpMethod.Post, "/hooks", new { text = "x" })));
+        Assert.Equal((HttpStatusCode.NotFound, Problems.WebhookNotFound),
+            Of(await scene.Server.SendAsync(HttpMethod.Post, "/hooks", new { text = "x" }, scene.Alice.Token))); // A device token.
+        JsonElement message = Assert.Single((await scene.Bob.GetAsync($"/api/v1/conversations/{id}/messages")).Body.GetProperty("messages").EnumerateArray());
+        Assert.Equal("CI", message.GetProperty("app").GetProperty("name").GetString());
+    }
+
+    [Fact]
     public async Task RemovedWebhook_StopsAtOnce_AndItsMessagesKeepTheName()
     {
         await using Scene scene = await SceneAsync();

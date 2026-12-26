@@ -104,10 +104,16 @@ public sealed class LeakTests(PostgresServer postgres)
             secrets["the address of a webhook"] = hook[(hook.LastIndexOf('/') + 1)..];
             Assert.Equal(HttpStatusCode.OK, (await server.SendAsync(HttpMethod.Post, new Uri(hook).AbsolutePath, new { text = "Disk full" })).Status);
             Assert.Equal(HttpStatusCode.NotFound, (await server.SendAsync(HttpMethod.Post, new Uri(hook).AbsolutePath[..^2] + "AA", new { text = "x" })).Status);
+            Assert.Equal(HttpStatusCode.OK, (await server.SendAsync(HttpMethod.Post, "/hooks", new { text = "Disk ok" }, token: secrets["the address of a webhook"])).Status);
 
             // A huddle in it, joined.
             Guid huddle = (await scene.Alice.PostAsync($"/api/v1/conversations/{channel}/huddle", new { })).Body.GetProperty("id").GetGuid();
             Assert.Equal(HttpStatusCode.OK, (await scene.Alice.PostAsync($"/api/v1/huddles/{huddle}/join", new { })).Status);
+
+            // A guest link of it, looked at by a guest.
+            string guestLink = (await scene.Alice.PostAsync($"/api/v1/huddles/{huddle}/guest-links", new { })).Body.GetProperty("link").GetString()!;
+            secrets["a guest link"] = guestLink[(guestLink.IndexOf("#guest=", StringComparison.Ordinal) + 7)..];
+            Assert.Equal(HttpStatusCode.OK, (await server.SendAsync(HttpMethod.Post, "/api/v1/guests/link", new { token = secrets["a guest link"] })).Status);
 
             // Searching, and a login name that is taken.
             Assert.Equal(HttpStatusCode.OK, (await scene.Alice.GetAsync("/api/v1/users?search=Carol%20Da")).Status);

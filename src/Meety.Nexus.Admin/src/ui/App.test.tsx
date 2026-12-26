@@ -414,6 +414,8 @@ describe('channels', () => {
     click('Make');
     expect(await screen.findByText(`https://nexus.test/hooks/${'t'.repeat(64)}`)).toBeVisible();
     expect(screen.getByText(/Shown only now/)).toBeVisible();
+    expect(screen.getByText(/Authorization: Bearer t{64}/, { selector: 'code' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Copy JavaScript' })).toBeVisible();
     click('Done');
     expect(screen.queryByText(/hooks\//)).toBeNull();
 

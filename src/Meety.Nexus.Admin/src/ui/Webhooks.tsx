@@ -4,6 +4,7 @@ import { nameLength } from './channelRules';
 import { useAction, useLoaded } from './hooks';
 import { Field, PageTitle, ProblemLine } from './parts';
 import { timeText } from './texts';
+import { webhookExamples } from './webhookExamples';
 
 /** Webhooks of all channels: where they post and who made them, never what they posted. */
 export function Webhooks({ session }: { session: Session }) {
@@ -125,26 +126,41 @@ export function NewWebhook({ session, channel }: { session: Session; channel: st
       {made ? (
         <>
           <p>
-            <code>{made.url}</code>
+            Shown only now. Whoever has the token or the address can post here as “
+            {made.webhook.name}”.
           </p>
+          {[
+            { label: 'Token', code: made.token },
+            { label: 'Address', code: made.url },
+            ...webhookExamples(made.url, made.token),
+          ].map(({ label, code }) => (
+            <figure key={label} className="copyable">
+              <figcaption>
+                {label}
+                <button
+                  type="button"
+                  aria-label={`Copy ${label}`}
+                  onClick={() =>
+                    void navigator.clipboard.writeText(code).then(
+                      () => setCopied(`${label} copied.`),
+                      () => setCopied('Could not copy. Select the text instead.'),
+                    )
+                  }
+                >
+                  Copy
+                </button>
+              </figcaption>
+              <pre>
+                <code>{code}</code>
+              </pre>
+            </figure>
+          ))}
+          <p role="status">{copied}</p>
           <div className="actions">
-            <button
-              type="button"
-              onClick={() =>
-                void navigator.clipboard.writeText(made.url).then(
-                  () => setCopied('Copied.'),
-                  () => setCopied('Could not copy. Select the address instead.'),
-                )
-              }
-            >
-              Copy address
-            </button>
             <button type="button" onClick={() => setMade(undefined)}>
               Done
             </button>
           </div>
-          <p role="status">{copied}</p>
-          <p>Shown only now. Whoever has it can post here as “{made.webhook.name}”.</p>
         </>
       ) : (
         <div className="line">

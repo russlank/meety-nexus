@@ -363,7 +363,10 @@ export const isWebhookList = (value: unknown): value is WebhookList =>
   typeof (value as Record<string, unknown>).ownersCreate === 'boolean';
 
 export const isNewWebhook = (value: unknown): value is NewWebhook =>
-  isObject(value) && isWebhook(value.webhook) && typeof value.url === 'string';
+  isObject(value) &&
+  isWebhook(value.webhook) &&
+  typeof value.url === 'string' &&
+  typeof value.token === 'string';
 
 const isReaction = (value: unknown): value is ReactionItem =>
   isObject(value) &&

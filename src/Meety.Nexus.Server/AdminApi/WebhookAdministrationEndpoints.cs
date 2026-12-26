@@ -19,7 +19,8 @@ public static class WebhookAdministrationEndpoints
 
     /// <param name="Webhook">The new webhook.</param>
     /// <param name="Url">Its address, with its secret: shown this once. Whoever has it can post in the channel.</param>
-    public sealed record MadeWebhookAnswer(WebhookInfo Webhook, string Url);
+    /// <param name="Token">The same secret alone, for `Authorization: Bearer` on `POST /hooks`. Shown this once.</param>
+    public sealed record MadeWebhookAnswer(WebhookInfo Webhook, string Url, string Token);
 
     internal static void MapWebhookAdministrationEndpoints(this RouteGroupBuilder api)
     {
@@ -57,7 +58,7 @@ public static class WebhookAdministrationEndpoints
         }
 
         (IReadOnlyList<WebhookInfo> found, _) = await webhooks.ListAllAsync(after: null, cancellationToken, only: made).ConfigureAwait(false);
-        return TypedResults.Json(new MadeWebhookAnswer(found[0], address.WebhookLink(token)), statusCode: StatusCodes.Status201Created);
+        return TypedResults.Json(new MadeWebhookAnswer(found[0], address.WebhookLink(token), token), statusCode: StatusCodes.Status201Created);
     }
 
     private static async Task<IResult> RemoveAsync(Guid id, WebhookAdministration webhooks, HttpContext context, CancellationToken cancellationToken) =>

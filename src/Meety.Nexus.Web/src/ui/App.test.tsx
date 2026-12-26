@@ -1061,6 +1061,11 @@ test('messages: an app posts in a channel; owners add one, see its address once,
   await wait(0);
   expect(chats.changes).toContain('POST /conversations/c/webhooks');
   expect(screen.getByText(`https://nexus.test/hooks/${'t'.repeat(64)}`)).toBeInTheDocument();
+  expect(screen.getByText('t'.repeat(64))).toBeInTheDocument();
+  expect(
+    screen.getByText(/Authorization: Bearer t{64}/, { selector: 'pre code' }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Copy JavaScript' })).toBeInTheDocument();
   await press('Done');
   expect(screen.queryByText(/nexus.test\/hooks/)).toBeNull();
   expect(screen.getByText('Monitor')).toBeInTheDocument();

@@ -3980,7 +3980,8 @@
       "MadeWebhookAnswer": {
         "required": [
           "webhook",
-          "url"
+          "url",
+          "token"
         ],
         "type": "object",
         "properties": {
@@ -3991,6 +3992,10 @@
           "url": {
             "type": "string",
             "description": "Its address, with its secret: shown this once. Whoever has it can post in the channel."
+          },
+          "token": {
+            "type": "string",
+            "description": "The same secret alone, for `Authorization: Bearer` on `POST /hooks`. Shown this once."
           }
         }
       },

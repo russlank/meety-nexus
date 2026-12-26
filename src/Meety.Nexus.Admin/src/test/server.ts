@@ -227,7 +227,10 @@ export class Server {
         olderKey: false,
       };
       this.webhooks = [...this.webhooks, webhook];
-      return [201, { webhook, url: `https://nexus.test/hooks/${'t'.repeat(64)}` }];
+      return [
+        201,
+        { webhook, url: `https://nexus.test/hooks/${'t'.repeat(64)}`, token: 't'.repeat(64) },
+      ];
     }
     const huddle = this.huddles.find(({ id }) => url.pathname === `/huddles/${id}/end`);
     if (huddle && method === 'POST') {

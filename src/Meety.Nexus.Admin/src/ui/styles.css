@@ -370,3 +370,25 @@ dialog::backdrop {
   border-radius: 0.75rem;
   object-fit: cover;
 }
+
+/* A secret or an example to copy, with its name. */
+.copyable {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
+.copyable figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.copyable pre {
+  margin: 0;
+  padding: 8px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}

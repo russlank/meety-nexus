@@ -464,6 +464,8 @@ export interface MadeWebhookAnswer {
   webhook: WebhookInfo;
   /** Its address, with its secret: shown this once. Whoever has it can post in the channel. */
   url: string;
+  /** The same secret alone, for `Authorization: Bearer` on `POST /hooks`. Shown this once. */
+  token: string;
 }
 
 /** Why a mail was not delivered, in words that contain nothing of it. */

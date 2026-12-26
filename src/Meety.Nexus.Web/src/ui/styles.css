@@ -703,6 +703,32 @@ form.callpanel {
   user-select: all;
 }
 
+.copyable {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.copyable figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.copyable pre {
+  margin: 0;
+  padding: 8px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.copyable pre code {
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
 /* A running huddle, above the composer. */
 .huddlebar {
   display: grid;

@@ -321,7 +321,10 @@ function chatAnswer(chats: FakeChats, method: string, path: string, body: unknow
       lastUsedAt: null,
     };
     hooks.push(webhook);
-    return json({ webhook, url: `https://nexus.test/hooks/${'t'.repeat(64)}` }, 201);
+    return json(
+      { webhook, url: `https://nexus.test/hooks/${'t'.repeat(64)}`, token: 't'.repeat(64) },
+      201,
+    );
   }
   if (part === 'notifications' && method === 'PUT') {
     found.notify = content.level as typeof found.notify;

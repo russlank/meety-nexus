@@ -100,7 +100,7 @@ export function TimelineMessage({
         author ? (
           <PersonAvatar person={author} size="compact" />
         ) : app ? (
-          <Avatar name={app.name} toneKey={app.id} size="compact" />
+          <Avatar name={app.name} toneKey={app.id} size="compact" shape="square" />
         ) : (
           <span className="formeruser" aria-hidden="true" />
         )

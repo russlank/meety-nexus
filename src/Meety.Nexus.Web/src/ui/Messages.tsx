@@ -14,6 +14,7 @@ import type { Client, Contact, ConversationsState } from '../app';
 import { ChannelBrowser } from './ChannelBrowser';
 import { PaneHeader, TimelineView, type TimelineActions } from './Conversation';
 import { ConversationLine } from './ConversationLine';
+import { isHuddleNow } from './huddleNow';
 import { DirectDetails } from './DirectDetails';
 import { GroupMembers } from './GroupMembers';
 import { HuddleBar } from './HuddleBar';
@@ -92,8 +93,7 @@ export function MessagesPage({
         : undefined;
   // Conversations with a running huddle come first, once: otherwise the huddle is easy to miss.
   const list = state.list ?? [];
-  const running = ({ kind, activeHuddle }: (typeof list)[number]) =>
-    kind !== 'direct' && !!activeHuddle;
+  const running = isHuddleNow;
   const huddlesNow = list.filter(running);
   const channels = list.filter((item) => item.kind === 'channel' && !running(item));
   const others = list.filter((item) => item.kind !== 'channel' && !running(item));
@@ -208,7 +208,7 @@ export function MessagesPage({
                 <span className="members">
                   <AvatarStack more={Math.max(0, details.members.length - 3)}>
                     {details.members.slice(0, 3).map(({ user }) => (
-                      <PersonAvatar key={user.id} person={user} size="small" shape="round" />
+                      <PersonAvatar key={user.id} person={user} size="small" stacked />
                     ))}
                   </AvatarStack>
                   <span className="members-text">{`Members (${details.members.length})`}</span>

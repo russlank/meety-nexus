@@ -15,9 +15,13 @@ All notable changes are recorded here. The format follows
 - Web: the conversation list is resized by dragging its edge or with the arrow keys, and folds to its pictures
   (**Fold the list**, a double click on the edge, or dragging it narrow). This device keeps the size. The rail at
   the side is as wide as its labels; a long code block scrolls inside its message (UI library 0.10.0).
+- Web: a running huddle draws the eye: its group or channel has a green headphones mark on its picture and its line
+  in green, and the Messages page button has a green dot ("Messages, huddle now").
 
 ### Changed
 
+- Web: people are round everywhere; groups and channels keep the rounded square; apps (webhooks) have sharper
+  corners, beside their messages too (UI library 0.11.0).
 - Huddles: the start of a huddle is told (news, device wakes, the web client's notification) at the level `mentions`
   too, the default of channels; only `nothing` keeps it quiet.
 

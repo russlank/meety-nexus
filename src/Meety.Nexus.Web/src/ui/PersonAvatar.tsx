@@ -10,26 +10,27 @@ export function PersonAvatar({
   person: { id, displayName, picture },
   online,
   size,
-  shape,
+  stacked = false,
 }: {
   person: { id: string; displayName: string; picture?: string | null };
   /**
    * Known to be connected; say it in a text, too. Unset: as presence knows it, except in a stack of
-   * several people (`round`), where the marks would crowd.
+   * several people, where the marks would crowd.
    */
   online?: boolean;
   size?: 'compact' | 'small' | 'large';
-  /** Round in a stack of several people. */
-  shape?: 'round';
+  /** One of a stack of several people. */
+  stacked?: boolean;
 }) {
   const known = useOnline();
+  // People are round; conversations keep the rounded square, apps have sharper corners.
   return (
     <Avatar
       name={displayName}
       toneKey={id}
       size={size}
-      shape={shape}
-      online={online ?? (shape !== 'round' && known.has(id))}
+      shape="round"
+      online={online ?? (!stacked && known.has(id))}
       picture={pictureAddress(id, picture)}
     />
   );

@@ -61,7 +61,9 @@ export function ChannelApps({
       {webhooks.map((webhook) => (
         <ItemRow
           key={webhook.id}
-          leading={<Avatar name={webhook.name} toneKey={webhook.id} size="compact" />}
+          leading={
+            <Avatar name={webhook.name} toneKey={webhook.id} size="compact" shape="square" />
+          }
           title={webhook.name}
           meta={madeText(webhook)}
           trailing={

@@ -20,6 +20,7 @@ import { pictureAddress } from './contactView';
 import { ContactsPage } from './ContactsPage';
 import { DevicesPage } from './Devices';
 import { HistoryPage } from './History';
+import { isHuddleNow } from './huddleNow';
 import { Icon, type IconName } from './icons';
 import { MessagesPage, type ShownChat } from './Messages';
 import { OnlineContext } from './presence';
@@ -233,10 +234,14 @@ function Workspace({
   };
   const badgeOf = (name: Page) =>
     name === 'history' ? history.unseen : name === 'messages' ? conversations.unread : 0;
+  const huddlesNow = conversations.list?.some(isHuddleNow) ?? false;
   const labelOf = (name: Page) => {
     const count = badgeOf(name);
-    if (count === 0) return undefined;
-    return name === 'history' ? `History, ${count} missed` : `Messages, ${count} unread`;
+    if (name === 'history') return count > 0 ? `History, ${count} missed` : undefined;
+    if (name !== 'messages' || (count === 0 && !huddlesNow)) return undefined;
+    return ['Messages', huddlesNow && 'huddle now', count > 0 && `${count} unread`]
+      .filter(Boolean)
+      .join(', ');
   };
   // A click on a notification of new messages.
   useEffect(
@@ -315,6 +320,7 @@ function Workspace({
                 current={name === page}
                 end={name === 'settings'}
                 badge={badgeOf(name) || undefined}
+                live={name === 'messages' && huddlesNow}
                 aria-label={labelOf(name)}
                 onClick={() => go(name)}
               />

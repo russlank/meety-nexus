@@ -1048,6 +1048,11 @@ test('messages: running huddles are listed first, with who is in them', async ()
   expect(within(now).getByText('Design')).toBeInTheDocument();
   expect(within(now).getByText('Huddle now · 2 people · 1 guest')).toBeInTheDocument();
   expect(screen.queryByRole('list', { name: 'Direct and groups' })).toBeNull();
+  // Marked on the line, and on the button of the Messages page.
+  expect(within(now).getByRole('button', { name: /^Design, Huddle now/ })).toHaveClass(
+    'mn-conversation-live',
+  );
+  expect(screen.getByRole('button', { name: /^Messages, huddle now/ })).toBeInTheDocument();
 });
 
 test('messages: the list folds to its pictures, and its size is kept', async () => {

@@ -1,5 +1,7 @@
 import { Avatar, AvatarStack, ConversationItem, plainMessage } from '@meety-labs/ui';
 import type { ChatMessage, ConversationSummary } from '../app';
+import { isHuddleNow } from './huddleNow';
+import { Icon } from './icons';
 import { PersonAvatar } from './PersonAvatar';
 import { conversationTitle, filesText, huddleEntryText, huddlePeopleText, whenText } from './texts';
 
@@ -45,7 +47,7 @@ export function ConversationLine({
     ) : others.length > 0 ? (
       <AvatarStack more={Math.max(0, members - 1 - others.length)}>
         {others.map((person) => (
-          <PersonAvatar key={person.id} person={person} size="small" shape="round" />
+          <PersonAvatar key={person.id} person={person} size="small" stacked />
         ))}
       </AvatarStack>
     ) : (
@@ -59,6 +61,7 @@ export function ConversationLine({
       time={last ? whenText(last.createdAt) : undefined}
       unread={unread}
       selected={selected}
+      live={isHuddleNow(item) ? { icon: <Icon name="huddle" />, label: 'Huddle now' } : undefined}
       onSelect={onSelect}
     />
   );

@@ -52,7 +52,7 @@ export function HuddleBar({
         {people.length > 0 && (
           <AvatarStack more={Math.max(0, huddle.count - people.length)}>
             {people.slice(0, 3).map((person) => (
-              <PersonAvatar key={person.id} person={person} size="small" shape="round" />
+              <PersonAvatar key={person.id} person={person} size="small" stacked />
             ))}
           </AvatarStack>
         )}

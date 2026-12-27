@@ -36,6 +36,8 @@ All notable changes are recorded here. The format follows
 
 ### Fixed
 
+- Web on phones: the huddle bar keeps its buttons together in one row below who is in it, and the guest links are
+  under **Guests**, so the bar stays low.
 - Web on phones: the header of a group or channel no longer crowds its name. The members button shows the
   faces and the count (its name stays "Members (n)"), and the topic keeps to one line.
 - Huddles: **Remove guests** no longer reports success when Meety did not disconnect every guest. It answers

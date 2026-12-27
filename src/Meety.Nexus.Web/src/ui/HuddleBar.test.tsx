@@ -167,6 +167,7 @@ test('guests count beside the members, and those in the huddle can invite and re
   expect(screen.getAllByRole('status')[0]?.textContent).toBe(
     'You are in the huddle · 1 person · 2 guests',
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Guests' }));
   fireEvent.click(screen.getByRole('button', { name: 'Copy guest link' }));
   expect(await screen.findByText(`Guest link copied. ${until}`)).toBeTruthy(); // The server's time, not an hour.
   fireEvent.click(screen.getByRole('button', { name: 'Remove guests' }));
@@ -191,7 +192,7 @@ test('a guest link that could not be copied is shown, and only to those in the h
       guests={guests}
     />,
   );
-  expect(screen.queryByRole('button', { name: 'Copy guest link' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Guests' })).toBeNull();
   rerender(
     <HuddleBar
       huddle={{ ...huddle, youAreIn: true }}
@@ -203,6 +204,7 @@ test('a guest link that could not be copied is shown, and only to those in the h
       guests={guests}
     />,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Guests' }));
   expect(screen.queryByRole('button', { name: 'Remove guests' })).toBeNull(); // No guests in it.
   fireEvent.click(screen.getByRole('button', { name: 'Copy guest link' }));
   expect(((await screen.findByLabelText('Guest link')) as HTMLInputElement).value).toBe(
@@ -229,6 +231,7 @@ test('removing guests that cannot be confirmed says so and can be tried again', 
     />
   );
   const { rerender } = render(shown(1));
+  fireEvent.click(screen.getByRole('button', { name: 'Guests' }));
   fireEvent.click(screen.getByRole('button', { name: 'Remove guests' }));
   expect(await screen.findByText(/Not sure all guests left/)).toBeTruthy();
   expect(screen.queryByText('Guests removed.')).toBeNull();

@@ -801,12 +801,31 @@ form.callpanel {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 8px 10px;
+}
+
+.huddlewho {
+  display: flex;
+  flex: 1 1 18ch;
+  align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .huddlestate {
-  flex: 1;
-  min-width: 10ch;
+  min-width: 0;
+}
+
+.huddleactions,
+.huddleguests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.huddleguests {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
 }
 
 .guestlink {

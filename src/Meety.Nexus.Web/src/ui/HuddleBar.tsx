@@ -39,6 +39,7 @@ export function HuddleBar({
   guests?: GuestActions;
 }) {
   const [asking, setAsking] = useState(false);
+  const [guestsOpen, setGuestsOpen] = useState(false);
   const ending = useAction();
   const joining = useAction();
   const endsSoon = useEndsSoon(huddle.endsAt);
@@ -46,39 +47,50 @@ export function HuddleBar({
     (id) => members.find(({ user }) => user.id === id)?.user ?? [],
   );
   const starting = huddle.state === 'starting';
+  const withGuests = !!guests && huddle.youAreIn && !starting;
   return (
     <section className="huddlebar" aria-label="Huddle">
+      {/* Who and the buttons each keep together: on a phone the buttons go below as one row. */}
       <div className="huddleline">
-        {people.length > 0 && (
-          <AvatarStack more={Math.max(0, huddle.count - people.length)}>
-            {people.slice(0, 3).map((person) => (
-              <PersonAvatar key={person.id} person={person} size="small" stacked />
-            ))}
-          </AvatarStack>
-        )}
-        <span className="huddlestate" role="status">
-          {starting
-            ? 'Huddle starting…'
-            : huddle.youAreIn
-              ? `You are in the huddle · ${huddlePeopleText(huddle.count, huddle.guests)}`
-              : `Huddle · ${huddlePeopleText(huddle.count, huddle.guests)}`}
+        <span className="huddlewho">
+          {people.length > 0 && (
+            <AvatarStack more={Math.max(0, huddle.count - people.length)}>
+              {people.slice(0, 3).map((person) => (
+                <PersonAvatar key={person.id} person={person} size="small" stacked />
+              ))}
+            </AvatarStack>
+          )}
+          <span className="huddlestate" role="status">
+            {starting
+              ? 'Huddle starting…'
+              : huddle.youAreIn
+                ? `You are in the huddle · ${huddlePeopleText(huddle.count, huddle.guests)}`
+                : `Huddle · ${huddlePeopleText(huddle.count, huddle.guests)}`}
+          </span>
         </span>
-        {onJoin && !starting && (
-          <Button
-            variant={huddle.youAreIn ? 'secondary' : 'primary'}
-            disabled={joining.busy}
-            onClick={() => void joining.run(onJoin)}
-          >
-            {huddle.youAreIn ? 'Join here' : 'Join'}
-          </Button>
-        )}
-        {owner && !starting && (
-          <Button hidden={asking} onClick={() => setAsking(true)}>
-            End
-          </Button>
-        )}
+        <span className="huddleactions">
+          {onJoin && !starting && (
+            <Button
+              variant={huddle.youAreIn ? 'secondary' : 'primary'}
+              disabled={joining.busy}
+              onClick={() => void joining.run(onJoin)}
+            >
+              {huddle.youAreIn ? 'Join here' : 'Join'}
+            </Button>
+          )}
+          {owner && !starting && (
+            <Button hidden={asking} onClick={() => setAsking(true)}>
+              End
+            </Button>
+          )}
+          {withGuests && (
+            <Button aria-expanded={guestsOpen} onClick={() => setGuestsOpen((open) => !open)}>
+              Guests
+            </Button>
+          )}
+        </span>
       </div>
-      {guests && huddle.youAreIn && !starting && <Guests actions={guests} count={huddle.guests} />}
+      {withGuests && guestsOpen && <Guests actions={guests} count={huddle.guests} />}
       {endsSoon && <p className="note">The huddle ends in a few minutes.</p>}
       {asking && (
         <InlineConfirm
@@ -115,7 +127,7 @@ function Guests({ actions, count }: { actions: GuestActions; count: number }) {
   };
   return (
     <>
-      <div className="huddleline">
+      <div className="huddleguests" role="group" aria-label="Guests">
         <Button
           disabled={working.busy}
           onClick={() =>

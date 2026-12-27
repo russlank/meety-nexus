@@ -265,7 +265,7 @@ A huddle is a meeting of a group or channel that nobody is called to: start it i
 it above the message field and join and leave as they like. It ends a little after the last person left; owners can
 end it for everybody.
 
-While you are in a huddle, you can let people without an account in:
+While you are in a huddle, **Guests** lets people without an account in:
 
 - **Copy guest link** copies a link that anyone can use for 60 minutes, and never after the huddle. Guests enter under
   their name with **(guest)** after it, with camera and microphone off, and see only the meeting.
@@ -273,7 +273,7 @@ While you are in a huddle, you can let people without an account in:
   minute.
 - **Withdraw links** makes all guest links stop working; **Remove guests** also takes the guests out.
 
-If there is no **Copy guest link**, the person who runs the server lets no guests in.
+If there is no **Guests**, the person who runs the server lets no guests in.
 
 ### Mentions and notifications
 

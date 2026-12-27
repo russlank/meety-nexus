@@ -8,7 +8,7 @@ import { useAction } from './useAction';
 import { webhookExamples } from './webhookExamples';
 
 /** An address of an app, shown once: a new app's, or a replaced one. */
-type Shown = NewAddress & { name: string; replaced: boolean };
+type Shown = NewAddress & { id: string; name: string; replaced: boolean };
 
 /** The programs that post in a channel through webhooks. Members see them; owners add and remove them,
  * and see the address of a new one once. */
@@ -53,6 +53,30 @@ export function ChannelApps({
       () => setCopied(`${label} copied.`),
       () => setCopied(`Select the text to copy it.`),
     );
+  // A new app's address below the list; a replaced one in its editor.
+  const shown = (address: Shown) => (
+    <div
+      className="newapp"
+      role="group"
+      aria-label={address.replaced ? `New address of ${address.name}` : `New app ${address.name}`}
+    >
+      <p>
+        {address.replaced ? 'The new address' : address.name}: shown only now. Whoever has the token
+        or the address can post here.
+      </p>
+      <Copyable label="Token" text={address.token} copy={copy} />
+      <Copyable label="Address" text={address.url} copy={copy} />
+      {webhookExamples(address.url, address.token, address.name).map((example) => (
+        <Copyable key={example.label} label={example.label} text={example.code} copy={copy} block />
+      ))}
+      <small role="status">{copied}</small>
+      {!address.replaced && (
+        <span className="actions">
+          <Button onClick={() => setMade(null)}>Done</Button>
+        </span>
+      )}
+    </div>
+  );
   if (!webhooks) return <ErrorMessage>{failed}</ErrorMessage>;
   if (webhooks.length === 0 && !(owner && ownersCreate)) return null;
 
@@ -84,25 +108,37 @@ export function ChannelApps({
                 connected={connected}
                 onChanged={again}
                 onAddress={(address) => {
-                  setMade({ ...address, name: webhook.name, replaced: true });
+                  setMade({ ...address, id: webhook.id, name: webhook.name, replaced: true });
                   setCopied('');
                 }}
-                onDone={() => setEditing(null)}
-              />
+              >
+                {made?.replaced && made.id === webhook.id && shown(made)}
+              </AppEditor>
             )
           }
           trailing={
-            owner && (
+            owner &&
+            (editing === webhook.id ? (
+              <Button
+                onClick={() => {
+                  setEditing(null);
+                  if (made?.replaced) setMade(null);
+                }}
+              >
+                Done
+              </Button>
+            ) : (
               <span className="buttons">
-                {editing !== webhook.id && (
-                  <Button
-                    disabled={!canChange}
-                    aria-label={`Edit ${webhook.name}`}
-                    onClick={() => setEditing(webhook.id)}
-                  >
-                    Edit
-                  </Button>
-                )}
+                <Button
+                  disabled={!canChange}
+                  aria-label={`Edit ${webhook.name}`}
+                  onClick={() => {
+                    setEditing(webhook.id);
+                    setMade(null);
+                  }}
+                >
+                  Edit
+                </Button>
                 <Button
                   variant="danger"
                   disabled={!canChange}
@@ -116,34 +152,11 @@ export function ChannelApps({
                   Remove
                 </Button>
               </span>
-            )
+            ))
           }
         />
       ))}
-      {made && (
-        <div
-          className="newapp"
-          role="group"
-          aria-label={made.replaced ? `New address of ${made.name}` : `New app ${made.name}`}
-        >
-          <p>{made.name}: shown only now. Whoever has the token or the address can post here.</p>
-          <Copyable label="Token" text={made.token} copy={copy} />
-          <Copyable label="Address" text={made.url} copy={copy} />
-          {webhookExamples(made.url, made.token).map((example) => (
-            <Copyable
-              key={example.label}
-              label={example.label}
-              text={example.code}
-              copy={copy}
-              block
-            />
-          ))}
-          <small role="status">{copied}</small>
-          <span className="actions">
-            <Button onClick={() => setMade(null)}>Done</Button>
-          </span>
-        </div>
-      )}
+      {made && !made.replaced && shown(made)}
       {owner && ownersCreate && !made && (
         <form
           className="rename"
@@ -154,9 +167,11 @@ export function ChannelApps({
               setMade({
                 url: created.url,
                 token: created.token,
+                id: created.webhook.id,
                 name: created.webhook.name,
                 replaced: false,
               });
+              setEditing(null);
               setName('');
               setCopied('');
               again();

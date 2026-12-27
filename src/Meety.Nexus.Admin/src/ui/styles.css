@@ -10,6 +10,10 @@
   --main: light-dark(#0f766e, #2dd4bf);
   --on-main: light-dark(#fff, #0b202a);
   --no: light-dark(#b3261e, #ff9d95);
+  /* Code blocks are dark in both themes, as in the web client. */
+  --code: light-dark(#0b1215, #070c0e);
+  --on-code: #e3edee;
+  --code-line: light-dark(#0b1215, #2b4a57);
   accent-color: var(--main);
   font-family: 'Manrope Variable', system-ui, sans-serif;
   line-height: 1.5;
@@ -374,8 +378,8 @@ dialog::backdrop {
 /* A secret or an example to copy, with its name. */
 .copyable {
   display: grid;
-  gap: 4px;
-  margin: 0 0 8px;
+  gap: 6px;
+  margin: 0 0 14px;
 }
 
 .copyable figcaption {
@@ -387,8 +391,11 @@ dialog::backdrop {
 
 .copyable pre {
   margin: 0;
-  padding: 8px;
+  padding: 10px 12px;
   overflow-x: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--code-line);
   border-radius: 6px;
+  background: var(--code);
+  color: var(--on-code);
+  color-scheme: dark; /* Its scroll bars too. */
 }

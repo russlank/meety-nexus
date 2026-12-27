@@ -140,7 +140,7 @@ function List({
       {replaced && (
         <section aria-label={`New address of ${replaced.name}`}>
           <p>Shown only now. Whoever has the token or the address can post as “{replaced.name}”.</p>
-          <Secrets url={replaced.url} token={replaced.token} />
+          <Secrets url={replaced.url} token={replaced.token} name={replaced.name} />
           <div className="actions">
             <button type="button" onClick={() => setReplaced(undefined)}>
               Done
@@ -193,7 +193,7 @@ export function NewWebhook({ session, channel }: { session: Session; channel: st
             Shown only now. Whoever has the token or the address can post here as “
             {made.webhook.name}”.
           </p>
-          <Secrets url={made.url} token={made.token} />
+          <Secrets url={made.url} token={made.token} name={made.webhook.name} />
           <div className="actions">
             <button type="button" onClick={() => setMade(undefined)}>
               Done
@@ -220,14 +220,14 @@ export function NewWebhook({ session, channel }: { session: Session; channel: st
 }
 
 /** A webhook's token and address with examples, to copy. */
-function Secrets({ url, token }: { url: string; token: string }) {
+function Secrets({ url, token, name }: { url: string; token: string; name: string }) {
   const [copied, setCopied] = useState('');
   return (
     <>
       {[
         { label: 'Token', code: token },
         { label: 'Address', code: url },
-        ...webhookExamples(url, token),
+        ...webhookExamples(url, token, name),
       ].map(({ label, code }) => (
         <figure key={label} className="copyable">
           <figcaption>

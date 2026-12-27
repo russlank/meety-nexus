@@ -1150,7 +1150,7 @@ test('messages: an app posts in a channel; owners add one, see its address once,
   // An owner renames it and replaces its address; the new one is shown once.
   await press('Edit Monitor');
   const editor = screen.getByRole('group', { name: 'Edit Monitor' });
-  fireEvent.change(within(editor).getByLabelText('App name'), { target: { value: 'Watcher' } });
+  fireEvent.change(within(editor).getByLabelText('Name'), { target: { value: 'Watcher' } });
   await act(async () => {
     fireEvent.click(within(editor).getByRole('button', { name: 'Save' }));
     await vi.advanceTimersByTimeAsync(0);
@@ -1159,7 +1159,7 @@ test('messages: an app posts in a channel; owners add one, see its address once,
   expect(within(apps).getByText('Watcher')).toBeInTheDocument();
   expect(within(editor).queryByRole('button', { name: 'Remove picture' })).toBeNull();
   await act(async () => {
-    fireEvent.click(within(editor).getByRole('button', { name: 'Replace address' }));
+    fireEvent.click(within(editor).getByRole('button', { name: 'Replace' }));
     await vi.advanceTimersByTimeAsync(0);
   });
   await act(async () => {
@@ -1167,17 +1167,14 @@ test('messages: an app posts in a channel; owners add one, see its address once,
     await vi.advanceTimersByTimeAsync(0);
   });
   expect(chats.changes).toContain('POST /conversations/c/webhooks/w1/token');
-  const shown = screen.getByRole('group', { name: 'New address of Watcher' });
+  // In the editor, shown until it closes.
+  const shown = within(editor).getByRole('group', { name: 'New address of Watcher' });
   expect(within(shown).getByText('n'.repeat(64))).toBeInTheDocument();
   await act(async () => {
-    fireEvent.click(within(shown).getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(apps).getByRole('button', { name: 'Done' }));
     await vi.advanceTimersByTimeAsync(0);
   });
   expect(screen.queryByText('n'.repeat(64))).toBeNull();
-  await act(async () => {
-    fireEvent.click(within(editor).getByRole('button', { name: 'Done' }));
-    await vi.advanceTimersByTimeAsync(0);
-  });
   expect(screen.queryByRole('group', { name: 'Edit Watcher' })).toBeNull();
   await act(async () => {
     fireEvent.click(within(apps).getByRole('button', { name: 'Remove' }));

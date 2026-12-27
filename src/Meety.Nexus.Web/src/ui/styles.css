@@ -718,6 +718,30 @@ form.callpanel {
   text-align: center;
 }
 
+/* An app being edited: its rows in a quiet panel under it. */
+.appeditor {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 12px 16px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.appeditor > form {
+  padding-bottom: 8px;
+}
+
+.appeditor > :is(div, section):last-of-type,
+.appeditor .newapp {
+  border-bottom: 0;
+}
+
+.appeditor .newapp {
+  padding-top: 4px;
+}
+
 /* The address of a new app, shown once. */
 .newapp {
   display: grid;
@@ -732,8 +756,8 @@ form.callpanel {
 
 .copyable {
   display: grid;
-  gap: 4px;
-  margin: 0;
+  gap: 6px;
+  margin: 0 0 8px;
 }
 
 .copyable figcaption {
@@ -743,12 +767,18 @@ form.callpanel {
   gap: 8px;
 }
 
-.copyable pre {
+/* Tokens and examples in the dark frames of code blocks, as in messages. */
+.copyable pre,
+.copyable > code {
+  display: block;
   margin: 0;
-  padding: 8px;
+  padding: 10px 12px;
   overflow-x: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--mn-code-border);
   border-radius: 8px;
+  background: var(--mn-code);
+  color: var(--mn-on-code);
+  color-scheme: dark; /* Its scroll bars too. */
 }
 
 .copyable pre code {

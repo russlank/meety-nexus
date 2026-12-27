@@ -21,10 +21,14 @@ All notable changes are recorded here. The format follows
   once, the old one stops at once); owners give it a picture, shown beside its messages. Without one it shows letters.
   Client API: `PATCH`, `POST …/token`, `PUT`/`DELETE …/picture` and `GET …/picture/{version}` on
   `/conversations/{id}/webhooks/{webhook}`, and `picture` on apps and webhooks; Admin API: `PATCH /webhooks/{id}` and
-  `POST /webhooks/{id}/token`. Nexus Admin has **Rename** and **Replace address** on **Webhooks**.
+  `POST /webhooks/{id}/token`. Nexus Admin has **Rename** and **Replace address** on **Webhooks**. In the web client,
+  **Edit** opens the name, the picture and the address as rows under the app; a replaced address is shown there.
+- Web and Nexus Admin: the examples of a webhook say hello in its name ("Hello from **Builds** via **curl**").
 
 ### Changed
 
+- Web and Nexus Admin: code blocks are dark in both themes, in messages and in the tokens and examples of webhooks,
+  with room above and below them in messages (UI library 0.12.0).
 - Web: people are round everywhere; groups and channels keep the rounded square; apps (webhooks) have sharper
   corners, beside their messages too (UI library 0.11.0).
 - Huddles: the start of a huddle is told (news, device wakes, the web client's notification) at the level `mentions`

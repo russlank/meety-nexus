@@ -544,6 +544,13 @@ form.callpanel {
   white-space: nowrap;
 }
 
+/* The topic stays on one line: the header keeps its height. */
+.panetitle .small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .mn-chat-header .back {
   display: none;
 }
@@ -552,6 +559,19 @@ form.callpanel {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+/* Phones: the members button shows the faces and the count; the words stay its name. The title
+   keeps the room. */
+@media (max-width: 560px) {
+  .members-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .older {

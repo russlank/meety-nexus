@@ -23,6 +23,8 @@ All notable changes are recorded here. The format follows
 
 ### Fixed
 
+- Web on phones: the header of a group or channel no longer crowds its name. The members button shows the
+  faces and the count (its name stays "Members (n)"), and the topic keeps to one line.
 - Huddles: **Remove guests** no longer reports success when Meety did not disconnect every guest. It answers
   `503 guest-removal-unconfirmed`, the web client says so, and trying again is safe; the links stay withdrawn. Only
   connections of the huddle's own meeting are touched, and whoever is a member now stays.

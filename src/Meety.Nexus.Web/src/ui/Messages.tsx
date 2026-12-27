@@ -211,7 +211,7 @@ export function MessagesPage({
                       <PersonAvatar key={user.id} person={user} size="small" shape="round" />
                     ))}
                   </AvatarStack>
-                  {`Members (${details.members.length})`}
+                  <span className="members-text">{`Members (${details.members.length})`}</span>
                 </span>
               </Button>
             )}

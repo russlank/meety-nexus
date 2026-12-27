@@ -10,6 +10,8 @@ All notable changes are recorded here. The format follows
 
 - Web: groups and channels with a running huddle are listed first, under **Huddles now**, with who is in it
   (members and guests), so a huddle is seen without opening its conversation.
+- Web: who is connected is marked in messages too: in the list of conversations, at their messages, and as
+  **Connected** in the members of groups, channels and direct conversations.
 
 ### Changed
 

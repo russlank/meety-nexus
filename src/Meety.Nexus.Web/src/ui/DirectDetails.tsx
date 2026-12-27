@@ -4,6 +4,7 @@ import { ConversationActions } from './ConversationActions';
 import { NotifyChoice } from './NotifyChoice';
 import { Icon } from './icons';
 import { PersonAvatar } from './PersonAvatar';
+import { useOnline } from './presence';
 import { chatTitle } from './texts';
 
 /** A direct conversation: the other person, and clearing or deleting it. */
@@ -25,6 +26,7 @@ export function DirectDetails({
   /** After deleting. */
   onGone: () => void;
 }) {
+  const online = useOnline();
   const others = details.members.filter(({ user }) => user.id !== me);
   return (
     <div className="members-page">
@@ -37,7 +39,9 @@ export function DirectDetails({
           <PersonRow
             key={user.id}
             title={user.displayName}
-            subtitle={user.loginName}
+            subtitle={[user.loginName && `@${user.loginName}`, online.has(user.id) && 'Connected']
+              .filter(Boolean)
+              .join(' · ')}
             avatar={<PersonAvatar person={user} size="compact" />}
           />
         ))}

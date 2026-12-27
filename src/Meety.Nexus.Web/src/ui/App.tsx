@@ -22,6 +22,7 @@ import { DevicesPage } from './Devices';
 import { HistoryPage } from './History';
 import { Icon, type IconName } from './icons';
 import { MessagesPage, type ShownChat } from './Messages';
+import { OnlineContext } from './presence';
 import { NewMeeting } from './NewMeeting';
 import { SettingsPage } from './Settings';
 import { SignIn } from './SignIn';
@@ -348,17 +349,19 @@ function Workspace({
           onMessage={messagesOn ? message : undefined}
         />
       ) : page === 'messages' && user ? (
-        <MessagesPage
-          client={client}
-          me={user.id}
-          state={conversations}
-          contacts={state.contacts}
-          connected={connected}
-          shown={chat}
-          onShow={setChat}
-          notices={notices}
-          filesOn={!!state.own?.features.attachments}
-        />
+        <OnlineContext.Provider value={state.online}>
+          <MessagesPage
+            client={client}
+            me={user.id}
+            state={conversations}
+            contacts={state.contacts}
+            connected={connected}
+            shown={chat}
+            onShow={setChat}
+            notices={notices}
+            filesOn={!!state.own?.features.attachments}
+          />
+        </OnlineContext.Provider>
       ) : (
         <div className="stage">
           {notices}

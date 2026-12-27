@@ -1005,6 +1005,22 @@ test('messages: a channel is found, joined, shown with its topic, and read-only 
   expect(screen.queryByLabelText('New message')).toBeNull();
 });
 
+test('messages: who is connected is marked in the list and at their messages', async () => {
+  await withChats();
+  server.online = [carol.id];
+  await act(() => server.event('presence'));
+  await goTo('Messages');
+  await wait(0);
+  const line = screen.getByRole('button', { name: 'Carol' });
+  expect(line.querySelector('[data-online]')).not.toBeNull();
+  await press('Carol');
+  const chat = screen.getByRole('region', { name: 'Carol' });
+  expect(chat.querySelector('.mn-message [data-online]')).not.toBeNull();
+  server.online = [];
+  await act(() => server.event('presence'));
+  expect(line.querySelector('[data-online]')).toBeNull();
+});
+
 test('messages: running huddles are listed first, with who is in them', async () => {
   const chats = await withChats();
   const [line] = chats.list;

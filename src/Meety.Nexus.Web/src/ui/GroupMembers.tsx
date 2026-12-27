@@ -19,6 +19,7 @@ import { channelNameLength, topicLength } from './ChannelBrowser';
 import { groupNameLength } from './NewConversation';
 import { PeoplePicker } from './PeoplePicker';
 import { PersonAvatar } from './PersonAvatar';
+import { useOnline } from './presence';
 import { chatTitle } from './texts';
 import { useAction } from './useAction';
 
@@ -44,6 +45,7 @@ export function GroupMembers({
   /** After leaving or deleting. */
   onLeft: () => void;
 }) {
+  const online = useOnline();
   const { id } = chat;
   const owner = details.role === 'owner';
   const [name, setName] = useState(details.name ?? '');
@@ -132,7 +134,14 @@ export function GroupMembers({
             <PersonRow
               key={user.id}
               title={mine ? `${user.displayName} (you)` : user.displayName}
-              subtitle={role === 'owner' ? <Tag>Owner</Tag> : undefined}
+              subtitle={
+                role === 'owner' || online.has(user.id) ? (
+                  <>
+                    {role === 'owner' && <Tag>Owner</Tag>}
+                    {online.has(user.id) && <span className="online">Connected</span>}
+                  </>
+                ) : undefined
+              }
               avatar={<PersonAvatar person={user} size="compact" />}
               actions={
                 owner &&

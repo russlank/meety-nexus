@@ -55,6 +55,7 @@ export function MessagesPage({
   const openId = shown && 'id' in shown ? shown.id : null;
   useEffect(() => (openId ? client.openConversation(openId) : undefined), [client, openId]);
   useEffect(() => client.watchContacts(), [client]);
+  useEffect(() => client.watchOnline(), [client]);
   /** The thread beside a conversation: it belongs to that conversation only. */
   const [threadOf, setThreadOf] = useState<{ chat: string; root: string } | null>(null);
   const root =

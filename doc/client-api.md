@@ -1610,7 +1610,7 @@ connected. Highlight mentions of the own user; the text stays as typed.
   sentence unless a member's login name ends so. `@channel` and `@here` count only in channels.
 - **Levels:** `notify` in a conversation is the own user's choice: `all` (the default of direct conversations and
   groups), `mentions` (the default of channels) or `nothing`. With `mentions`, only messages that mention the own
-  user by name or with `@channel`, and replies in their own threads, notify; `@here` notifies the open clients that
+  user by name or with `@channel`, replies in their own threads, and the start of a huddle notify; `@here` notifies the open clients that
   see it and never wakes a device. Unread counts stay as they are. Change it with
   `PUT /conversations/{id}/notifications`; the other devices get an event `conversations`.
 - **Wakes** follow the level: see [Wakes](#wakes). A client's own notices, such as a sound or a notification of
@@ -1915,7 +1915,7 @@ switched on a provider. The only one so far is `web-push`, for browsers.
   `GET /devices/current/news` and show one notification per conversation, replacing an earlier one; a call wake
   asks the same, so show only what changed. While a client holds its event stream it shows new messages itself.
 - It comes once per device and huddle when somebody else starts a [huddle](#huddles) in a conversation whose level
-  is `all`, after the device has had no event stream for 10 seconds, within 10 minutes of the start and while the
+  is `all` or `mentions`, after the device has had no event stream for 10 seconds, within 10 minutes of the start and while the
   user is not in it. `huddles` of `GET /devices/current/news` names it (`id`, `conversation`, `kind`, `startedBy`):
   show it quietly, without sound, and never the name of the conversation.
 - `GET /devices/current/notifications` lists the providers. Register again

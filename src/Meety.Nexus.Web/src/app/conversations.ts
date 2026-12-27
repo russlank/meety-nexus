@@ -462,7 +462,7 @@ export class Conversations {
       huddle &&
       !running.has(huddle.id) &&
       !huddle.youAreIn &&
-      notify === 'all' &&
+      notify !== 'nothing' &&
       this.#fromOthers(huddle.startedBy) &&
       id !== looking
         ? [

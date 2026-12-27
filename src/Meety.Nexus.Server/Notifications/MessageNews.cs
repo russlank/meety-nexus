@@ -12,7 +12,7 @@ namespace Meety.Nexus.Server.Notifications;
 /// <param name="Count">How many, at most 99.</param>
 public sealed record ConversationNews(Guid Id, ConversationKind Kind, string Sender, int Count);
 
-/// <summary>A huddle that somebody started in a group or channel of the user, who wants all its messages: as a woken device
+/// <summary>A huddle that somebody started in a group or channel of the user, who has not turned its notifications off: as a woken device
 /// may show it, quietly. Never the name of the conversation.</summary>
 /// <param name="Id">Of the huddle.</param>
 /// <param name="Conversation">Where it runs.</param>
@@ -155,8 +155,8 @@ public sealed class MessageNews(IDbContextFactory<NexusDbContext> contexts, Devi
         }
     }
 
-    /// <summary>Huddles that started while the device was not connected and run still, in conversations whose messages the
-    /// user all wants, started by somebody else, and not joined by the user. The newest first.</summary>
+    /// <summary>Huddles that started while the device was not connected and run still, in conversations whose notifications the
+    /// user has not turned off, started by somebody else, and not joined by the user. The newest first.</summary>
     public async Task<IReadOnlyList<HuddleNews>> HuddlesForAsync(SignedInDevice device, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(device);
@@ -168,7 +168,7 @@ public sealed class MessageNews(IDbContextFactory<NexusDbContext> contexts, Devi
         {
             return await (
                 from member in database.ConversationMembers
-                where member.UserId == me && member.Notify == NotifyLevel.All
+                where member.UserId == me && member.Notify != NotifyLevel.Nothing
                 join huddle in database.Huddles on member.ConversationId equals huddle.ConversationId
                 where huddle.State == HuddleState.Running && huddle.ReadyAt > since && huddle.StartedBy != me
                     && !database.HuddlePeople.Any(person => person.HuddleId == huddle.Id && person.UserId == me && person.Present)
@@ -182,7 +182,7 @@ public sealed class MessageNews(IDbContextFactory<NexusDbContext> contexts, Devi
     }
 
     /// <summary>For each device with a registration of a working provider, whose user wants it, and each huddle that started
-    /// at least <see cref="HuddleDelay"/> ago in a conversation whose messages the user all wants: what a wake needs. Whether
+    /// at least <see cref="HuddleDelay"/> ago in a conversation whose notifications the user has not turned off: what a wake needs. Whether
     /// the device was connected meanwhile is for the caller to check.</summary>
     internal async Task<List<HuddleWake>> HuddleCandidatesAsync(string[] providers, CancellationToken cancellationToken)
     {
@@ -199,7 +199,7 @@ public sealed class MessageNews(IDbContextFactory<NexusDbContext> contexts, Devi
                 join user in database.Users on device.UserId equals user.Id
                 where user.NotifiesMessages && !user.Disabled
                 join member in database.ConversationMembers on user.Id equals member.UserId
-                where member.Notify == NotifyLevel.All
+                where member.Notify != NotifyLevel.Nothing
                 join huddle in database.Huddles on member.ConversationId equals huddle.ConversationId
                 where huddle.State == HuddleState.Running && huddle.ReadyAt > since && huddle.ReadyAt <= until && huddle.StartedBy != user.Id
                     && !database.HuddlePeople.Any(person => person.HuddleId == huddle.Id && person.UserId == user.Id && person.Present)

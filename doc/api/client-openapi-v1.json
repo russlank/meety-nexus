@@ -8673,7 +8673,7 @@
             "description": "The display name of whoever started it."
           }
         },
-        "description": "A huddle that somebody started in a group or channel of the user, who wants all its messages: as a woken device may show it, quietly. Never the name of the conversation."
+        "description": "A huddle that somebody started in a group or channel of the user, who has not turned its notifications off: as a woken device may show it, quietly. Never the name of the conversation."
       },
       "HuddleState": {
         "enum": [

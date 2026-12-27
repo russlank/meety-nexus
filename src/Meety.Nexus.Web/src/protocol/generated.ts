@@ -490,7 +490,7 @@ export interface HuddleItem {
   guests: number;
 }
 
-/** A huddle that somebody started in a group or channel of the user, who wants all its messages: as a woken device may show it, quietly. Never the name of the conversation. */
+/** A huddle that somebody started in a group or channel of the user, who has not turned its notifications off: as a woken device may show it, quietly. Never the name of the conversation. */
 export interface HuddleNews {
   /** Of the huddle. */
   id: string;

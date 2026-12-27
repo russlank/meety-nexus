@@ -11,6 +11,11 @@ All notable changes are recorded here. The format follows
 - Web: groups and channels with a running huddle are listed first, under **Huddles now**, with who is in it
   (members and guests), so a huddle is seen without opening its conversation.
 
+### Changed
+
+- Huddles: the start of a huddle is told (news, device wakes, the web client's notification) at the level `mentions`
+  too, the default of channels; only `nothing` keeps it quiet.
+
 ### Fixed
 
 - Huddles: **Remove guests** no longer reports success when Meety did not disconnect every guest. It answers

@@ -193,11 +193,12 @@ public sealed class HuddleTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task MembersWhoWantAllMessages_HearOfTheStart_OthersNot()
+    public async Task MembersWhoGetNotifications_HearOfTheStart_OthersNot()
     {
         await using Scene scene = await SceneAsync();
         Guid group = await GroupAsync(scene);
-        Assert.Equal(HttpStatusCode.NoContent, (await scene.Carol.PutAsync($"/api/v1/conversations/{group}/notifications", new { level = "mentions" })).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Bob.PutAsync($"/api/v1/conversations/{group}/notifications", new { level = "mentions" })).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Carol.PutAsync($"/api/v1/conversations/{group}/notifications", new { level = "nothing" })).Status);
         Guid huddle = (await StartAsync(scene.Alice, group)).Body.GetProperty("id").GetGuid();
 
         JsonElement told = Assert.Single((await scene.Bob.GetAsync("/api/v1/devices/current/news")).Body.GetProperty("huddles").EnumerateArray());

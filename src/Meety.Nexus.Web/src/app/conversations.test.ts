@@ -681,7 +681,7 @@ test('deleting asks the server and looks again', async () => {
   stop();
 });
 
-test('a huddle that another member starts is told once, where the user wants all messages', async () => {
+test('a huddle that another member starts is told once, unless notifications are off', async () => {
   const { api, answers } = fakeApi();
   const started: string[] = [];
   const conversations = new Conversations(
@@ -713,14 +713,22 @@ test('a huddle that another member starts is told once, where the user wants all
     activeHuddle,
   });
   conversations.watch();
-  answers.list = [group('g', 'all', null), group('h', 'mentions', null)];
+  answers.list = [
+    group('g', 'all', null),
+    group('h', 'mentions', null),
+    group('n', 'nothing', null),
+  ];
   conversations.follow(1);
   await settle(); // The first list tells nothing.
-  answers.list = [group('g', 'all', huddle('x')), group('h', 'mentions', huddle('y'))];
+  answers.list = [
+    group('g', 'all', huddle('x')),
+    group('h', 'mentions', huddle('y')),
+    group('n', 'nothing', huddle('w')),
+  ];
   conversations.follow(2);
   await settle();
   answers.list = [group('g', 'all', huddle('x')), group('h', 'all', huddle('z', alice))];
   conversations.follow(3);
   await settle();
-  expect(started).toEqual(['x']); // Not again, not where only mentions count, not the own one.
+  expect(started).toEqual(['x', 'y']); // Not again, not where notifications are off, not the own one.
 });

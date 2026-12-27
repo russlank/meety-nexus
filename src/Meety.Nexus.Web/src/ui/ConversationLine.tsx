@@ -1,7 +1,7 @@
 import { Avatar, AvatarStack, ConversationItem, plainMessage } from '@meety-labs/ui';
 import type { ChatMessage, ConversationSummary } from '../app';
 import { PersonAvatar } from './PersonAvatar';
-import { conversationTitle, filesText, huddleEntryText, peopleText, whenText } from './texts';
+import { conversationTitle, filesText, huddleEntryText, huddlePeopleText, whenText } from './texts';
 
 /** The people of a conversation, its name, the newest message and what is unread. */
 export function ConversationLine({
@@ -28,7 +28,7 @@ export function ConversationLine({
   const preview = huddle
     ? huddle.state === 'starting'
       ? 'Huddle starting…'
-      : `Huddle now · ${peopleText(huddle.count)}`
+      : `${huddle.youAreIn ? 'You are in the huddle' : 'Huddle now'} · ${huddlePeopleText(huddle.count, huddle.guests)}`
     : !last
       ? 'No messages yet.'
       : last.deletedAt

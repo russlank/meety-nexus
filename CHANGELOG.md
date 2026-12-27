@@ -6,6 +6,11 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Web: groups and channels with a running huddle are listed first, under **Huddles now**, with who is in it
+  (members and guests), so a huddle is seen without opening its conversation.
+
 ### Fixed
 
 - Huddles: **Remove guests** no longer reports success when Meety did not disconnect every guest. It answers

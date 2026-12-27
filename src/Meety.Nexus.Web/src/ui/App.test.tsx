@@ -1005,6 +1005,35 @@ test('messages: a channel is found, joined, shown with its topic, and read-only 
   expect(screen.queryByLabelText('New message')).toBeNull();
 });
 
+test('messages: running huddles are listed first, with who is in them', async () => {
+  const chats = await withChats();
+  const [line] = chats.list;
+  if (!line) throw new Error('No conversation');
+  Object.assign(line, {
+    kind: 'group',
+    name: 'Design',
+    version: 2,
+    activeHuddle: {
+      id: 'h',
+      state: 'running',
+      startedBy: carol,
+      startedAt: '2026-12-21T10:00:00Z',
+      endsAt: null,
+      people: [carol.id, 'u2'],
+      count: 2,
+      guests: 1,
+      youAreIn: false,
+    },
+  });
+  await act(() => server.event('conversations'));
+  await wait(0);
+  await goTo('Messages');
+  const now = screen.getByRole('list', { name: 'Huddles now' });
+  expect(within(now).getByText('Design')).toBeInTheDocument();
+  expect(within(now).getByText('Huddle now · 2 people · 1 guest')).toBeInTheDocument();
+  expect(screen.queryByRole('list', { name: 'Direct and groups' })).toBeNull();
+});
+
 test('messages: an app posts in a channel; owners add one, see its address once, and delete its messages', async () => {
   const chats = await withChats();
   const [line] = chats.list;

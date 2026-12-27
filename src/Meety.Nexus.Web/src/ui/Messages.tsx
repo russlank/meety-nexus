@@ -85,8 +85,13 @@ export function MessagesPage({
       : details?.channel?.archivedAt
         ? archivedText
         : undefined;
-  const channels = state.list?.filter(({ kind }) => kind === 'channel') ?? [];
-  const others = state.list?.filter(({ kind }) => kind !== 'channel') ?? [];
+  // Conversations with a running huddle come first, once: otherwise the huddle is easy to miss.
+  const list = state.list ?? [];
+  const running = ({ kind, activeHuddle }: (typeof list)[number]) =>
+    kind !== 'direct' && !!activeHuddle;
+  const huddlesNow = list.filter(running);
+  const channels = list.filter((item) => item.kind === 'channel' && !running(item));
+  const others = list.filter((item) => item.kind !== 'channel' && !running(item));
   const line = (item: (typeof others)[number]) => (
     <li key={item.id}>
       <ConversationLine
@@ -276,6 +281,14 @@ export function MessagesPage({
           </div>
           {!state.list && <EmptyState>Loading…</EmptyState>}
           {state.list?.length === 0 && <EmptyState>No conversations yet.</EmptyState>}
+          {huddlesNow.length > 0 && (
+            <>
+              <ListHeader>Huddles now</ListHeader>
+              <ul className="conversations" aria-label="Huddles now">
+                {huddlesNow.map(line)}
+              </ul>
+            </>
+          )}
           {channels.length > 0 && (
             <>
               <ListHeader>Channels</ListHeader>

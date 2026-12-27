@@ -12,16 +12,19 @@ export function ListTop({
   onNew: () => void;
   onChannels: () => void;
 }) {
-  const { folded, toggle } = useSidebarFold();
+  const { folded, foldable, toggle } = useSidebarFold();
   const buttons = (
     <>
       <IconButton label="New conversation" icon={<Icon name="group" />} onClick={onNew} />
       <IconButton label="Channels" icon={<Icon name="channel" />} onClick={onChannels} />
-      <IconButton
-        label={folded ? 'Unfold the list' : 'Fold the list'}
-        icon={<Icon name={folded ? 'unfold' : 'fold'} />}
-        onClick={toggle}
-      />
+      {/* Not where the list is the whole page, as on phones: it cannot fold there. */}
+      {foldable && (
+        <IconButton
+          label={folded ? 'Unfold the list' : 'Fold the list'}
+          icon={<Icon name={folded ? 'unfold' : 'fold'} />}
+          onClick={toggle}
+        />
+      )}
     </>
   );
   return folded ? (

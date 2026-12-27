@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import {
   Button,
   ChatPane,
+  CodeViewer,
   Composer,
   DayDivider,
   EmptyState,
@@ -9,6 +10,7 @@ import {
   IconButton,
   MessageRow,
   TypingIndicator,
+  type ViewedCode,
 } from '@meety-labs/ui';
 import { EditConflict, type TimelineState } from '../app';
 import { Icon } from './icons';
@@ -67,6 +69,8 @@ export interface TimelineActions {
   fileUrl: FileUrl;
   /** Where the picture of an app is, if it has one. */
   appPicture: AppPicture;
+  /** Copies code from a code block. */
+  copy: (text: string) => Promise<void>;
   /** Missing where the server takes no files. */
   onAttach?: ((files: File[]) => void) | undefined;
   onDetach: (key: string) => void;
@@ -116,6 +120,7 @@ export function TimelineView({
   bar?: ReactNode;
 }) {
   const { messages, outbox, loaded, gone, older, typing, files, editFiles } = timeline;
+  const [code, setCode] = useState<ViewedCode | null>(null);
   /** `revision`: of an edit, the content revision it began from; it stays while other devices change the message, so
    * saving cannot overwrite what this person has not seen. After a conflict it is the one shown with it. */
   const [open, setOpenState] = useState<{
@@ -167,6 +172,7 @@ export function TimelineView({
         message={message}
         fileUrl={actions.fileUrl}
         appPicture={actions.appPicture}
+        onOpenCode={setCode}
         me={me}
         mentions={mentions}
         ownsConversation={owner}
@@ -306,6 +312,7 @@ export function TimelineView({
             <p className="small chatempty">No messages yet. Say hello.</p>
           )}
           {rows}
+          <CodeViewer code={code} onClose={() => setCode(null)} onCopy={actions.copy} />
           {outbox.map(({ requestId, text, attachments, refused }) => (
             <MessageRow
               key={requestId}

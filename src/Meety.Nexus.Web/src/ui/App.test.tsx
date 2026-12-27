@@ -18,6 +18,8 @@ let server: FakeServer;
 let sound: FakeSound;
 let notifications: FakeNotifications;
 let visible = true;
+/** What the app copied. */
+let copied: string[] = [];
 
 const open = (becomesMeeting = false, history = page(1, []), soundReady = true) => {
   vi.useFakeTimers();
@@ -27,7 +29,19 @@ const open = (becomesMeeting = false, history = page(1, []), soundReady = true) 
   sound.ready = soundReady;
   notifications = new FakeNotifications();
   visible = true;
-  const platform = fakePlatform({ becomesMeeting, notifications, isVisible: () => visible }, sound);
+  copied = [];
+  const platform = fakePlatform(
+    {
+      becomesMeeting,
+      notifications,
+      isVisible: () => visible,
+      copy: (text) => {
+        copied.push(text);
+        return Promise.resolve();
+      },
+    },
+    sound,
+  );
   const client = new Client(new Api({ fetch: server.fetch }), platform, () => 0.5);
   render(
     <StrictMode>
@@ -932,6 +946,26 @@ test('messages: unread ones are counted, read when shown, and answered', async (
   expect(within(chat).getByText('Yes, at 12.')).toBeInTheDocument();
   expect(chats.changes).toContain('POST /conversations/k/messages');
   expect(screen.queryByText('Sending…')).toBeNull();
+});
+
+test('messages: a code block opens in the viewer, which copies it as the app copies', async () => {
+  await withChats(1);
+  await goTo('Messages');
+  await press('Carol, 1 unread');
+  const field = screen.getByLabelText('New message');
+  fireEvent.change(field, { target: { value: '```cs\nvar a = 1;\n```' } });
+  await act(async () => {
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  await press('Open the code');
+  const viewer = screen.getByRole('dialog', { name: 'C#' });
+  await act(async () => {
+    fireEvent.click(within(viewer).getByRole('button', { name: 'Copy' }));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(copied).toEqual(['var a = 1;']);
+  expect(within(viewer).getByText('Copied.')).toBeInTheDocument();
 });
 
 test('messages: from a contact to the conversation with them', async () => {

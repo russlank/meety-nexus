@@ -15,6 +15,7 @@ import {
   ReactionBar,
   Tag,
   ThreadSummary,
+  type ViewedCode,
 } from '@meety-labs/ui';
 import type { App, Attachment, ChatMessage, DraftFile } from '../app';
 import { download } from './download';
@@ -43,6 +44,7 @@ export function TimelineMessage({
   message,
   fileUrl,
   appPicture,
+  onOpenCode,
   me,
   continued,
   open,
@@ -62,6 +64,8 @@ export function TimelineMessage({
   message: ChatMessage;
   fileUrl: FileUrl;
   appPicture: AppPicture;
+  /** Opens a code block of the message larger. */
+  onOpenCode: (code: ViewedCode) => void;
   me: string;
   continued: boolean;
   open: MessageMode | null;
@@ -247,7 +251,12 @@ export function TimelineMessage({
             'This message was deleted.'
           ) : known ? (
             text ? (
-              <MessageText text={text} me={mentions?.me} channel={mentions?.channel} />
+              <MessageText
+                text={text}
+                me={mentions?.me}
+                channel={mentions?.channel}
+                onOpenCode={onOpenCode}
+              />
             ) : null
           ) : (
             'Not supported here.'

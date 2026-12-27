@@ -133,6 +133,7 @@ export function MessagesPage({
     onReact: client.react,
     fileUrl: (attachmentId, inline) => client.attachmentUrl(openId ?? '', attachmentId, inline),
     appPicture: (app) => appPictureAddress(openId ?? '', app.id, app.picture),
+    copy: client.copy,
     onAttach: filesOn ? (files) => client.attachFiles(files, inThread) : undefined,
     onDetach: (key) => client.detachFile(key, inThread),
   });

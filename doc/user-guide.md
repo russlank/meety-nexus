@@ -209,6 +209,8 @@ Under **Messages** you write to other people. Only the members of a conversation
   `-` or `1.` at the start of lines. With text selected, **Ctrl+B** (bold), **Ctrl+I** (italic), **Ctrl+E** (code) and
   **Ctrl+Shift+X** (struck through) add or remove the markers; on a Mac use **⌘**. **Shift+Enter** in a list starts
   the next item; in an empty item it ends the list. Headings, tables, pictures and HTML are shown as typed.
+- A block of code shows at most 12 lines in the conversation. Click or tap it, or **Show all**, to open it large, with
+  line numbers: **Copy**, **Wrap lines** and **Download** (a file named after its language, such as `code.cs`).
 - Web addresses in messages can be clicked. They open in a tab of their own, or in your browser in the app. Paste an
   address over selected text to make that text a link (`[text](https://example.com)`); a link shows its address when you point at
   it.

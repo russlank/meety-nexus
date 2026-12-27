@@ -23,6 +23,9 @@ All notable changes are recorded here. The format follows
   `/conversations/{id}/webhooks/{webhook}`, and `picture` on apps and webhooks; Admin API: `PATCH /webhooks/{id}` and
   `POST /webhooks/{id}/token`. Nexus Admin has **Rename** and **Replace address** on **Webhooks**. In the web client,
   **Edit** opens the name, the picture and the address as rows under the app; a replaced address is shown there.
+- Web: a code block opens large by a click or tap on it: line numbers, **Copy**, **Wrap lines** and **Download** (a
+  file named after its language). In the conversation a block shows at most 12 lines and does not scroll; a longer
+  one ends in **Show all N lines** (UI library 0.13.0).
 - Web and Nexus Admin: the examples of a webhook say hello in its name ("Hello from **Builds** via **curl**").
 
 ### Changed
@@ -36,6 +39,7 @@ All notable changes are recorded here. The format follows
 
 ### Fixed
 
+- Web on phones: the list has no fold button, where it cannot fold.
 - Web on phones: the huddle bar keeps its buttons together in one row below who is in it, and the guest links are
   under **Guests**, so the bar stays low.
 - Web on phones: the header of a group or channel no longer crowds its name. The members button shows the

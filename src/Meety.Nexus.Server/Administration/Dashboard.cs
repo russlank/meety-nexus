@@ -62,8 +62,8 @@ public sealed record DatabaseStatus(double AnswerMilliseconds, string Version, l
 /// <param name="Devices">That are signed in.</param>
 /// <param name="ConnectedDevices">With an open event stream. It does not say that somebody looks at them.</param>
 /// <param name="RemovedUsers">Deleted accounts, kept without anything personal so that their messages keep an author.</param>
-/// <param name="DevicesOnOlderKeys">Devices whose token is not signed with the current key: from before signing, or of a
-/// key that was replaced. They get a new token when they next connect; removing their key signs them out.</param>
+/// <param name="DevicesOnOlderKeys">Devices whose token is signed with a key that was replaced. They get a new token when
+/// they next connect; removing their key signs them out.</param>
 public sealed record AccountStatus(int Users, int DisabledUsers, int Devices, int ConnectedDevices, int RemovedUsers, int DevicesOnOlderKeys);
 
 /// <param name="Current">That are not over, the oldest first, at most 100.</param>
@@ -198,7 +198,7 @@ public sealed partial class Dashboard : IDisposable
             await database.Devices.CountAsync().ConfigureAwait(false),
             _streams.Devices.Count,
             await database.Users.IgnoreQueryFilters().CountAsync(user => user.RemovedAt != null).ConfigureAwait(false),
-            await database.Devices.CountAsync(device => device.TokenKey == null || device.TokenKey != _currentKey).ConfigureAwait(false));
+            await database.Devices.CountAsync(device => device.TokenKey != _currentKey).ConfigureAwait(false));
     }
 
     private async Task<(IReadOnlyList<OutcomeCount> Day, IReadOnlyList<OutcomeCount> Week)> OutcomesAsync(NexusDbContext database)

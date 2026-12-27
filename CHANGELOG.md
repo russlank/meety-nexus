@@ -6,6 +6,22 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
+Huddles seen at a glance, apps (webhooks) that can be edited, code blocks that open large, a web client for phones,
+and devices that must carry a signed token. Tested with Meety 0.7.0 and PostgreSQL 18.
+
+Upgrading: set `NEXUS_VERSION=0.7.0` (Kubernetes: `newTag` in the overlay); with `compose.meety.yaml` Meety comes as
+0.7.0 too. Back up before: the tables change (huddle members, apps, devices), and an older Nexus refuses them.
+**Devices that still have a token from before 0.6 are signed out** and need a new code: the dashboard of 0.6 counts
+them under "On an older key". Coming from 0.5, update to 0.6 first. Nexus 0.7 needs Meety 0.5.1 or later. The client
+contract is 0.7 and still works with 0.6 clients; the discovery document recommends Desktop 0.4.0.
+
+### Removed
+
+- Tokens and codes without a signature, from before 0.6, are refused by their form, before the database is asked;
+  devices that still had one are removed (migration `UnsignedDevicesRemoved`).
+
 ### Added
 
 - Web: groups and channels with a running huddle are listed first, under **Huddles now**, with who is in it
@@ -780,7 +796,8 @@ Tested with Meety 0.3.2 and PostgreSQL 18. How to begin:
 - The `arm64` image has not been tried on such a machine yet. It has the same
   application files as the one for `amd64`.
 
-[Unreleased]: https://github.com/russlank/meety-nexus/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/russlank/meety-nexus/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/russlank/meety-nexus/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/russlank/meety-nexus/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/russlank/meety-nexus/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/russlank/meety-nexus/compare/v0.4.8...v0.5.0

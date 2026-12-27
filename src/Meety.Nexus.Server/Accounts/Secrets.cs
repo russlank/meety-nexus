@@ -16,17 +16,17 @@ public enum SecretPurpose
     Email,
     AdminSetup,
 
-    /// <summary>The address of an incoming webhook. Never untagged, and never replaced: other programs keep it.</summary>
+    /// <summary>The address of an incoming webhook. Never replaced: other programs keep it.</summary>
     Webhook,
 
-    /// <summary>A guest link of a huddle. Never untagged: it came after signing.</summary>
+    /// <summary>A guest link of a huddle.</summary>
     HuddleGuest,
 }
 
 /// <summary>A token that may be what the database knows.</summary>
 /// <param name="Hash">Of the token as it is to be stored.</param>
 /// <param name="Former">Of the token as it was presented, if it is to be replaced; the database may still know that one.</param>
-/// <param name="Replacement">The token to use from now on, if the presented one is untagged or signed with an older key.</param>
+/// <param name="Replacement">The token to use from now on, if the presented one is signed with an older key.</param>
 /// <param name="KeyId">Of the key that signs the token stored.</param>
 public sealed record TokenCheck(byte[] Hash, byte[]? Former, string? Replacement, string KeyId);
 
@@ -67,10 +67,6 @@ public sealed class Secrets
         }
     }
 
-    /// <summary>Tokens and codes without a tag, from before signing, are still accepted when the database knows them, and
-    /// tokens are then replaced. The next minor release refuses them by their form.</summary>
-    public static bool AcceptsUntagged => true;
-
     /// <summary>Of the key that signs: the same for the same key, and says nothing about it.</summary>
     public string CurrentKeyId => _keys[0].Id;
 
@@ -90,13 +86,6 @@ public sealed class Secrets
     /// <returns><c>null</c> if it cannot be a token of this purpose.</returns>
     public TokenCheck? CheckToken(SecretPurpose purpose, string? token)
     {
-        if (token is { Length: RandomPartLength } && AcceptsUntagged && purpose is not (SecretPurpose.Webhook or SecretPurpose.HuddleGuest) && Base64Url.IsValid(token)
-            && Base64Url.DecodeFromChars(token) is { Length: RandomBytes } untagged)
-        {
-            string replacement = Token(purpose, untagged, _keys[0]);
-            return new TokenCheck(Hash(replacement), Hash(token), replacement, CurrentKeyId);
-        }
-
         if (token is not { Length: TokenLength } || !Base64Url.IsValid(token) || Base64Url.DecodeFromChars(token) is not { Length: RandomBytes + TagBytes } bytes)
         {
             return null;
@@ -164,11 +153,6 @@ public sealed class Secrets
         }
 
         string code = read.ToString();
-        if (code.Length == CodeRandomLength)
-        {
-            return AcceptsUntagged ? Hash(code) : null;
-        }
-
         if (code.Length != CodeRandomLength + CodeTagLength)
         {
             return null;

@@ -82,6 +82,9 @@ sequenceDiagram
 ```
 
 - The database holds only hashes of codes and tokens.
+- Every code and token carries a tag of the server's signing key (HMAC-SHA-256 over its purpose and random part).
+  Nexus checks the form and the tag in memory and asks the database only for those that pass; a token of a previous
+  key is replaced as the device connects (`Nexus-Token`, or a new cookie).
 - A user has at most one unused code from an administrator or an own device. Codes from mails are [apart](#e-mail). Unknown, used, replaced and expired codes get the same answer.
 - If two devices use a code at the same moment, the lock on the user lets one of them win.
 - A browser gets the token in a cookie that pages cannot read and that is sent only to this address. A program sends it as `Authorization: Bearer`. If that header is present, the cookie does not count.

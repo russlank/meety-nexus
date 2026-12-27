@@ -161,19 +161,19 @@ It says nothing about users.
 {
   "format": 1,
   "product": "meety-nexus",
-  "server": { "version": "0.6.0", "commit": "6c7f2b4501" },
+  "server": { "version": "0.7.0", "commit": "6c7f2b4501" },
   "installation": { "name": "Example" },
-  "apis": { "client": { "base": "/api/v1", "contract": "0.6", "oldest": "0.6" } },
+  "apis": { "client": { "base": "/api/v1", "contract": "0.7", "oldest": "0.6" } },
   "clients": {
     "web": { "url": "https://nexus.example.com/" },
     "desktop": {
       "minimum": "0.3.0",
-      "recommended": "0.3.0",
+      "recommended": "0.4.0",
       "releases": "https://github.com/russlank/meety-nexus-desktop/releases",
-      "downloads": [{ "platform": "windows-x64", "kind": "installer", "url": "https://…/meety-nexus-desktop-setup-0.3.0-x64.exe" }]
+      "downloads": [{ "platform": "windows-x64", "kind": "installer", "url": "https://…/meety-nexus-desktop-setup-0.4.0-x64.exe" }]
     }
   },
-  "links": { "guide": "https://github.com/russlank/meety-nexus/blob/v0.6.0/doc/client-api.md" }
+  "links": { "guide": "https://github.com/russlank/meety-nexus/blob/v0.7.0/doc/client-api.md" }
 }
 ```
 
@@ -202,7 +202,7 @@ as a [JSON Schema](api/discovery-v1.schema.json).
 `If-None-Match`, which answers `304` when nothing changed.
 
 **Who is asking.** Send `Nexus-Client: <kind>/<version> contract=<major.minor>` with every request of the API, such
-as `Nexus-Client: desktop/0.3.0 contract=0.6`. The server only counts requests by kind and contract, and logs it when
+as `Nexus-Client: desktop/0.4.0 contract=0.7`. The server only counts requests by kind and contract, and logs it when
 an event stream begins; it refuses nothing because of it.
 
 ### Signing in
@@ -239,7 +239,7 @@ sequenceDiagram
   looks anything up. Treat both as opaque text.
 - **`Nexus-Token`:** an answer with this header carries the token to use from now on, for example after the operator
   replaced the server's key. Store it at once, in place of the old one; requests already on their way with the old
-  one still work. Tokens from before 0.6 (43 characters) are replaced like this and refused from 0.7.
+  one still work. Tokens from before 0.6 (43 characters) are refused: such a device signs in again.
 - **Choose the token yourself**, so that a lost answer does no harm: send `token` with the code, 32 random
   bytes from the random generator of the system as base64url without padding (43 characters). The answer has the
   whole token, which you keep. Repeat the same request until there is an answer. It gives the same device and token,
@@ -293,8 +293,8 @@ The examples use `curl` with `$NEXUS_URL` and `$TOKEN`, and JavaScript for brows
 React Native. The JavaScript shares one helper that follows [Repeating requests](#repeating-requests):
 
 ```js
-const CONTRACT = '0.6'; // The contract of the Client API this client was written for.
-const CLIENT = { kind: 'desktop', version: '0.3.0' }; // This client, as the discovery document names clients.
+const CONTRACT = '0.7'; // The contract of the Client API this client was written for.
+const CLIENT = { kind: 'desktop', version: '0.4.0' }; // This client, as the discovery document names clients.
 const urn = 'urn:meety-nexus:';
 
 /** -1, 0 or 1 for versions like 0.5 or 0.2.3, by their numbers. */
@@ -402,7 +402,7 @@ sequenceDiagram
 
 - **Normalize the address once:** `https://`, no trailing `/`, the path prefix if Nexus runs under one. Store it as
   the key of everything that belongs to this server.
-- **The rule.** A client knows the contract it was written for (`0.6`) and its own version:
+- **The rule.** A client knows the contract it was written for (`0.7`) and its own version:
   - its contract is older than `apis.client.oldest`, or its version is below `clients.<kind>.minimum`: it does not
     work. Say "Update", with `releases` or `downloads`, and do not sign in;
   - its version is below `recommended`: it works; show a quiet notice;

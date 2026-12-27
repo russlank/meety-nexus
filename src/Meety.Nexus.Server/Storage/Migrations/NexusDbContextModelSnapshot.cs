@@ -671,6 +671,7 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .HasColumnName("token_hash");
 
                     b.Property<string>("TokenKey")
+                        .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("token_key");

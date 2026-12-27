@@ -492,17 +492,17 @@ docker compose up -d --wait
   [Restore](operations.md#restore).
 - Compare your `.env` with the preset after an update; the changelog names new
   settings.
-- Coming from 0.5: add `NEXUS_SIGNING_KEY`, see [Replacing the signing key](#replacing-the-signing-key).
+- Coming from 0.5: add `NEXUS_SIGNING_KEY` and go through 0.6, see [Replacing the signing key](#replacing-the-signing-key).
 
 | `NEXUS_VERSION` | Follows |
 |---|---|
-| `0.6.0` | Nothing. Recommended |
-| `0.6` | Every release of 0.6. They can change the tables. Only with backups that you have tried |
+| `0.7.0` | Nothing. Recommended |
+| `0.7` | Every release of 0.7. They can change the tables. Only with backups that you have tried |
 | `latest` | Every release. Only with backups that you have tried |
 
 ### Which Meety
 
-**Nexus 0.6 needs Meety 0.5.1 or later;** `compose.meety.yaml` starts Meety 0.5.1. Nexus 0.5 needs Meety 0.5: calls use its meetings by reference and admissions, which
+**Nexus 0.7 needs Meety 0.5.1 or later;** `compose.meety.yaml` starts Meety 0.7.0. Nexus 0.5 needs Meety 0.5: calls use its meetings by reference and admissions, which
 Meety 0.4 does not have. Nexus reports an older Meety on the dashboard.
 
 - **Updating: Meety first, then Nexus.** With `compose.meety.yaml` both come
@@ -513,6 +513,8 @@ Other pairs that were tried:
 
 | Nexus | Meety | Result |
 |---|---|---|
+| 0.7.0 | 0.7.0 | Works (the tests against Meety) |
+| 0.7.0 | 0.5.1 | Works (the tests against Meety until the release) |
 | 0.6.0 | 0.5.1 | Works (the tests against Meety) |
 | 0.5.1 | 0.5.0 | Works (the tests against Meety) |
 | 0.1.0 | 0.4.0 | Works |
@@ -527,8 +529,10 @@ release. After every update run `./verify.sh`, which makes a whole call.
 ### Replacing the signing key
 
 `NEXUS_SIGNING_KEY` signs the tokens of devices and sessions and the codes people type, so Nexus refuses forged ones
-before it asks the database. Installations from before it have none: add one to `.env`
-(`openssl rand -base64 32`) before the update. Devices stay signed in: each gets a signed token when it next connects.
+before it asks the database. Installations from before 0.6 have none: add one to `.env`
+(`openssl rand -base64 32`) before the update. Tokens from before 0.6 are refused since 0.7: update a 0.5 installation
+to 0.6 first and keep it there for a while, so that each device gets a signed token when it connects. Devices that
+did not connect meanwhile are signed out by the update to 0.7 and need a new code.
 
 To replace the key, for example after a copy of `.env` went astray:
 

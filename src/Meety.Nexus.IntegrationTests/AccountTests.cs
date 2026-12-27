@@ -236,7 +236,10 @@ public sealed class AccountTests(PostgresServer postgres)
 
         Accounts.Answer read = await server.SendAsync(HttpMethod.Get, "/api/v1/me", token: token);
         Assert.Equal((HttpStatusCode.ServiceUnavailable, Problems.Unavailable), (read.Status, read.Type));
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await server.EnrolAsync("0000-0000-0000")).Status);
+        // Signed but unknown, so it gets past the check in memory to the database.
+        string unknown = new Secrets(Microsoft.Extensions.Options.Options.Create(new SecretOptions { SigningKeys = [RunningServer.SigningKey] }))
+            .NewCode(SecretPurpose.Enrolment);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await server.EnrolAsync(unknown)).Status);
     }
 
     [Fact]

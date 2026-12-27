@@ -48,8 +48,8 @@ public sealed class SecretsTests
     public void Code_InAnotherForm_IsNone(string? typed) => Assert.Null(With(NewKey).HashCode(SecretPurpose.Enrolment, typed));
 
     [Fact]
-    public void UntaggedCode_FromBeforeSigning_IsStillRead() =>
-        Assert.Equal(With(NewKey).HashCode(SecretPurpose.Enrolment, "0123-ABCD-1010"), With(NewKey).HashCode(SecretPurpose.Enrolment, " o123 abcd iOlo "));
+    public void UnsignedCode_FromBeforeSigning_IsNone() =>
+        Assert.Null(With(NewKey).HashCode(SecretPurpose.Enrolment, "0123-ABCD-1010"));
 
     [Fact]
     public void Token_IsAcceptedForItsPurpose_AndRefusedOtherwise()
@@ -82,7 +82,7 @@ public sealed class SecretsTests
     }
 
     [Fact]
-    public void Token_OfAnOlderKey_OrUntagged_IsReplaced_TheSameWayEveryTime()
+    public void Token_OfAnOlderKey_IsReplaced_TheSameWayEveryTime_AndAnUnsignedOneIsNone()
     {
         string old = With(OldKey).NewToken(SecretPurpose.Device);
         Secrets rotated = With(NewKey, OldKey);
@@ -94,14 +94,12 @@ public sealed class SecretsTests
         Assert.Equal(rotated.CurrentKeyId, check.KeyId);
         Assert.Null(With(NewKey).CheckToken(SecretPurpose.Device, old)); // The old key is gone: signed out.
 
-        string untagged = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
-        TokenCheck before = rotated.CheckToken(SecretPurpose.Device, untagged)!;
-        Assert.Equal(Secrets.HashOfIssued(untagged), before.Former);
-        Assert.Equal(rotated.CompleteToken(SecretPurpose.Device, untagged), before.Replacement);
+        string unsigned = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        Assert.Null(rotated.CheckToken(SecretPurpose.Device, unsigned)); // From before signing: refused by its form.
     }
 
     [Fact]
-    public void WebhookToken_IsNeverUntagged_AndOfAnOlderKeyIsKnownByItsOwnHash()
+    public void WebhookToken_Unsigned_IsNone_AndOfAnOlderKeyIsKnownByItsOwnHash()
     {
         Assert.Null(With(NewKey).CheckToken(SecretPurpose.Webhook, Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32))));
 

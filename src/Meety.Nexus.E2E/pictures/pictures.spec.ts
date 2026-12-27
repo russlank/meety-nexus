@@ -40,11 +40,22 @@ async function signIn(page: Page, code: string, device: string) {
 }
 
 /** A drawn person as a PNG file: nobody real. */
-async function portrait(page: Page, back: string, shirt: string, skin: string, hair: string) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">
+function portrait(page: Page, back: string, shirt: string, skin: string, hair: string) {
+  return png(page, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">
     <path fill="${back}" d="M0 0h64v64H0z"/><path fill="${shirt}" d="M8 64c0-14 10-20 24-20s24 6 24 20z"/>
     <path fill="${skin}" d="M26 36h12v11a6 6 0 0 1-12 0z"/><circle cx="32" cy="27" r="13" fill="${skin}"/>
-    <path fill="${hair}" d="M18 28c-2-12 5-18 14-18s16 6 14 18c-2-6-6-9-10-9-5 3-12 3-18 9z"/></svg>`;
+    <path fill="${hair}" d="M18 28c-2-12 5-18 14-18s16 6 14 18c-2-6-6-9-10-9-5 3-12 3-18 9z"/></svg>`);
+}
+
+/** The logo of an app: code brackets. */
+function logo(page: Page) {
+  return png(page, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">
+    <path fill="#1e3a5f" d="M0 0h64v64H0z"/><path fill="none" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round"
+    stroke-linejoin="round" d="M22 20 10 32l12 12M42 20l12 12-12 12M36 16l-8 32"/></svg>`);
+}
+
+/** An SVG drawn as a PNG file. */
+async function png(page: Page, svg: string) {
   const base64 = await page.evaluate(async (source) => {
     const image = new Image();
     image.src = `data:image/svg+xml,${encodeURIComponent(source)}`;
@@ -89,6 +100,8 @@ async function program(code: string) {
         body: new Uint8Array(file),
       }),
     act: (call: string, action: string) => send('POST', `calls/${call}/${action}`),
+    post: (conversation: string, text: string) =>
+      send('POST', `conversations/${conversation}/messages`, { requestId: randomUUID(), text }),
   };
 }
 
@@ -240,6 +253,75 @@ test('Pictures', async ({ browser }) => {
   await pages.getByRole('link', { name: 'Files', exact: true }).click();
   await expect(admin.getByRole('heading', { name: 'Most space' })).toBeVisible();
   await take(admin, 'admin-files');
+
+  // A channel with an app that posts the log of a build, and its code opened large.
+  const own = (method: string, path: string, body?: object) =>
+    computer.evaluate(
+      async ([method, path, body]) => {
+        const answer = await fetch(`/api/v1/${path}`, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: body && JSON.stringify(body),
+        });
+        return answer.status === 204 ? {} : ((await answer.json()) as Record<string, unknown>);
+      },
+      [method, path, body] as const,
+    );
+  const channel = (await own('POST', 'channels', { name: 'releases', topic: 'Builds and releases' })) as { id: string };
+  await own('POST', `conversations/${channel.id}/members`, { users: [people[0].id, people[1].id] });
+  const app = (await own('POST', `conversations/${channel.id}/webhooks`, { name: 'Builds' })) as {
+    webhook: { id: string };
+    url: string;
+  };
+  const picture = (await logo(computer)).toString('base64');
+  await computer.evaluate(
+    async ([path, picture]) => {
+      const bytes = Uint8Array.from(atob(picture), (character) => character.charCodeAt(0));
+      await fetch(`/api/v1/${path}`, { method: 'PUT', headers: { 'Content-Type': 'image/png' }, body: bytes });
+    },
+    [`conversations/${channel.id}/webhooks/${app.webhook.id}/picture`, picture] as const,
+  );
+  const steps = [
+    'dotnet restore src/Meety.Nexus.slnx',
+    'dotnet build src/Meety.Nexus.slnx -c Release --no-restore',
+    'dotnet test --project src/Meety.Nexus.UnitTests -c Release --no-build',
+    'dotnet test --project src/Meety.Nexus.IntegrationTests -c Release --no-build',
+    'cd src/Meety.Nexus.Web',
+    'npm ci',
+    'npm run typecheck',
+    'npm run lint',
+    'npm test',
+    'npm run build',
+    'cd ../Meety.Nexus.Admin',
+    'npm ci',
+    'npm test',
+    'npm run build',
+    'cd ../..',
+    'docker build -t meety-nexus:check .',
+  ];
+  const build = `Build **#128** of \`main\` passed in 4 min 12 s.\n\`\`\`bash\n${steps.join('\n')}\n\`\`\``;
+  await fetch(app.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: build }) });
+  await people[0].post(channel.id, '@alice the notes for 0.7.0 are ready, have a look.');
+  await computer.getByRole('navigation').getByRole('button', { name: /^Messages/ }).click();
+  await computer.getByRole('button', { name: /releases/ }).first().click();
+  const releases = computer.getByRole('region', { name: 'releases' });
+  await expect(releases.getByText('the notes for 0.7.0 are ready', { exact: false })).toBeVisible();
+  await computer.waitForTimeout(500);
+  await take(computer, 'channel');
+  await releases.getByRole('button', { name: 'Open the code' }).click();
+  await expect(computer.getByRole('dialog')).toBeVisible();
+  await computer.waitForTimeout(300);
+  await take(computer, 'code-viewer');
+  await press(computer, 'Close');
+  await releases.getByRole('button', { name: /^Members/ }).click();
+  await computer.getByRole('button', { name: 'Edit Builds' }).click();
+  await expect(computer.getByRole('button', { name: 'Replace' })).toBeVisible();
+  await computer.setViewportSize({ width: 900, height: 900 });
+  await take(computer, 'app-editor');
+  await computer.setViewportSize({ width: 900, height: 640 });
+  await pages.getByRole('link', { name: 'Webhooks' }).click();
+  await expect(admin.getByRole('cell', { name: 'Builds', exact: true })).toBeVisible();
+  await take(admin, 'admin-webhooks');
 
   await computer.getByRole('navigation').getByRole('button', { name: 'Devices' }).click();
   const devices = computer.getByRole('region', { name: 'My devices' });

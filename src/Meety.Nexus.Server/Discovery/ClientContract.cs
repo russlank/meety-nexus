@@ -5,7 +5,7 @@ namespace Meety.Nexus.Server.Discovery;
 public static class ClientContract
 {
     /// <summary>What this server speaks.</summary>
-    public const string Current = "0.6";
+    public const string Current = "0.7";
 
     /// <summary>The oldest contract that still works: before 1.0.0 the minor of the last breaking change.</summary>
     public const string Oldest = "0.6";

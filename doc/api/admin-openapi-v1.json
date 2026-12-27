@@ -2891,7 +2891,7 @@
           },
           "devicesOnOlderKeys": {
             "type": "integer",
-            "description": "Devices whose token is not signed with the current key: from before signing, or of a key that was replaced. They get a new token when they next connect; removing their key signs them out.",
+            "description": "Devices whose token is signed with a key that was replaced. They get a new token when they next connect; removing their key signs them out.",
             "format": "int32"
           }
         }

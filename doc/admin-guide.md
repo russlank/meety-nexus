@@ -146,6 +146,8 @@ On the page of a channel, **New webhook** makes an [incoming webhook](#webhooks)
 
 ## Webhooks
 
+<img src="images/admin-webhooks.png" width="700" alt="Webhooks: the app Builds of the channel releases, who made it and when it last posted">
+
 **Webhooks** lists the incoming webhooks of all channels: their name, channel, who made them and when they last posted,
 never what they posted. A new one shows its token and address once, with examples for curl and JavaScript to copy;
 whoever has either can post in that channel. **Rename** changes the name its messages show. **Replace address** shows a

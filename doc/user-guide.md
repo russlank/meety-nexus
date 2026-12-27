@@ -194,6 +194,11 @@ Under **Messages** you write to other people. Only the members of a conversation
 <img src="images/messages.png" width="640" alt="A conversation with Bob: a picture sent with a message, and his answer">
 
 - **Message** on a contact opens your conversation with that person; there is one per pair.
+- A green dot on a picture shows who is connected, in the list, beside messages and as **Connected** under
+  **Members**.
+- Drag the edge of the list of conversations (or use the arrow keys on it) to make it wider or narrower. **Fold the
+  list**, a double click on the edge or dragging it narrow leaves only the pictures; **Unfold the list** brings the
+  names back. This device keeps the size. Phones show the list or a conversation, so it does not fold there.
 - **New** starts one with the people you choose. With more than one person, or with a name, it is a group.
 - **Enter** sends; **Shift+Enter** starts a new line. A message that could not be sent yet is marked, and goes out
   when Nexus can be reached again. It is never sent twice.
@@ -211,6 +216,9 @@ Under **Messages** you write to other people. Only the members of a conversation
   the next item; in an empty item it ends the list. Headings, tables, pictures and HTML are shown as typed.
 - A block of code shows at most 12 lines in the conversation. Click or tap it, or **Show all**, to open it large, with
   line numbers: **Copy**, **Wrap lines** and **Download** (a file named after its language, such as `code.cs`).
+
+  <img src="images/code-viewer.png" width="640" alt="A block of code opened large, with line numbers, Copy, Wrap lines and Download">
+
 - Web addresses in messages can be clicked. They open in a tab of their own, or in your browser in the app. Paste an
   address over selected text to make that text a link (`[text](https://example.com)`); a link shows its address when you point at
   it.
@@ -244,6 +252,8 @@ You can start a new conversation with that person afterwards.
 A channel is a conversation with a name, such as **#general**, that stays when people leave. Your channels are listed
 under **Channels** at the top of **Messages**.
 
+<img src="images/channel.png" width="640" alt="The channel releases: an app posted the log of a build, Carla mentions Alice">
+
 - **Channels** (the **#** beside **New conversation**) lists the public channels and your private ones. Type part of a
   name to narrow it down. **Join** makes you a member; you see what the channel shows to new members, by default all
   earlier messages. **Open** goes to one you are in already.
@@ -261,15 +271,21 @@ under **Channels** at the top of **Messages**.
   picture (letters without one) or replaces its address: the new one is shown once, the old one stops at once.
   **Remove** stops it; owners can delete what it posted.
 
+  <img src="images/app-editor.png" width="640" alt="Editing the app Builds: its name, picture and address as rows">
+
 ### Huddles
 
 A huddle is a meeting of a group or channel that nobody is called to: start it in the conversation, and the others see
 it above the message field and join and leave as they like. It ends a little after the last person left; owners can
 end it for everybody.
 
+Groups and channels with a running huddle come first in the list, under **Huddles now**, with who is in it. Their
+picture has a green headphones mark, and **Messages** has a green dot.
+
 While you are in a huddle, **Guests** lets people without an account in:
 
-- **Copy guest link** copies a link that anyone can use for 60 minutes, and never after the huddle. Guests enter under
+- **Copy guest link** copies a link that anyone can use for a while (60 minutes unless the server says otherwise; the
+  note after copying says until when), and never after the huddle. Guests enter under
   their name with **(guest)** after it, with camera and microphone off, and see only the meeting.
 - Guests get in only while somebody of the conversation is in the huddle; when only guests are left, it ends after a
   minute.
@@ -289,7 +305,8 @@ Write `@` and someone's login name, such as `@ada`, to mention them; in a channe
   messages. The default of channels.
 - **Nothing**: no sound and no notification. Unread messages are still counted.
 
-The choice counts on all your devices, also for notifications to a phone or a closed browser.
+The start of a huddle is told at **All messages** and **Mentions**; **Nothing** keeps it quiet too. The choice counts
+on all your devices, also for notifications to a phone or a closed browser.
 
 If **Messages** is not there, the person who runs the server has switched it off.
 

@@ -328,6 +328,8 @@ public sealed class OperationTests(PostgresServer postgres) : IAsyncLifetime
             (HttpMethod.Patch, channel, new { topic = "New", archived = true }),
             (HttpMethod.Put, $"{channel}/owners/{scene.Carol.User}", null),
             (HttpMethod.Post, $"{channel}/webhooks", new { name = "Monitor" }),
+            (HttpMethod.Patch, $"webhooks/{webhook}", new { name = "Builds" }),
+            (HttpMethod.Post, $"webhooks/{webhook}/token", null),
             (HttpMethod.Delete, $"webhooks/{webhook}", null),
             (HttpMethod.Post, $"huddles/{huddle}/end", null),
             (HttpMethod.Delete, channel, null),

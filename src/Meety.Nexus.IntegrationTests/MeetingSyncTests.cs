@@ -121,6 +121,21 @@ public sealed class MeetingSyncTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains($"DELETE /integration/v1/meetings/{Reference(oldOrphan)}?occurrence=o_old Bearer {FakeMeety.Key} []", _meety.Ends);
     }
 
+    /// <summary>A list larger than any other answer of Meety's (64 KiB) is still read.</summary>
+    [Fact]
+    public async Task Cleanup_LongList_StillEndsOldOrphans()
+    {
+        await using Scene scene = await SceneAsync(cleanup: true);
+        for (int other = 0; other < 1000; other++)
+        {
+            _meety.Meetings[$"m_other_{other:D4}_0123456789abcdef"] = "o_other";
+        }
+
+        Guid orphan = Guid.NewGuid();
+        _meety.Meetings[Reference(orphan)] = "o_old";
+        await scene.Server.UntilAsync(() => _meety.Ended.ContainsKey(Reference(orphan)));
+    }
+
     /// <summary>The listing shows an occurrence that is gone by the time it is processed: the status decides.</summary>
     [Fact]
     public async Task StaleListing_IsConfirmedByTheStatus_AndEndsNothing()

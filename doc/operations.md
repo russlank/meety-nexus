@@ -321,7 +321,7 @@ Besides the metrics of ASP.NET Core, .NET and Npgsql there are these:
 | `nexus.attachments.lost` | | Files that the file store did not have any more. More than none: see [files in messages](#files-in-messages) |
 | `nexus.attachments.quarantined` | | Objects without records set aside in the file store |
 | `nexus.huddles.started` | | Huddles started in groups and channels |
-| `nexus.huddles.guests` | | Guests let into huddles |
+| `nexus.huddles.guests` | | Guest admissions issued for huddles (a guest may not use one) |
 | `nexus.huddles.ended` | `reason` | Huddles that are over: `Empty`, `Ended` (by an owner or an administrator), `TimeLimit`, `Closed` (archived or deleted), `Other` |
 | `nexus.mails` | `outcome` | Attempts to deliver a mail |
 | `nexus.admin.actions` | `action` | What administrators do |

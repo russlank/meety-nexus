@@ -468,19 +468,26 @@ export class Client {
     this.#conversations.refresh();
   };
 
-  /** Makes a guest link for a huddle and copies it; answers the link when it could not be copied. */
+  /**
+   * Makes a guest link for a huddle and copies it: `shown` is the link when it could not be copied, and `expiresAt`
+   * when it stops working, if the huddle has not ended before.
+   */
   copyGuestLink = async (id: string) => {
-    const { link } = await this.#huddles.guestLink(id);
-    return this.#platform.copy(link).then(
+    const { link, expiresAt } = await this.#huddles.guestLink(id);
+    const shown = await this.#platform.copy(link).then(
       () => null,
       () => link,
     );
+    return { shown, expiresAt };
   };
 
   /** Every guest link of the huddle stops working; guests inside stay. */
   withdrawGuestLinks = (id: string) => this.#huddles.withdrawGuestLinks(id);
 
-  /** The guest links stop working and every guest leaves the huddle. */
+  /**
+   * The guest links stop working and every guest leaves the huddle. Fails with `guest-removal-unconfirmed` when the links
+   * are withdrawn but not every guest is known to be gone; trying again is safe.
+   */
   removeGuests = async (id: string) => {
     await this.#huddles.removeGuests(id);
     this.#conversations.refresh();

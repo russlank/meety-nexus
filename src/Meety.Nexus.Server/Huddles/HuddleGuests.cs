@@ -36,6 +36,10 @@ public enum GuestOutcome
     InvalidName,
 
     Unavailable,
+
+    /// <summary>The guest links are withdrawn, but not every guest is known to be gone: Meety did not answer, or a disconnection
+    /// failed. Asking again is safe.</summary>
+    RemovalUnconfirmed,
 }
 
 /// <summary>A guest link and until when it lets guests in.</summary>
@@ -97,35 +101,53 @@ public sealed partial class HuddleGuests(
     public Task<GuestOutcome> WithdrawLinksAsync(SignedInDevice device, Guid huddle, CancellationToken cancellationToken) =>
         AsPresentMemberAsync(device, huddle, (scope, row) => WithdrawAsync(scope, row.Id), cancellationToken);
 
-    /// <summary>Withdraws the links and disconnects every guest.</summary>
+    /// <summary>Withdraws the links and disconnects everybody in the huddle's meeting who is not a member: guests, and former
+    /// members still connected. Done only when each of them is known to be disconnected, as Meety's reading listed them; links
+    /// stay withdrawn either way. Admissions issued before still work until they expire.</summary>
     public async Task<GuestOutcome> RemoveGuestsAsync(SignedInDevice device, Guid huddle, CancellationToken cancellationToken)
     {
-        HashSet<string> members = [];
+        string? occurrence = null;
         GuestOutcome outcome = await AsPresentMemberAsync(device, huddle, async (scope, row) =>
         {
+            occurrence = row.MeetingOccurrence;
             await WithdrawAsync(scope, row.Id).ConfigureAwait(false);
-            members = [.. await scope.Database.HuddlePeople.Where(person => person.HuddleId == row.Id).Select(person => person.Participant)
-                .ToListAsync(CancellationToken.None).ConfigureAwait(false)];
         }, cancellationToken).ConfigureAwait(false);
         if (outcome is not GuestOutcome.Done)
         {
             return outcome;
         }
 
-        string reference = Huddle.ReferenceOf(huddle);
-        MeetingStatus status = await meety.StatusAsync(reference, cancellationToken).ConfigureAwait(false);
-        if (status.Presence is MeetingPresence.NoAnswer)
+        try
         {
-            return GuestOutcome.Unavailable;
-        }
+            string reference = Huddle.ReferenceOf(huddle);
+            MeetingStatus status = await meety.StatusAsync(reference, cancellationToken).ConfigureAwait(false);
+            if (status.Presence is MeetingPresence.NoAnswer)
+            {
+                return GuestOutcome.RemovalUnconfirmed;
+            }
 
-        foreach (MeetingConnection guest in status.Connections.Where(connection => !members.Contains(connection.Participant)))
+            // No meeting, or another one under the name: nobody of this huddle's is connected, and the other is not touched.
+            if (status.Presence is not MeetingPresence.Running || (occurrence is not null && status.Occurrence != occurrence))
+            {
+                return GuestOutcome.Done;
+            }
+
+            // Read after the status: whoever it lists as a member was admitted, and so known, before.
+            HashSet<string> members = await MembersAsync(huddle, cancellationToken).ConfigureAwait(false);
+            bool[] removed = await Task.WhenAll(status.Connections.Where(connection => !members.Contains(connection.Participant))
+                .Select(connection => meety.RemoveConnectionAsync(reference, connection.Connection, cancellationToken))).ConfigureAwait(false);
+            if (Array.IndexOf(removed, false) >= 0)
+            {
+                GuestsNotRemoved(logger, huddle, removed.Count(done => !done), removed.Length);
+                return GuestOutcome.RemovalUnconfirmed;
+            }
+
+            return GuestOutcome.Done;
+        }
+        finally
         {
-            await meety.RemoveConnectionAsync(reference, guest.Connection, cancellationToken).ConfigureAwait(false);
+            readings.Ask(huddle);
         }
-
-        readings.Ask(huddle);
-        return GuestOutcome.Done;
     }
 
     /// <summary>What the guest page shows before the guest names themselves: where the link leads.</summary>
@@ -162,14 +184,15 @@ public sealed partial class HuddleGuests(
             return (GuestOutcome.LinkNotValid, null);
         }
 
-        // Guests come only while a member is there: they never keep a huddle alive.
-        List<MeetingConnection> guests = [.. status.Connections.Where(connection => !link.Members.Contains(connection.Participant))];
-        if (guests.Count == status.Connections.Count)
+        // Guests come only while a member is there: they never keep a huddle alive. Former members are neither.
+        if (!status.Connections.Any(connection => link.Members.Contains(connection.Participant)))
         {
             return (GuestOutcome.LinkNotValid, null);
         }
 
-        if (guests.Count >= options.Value.MaxGuests)
+        // The guests connected now; admissions issued but not used yet do not count (doc/client-api.md).
+        if (status.Connections.Count(connection => !link.Members.Contains(connection.Participant) && !link.Former.Contains(connection.Participant))
+            >= options.Value.MaxGuests)
         {
             return (GuestOutcome.Full, null);
         }
@@ -186,6 +209,12 @@ public sealed partial class HuddleGuests(
                 AdmissionFailure.Full => GuestOutcome.Full,
                 _ => GuestOutcome.Unavailable,
             }, null);
+        }
+
+        // Withdrawn, expired or ended meanwhile: the admission is not handed out, and expires unused.
+        if (await ValidAsync(token, cancellationToken).ConfigureAwait(false) is not { } still || still.Huddle != link.Huddle || still.Occurrence != link.Occurrence)
+        {
+            return (GuestOutcome.LinkNotValid, null);
         }
 
         Metrics.HuddleGuests.Add(1);
@@ -220,10 +249,12 @@ public sealed partial class HuddleGuests(
                 return null;
             }
 
-            List<string> members = await database.HuddlePeople.Where(person => person.HuddleId == found.Id).Select(person => person.Participant)
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            var people = await database.HuddlePeople.Where(person => person.HuddleId == found.Id)
+                .Select(person => new { person.Participant, Former = person.RemovedAt != null }).ToListAsync(cancellationToken).ConfigureAwait(false);
             string? title = found.Kind is ConversationKind.Channel && found.Name is not null ? $"#{found.Name}" : found.Name;
-            return new ValidLink(found.Id, found.MeetingOccurrence, title, [.. members]);
+            return new ValidLink(
+                found.Id, found.MeetingOccurrence, title, [.. people.Where(person => !person.Former).Select(person => person.Participant)],
+                [.. people.Where(person => person.Former).Select(person => person.Participant)]);
         }, cancellationToken).ConfigureAwait(false);
     }
 
@@ -253,7 +284,8 @@ public sealed partial class HuddleGuests(
             }
 
             if (!await scope.Database.HuddlePeople.AnyAsync(
-                    person => person.HuddleId == huddle && person.UserId == me && (person.Present || person.FirstSeenAt == null), CancellationToken.None)
+                    person => person.HuddleId == huddle && person.UserId == me && person.RemovedAt == null
+                        && (person.Present || person.FirstSeenAt == null), CancellationToken.None)
                     .ConfigureAwait(false))
             {
                 result = GuestOutcome.NotInHuddle;
@@ -273,8 +305,24 @@ public sealed partial class HuddleGuests(
             .ExecuteUpdateAsync(set => set.SetProperty(link => link.WithdrawnAt, now), CancellationToken.None).ConfigureAwait(false);
     }
 
-    private sealed record ValidLink(Guid Huddle, string? Occurrence, string? Title, HashSet<string> Members);
+    /// <summary>Meety's ids of the huddle's members, former ones not included.</summary>
+    private async Task<HashSet<string>> MembersAsync(Guid huddle, CancellationToken cancellationToken) =>
+        [.. await access.ReadAsync(
+            database => database.HuddlePeople.Where(person => person.HuddleId == huddle && person.RemovedAt == null).Select(person => person.Participant)
+                .ToListAsync(cancellationToken),
+            cancellationToken).ConfigureAwait(false)];
 
-    [LoggerMessage(EventId = 3210, Level = LogLevel.Information, Message = "A guest entered huddle {HuddleId}")]
+    /// <param name="Huddle">Its id.</param>
+    /// <param name="Occurrence">Of its meeting, once known.</param>
+    /// <param name="Title">What the guest page shows.</param>
+    /// <param name="Members">Meety's ids of the members.</param>
+    /// <param name="Former">Of people who were members: neither members nor guests.</param>
+    private sealed record ValidLink(Guid Huddle, string? Occurrence, string? Title, HashSet<string> Members, HashSet<string> Former);
+
+    [LoggerMessage(EventId = 3210, Level = LogLevel.Information, Message = "A guest admission was issued for huddle {HuddleId}")]
     private static partial void GuestAdmitted(ILogger logger, Guid huddleId);
+
+    [LoggerMessage(EventId = 3211, Level = LogLevel.Warning,
+        Message = "Guests of huddle {HuddleId}: {Failed} of {Total} disconnections failed; the guest links are withdrawn")]
+    private static partial void GuestsNotRemoved(ILogger logger, Guid huddleId, int failed, int total);
 }

@@ -55,7 +55,9 @@ public static class HuddleEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         api.MapDelete("/huddles/{id:guid}/guests", RemoveGuestsAsync).WithName("RemoveGuests")
             .WithSummary("Withdraw the guest links and disconnect every guest")
-            .WithDescription("For members who are in the huddle now.")
+            .WithDescription(
+                "For members who are in the huddle now. 204 once each guest that Meety listed is disconnected; "
+                + "503 guest-removal-unconfirmed when that is not known: the links are withdrawn all the same, and asking again is safe.")
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
@@ -139,6 +141,9 @@ public static class HuddleEndpoints
         GuestOutcome.LinkNotValid => Problems.Create(StatusCodes.Status404NotFound, Problems.GuestLinkNotValid, "This link cannot be used now."),
         GuestOutcome.Full => Problems.Create(StatusCodes.Status409Conflict, Problems.HuddleGuestsFull, "The huddle has no place for more guests."),
         GuestOutcome.InvalidName => Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidName, "A name needs 1 to 50 visible characters."),
+        GuestOutcome.RemovalUnconfirmed => Problems.Create(
+            StatusCodes.Status503ServiceUnavailable, Problems.GuestRemovalUnconfirmed,
+            "The guest links are withdrawn, but not every guest is known to have left. Try again."),
         _ => Problems.Create(StatusCodes.Status503ServiceUnavailable, Problems.Unavailable, "Not available at the moment. Try again."),
     };
 

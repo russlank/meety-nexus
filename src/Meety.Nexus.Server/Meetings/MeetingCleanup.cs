@@ -23,6 +23,7 @@ public sealed partial class MeetingCleanup(
     : BackgroundService
 {
     private bool _failing;
+    private bool _skipping;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -52,7 +53,20 @@ public sealed partial class MeetingCleanup(
         {
             if (await meety.ListAsync(ending.Token).ConfigureAwait(false) is not { } listed)
             {
-                return; // No clear listing: nothing this round.
+                // No clear listing: nothing this round.
+                if (!_skipping)
+                {
+                    _skipping = true;
+                    Skipping(logger);
+                }
+
+                return;
+            }
+
+            if (_skipping)
+            {
+                _skipping = false;
+                Listed(logger, listed.Count);
             }
 
             List<(ListedMeeting Meeting, Guid Call)> ours = [.. listed
@@ -124,4 +138,11 @@ public sealed partial class MeetingCleanup(
 
     [LoggerMessage(EventId = 4104, Level = LogLevel.Warning, Message = "Meetings that no call needs cannot be cleaned up at the moment; trying again")]
     private static partial void CannotClean(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 4105, Level = LogLevel.Warning,
+        Message = "Meety's list of meetings is unclear, missing or too large: meetings that no call or huddle needs stay until it is clear again")]
+    private static partial void Skipping(ILogger logger);
+
+    [LoggerMessage(EventId = 4106, Level = LogLevel.Information, Message = "Meety's list of meetings is clear again ({Count} meetings)")]
+    private static partial void Listed(ILogger logger, int count);
 }

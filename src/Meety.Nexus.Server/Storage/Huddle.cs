@@ -104,6 +104,10 @@ public sealed class HuddlePerson
 
     /// <summary>As the last reading says.</summary>
     public bool Present { get; set; }
+
+    /// <summary>Since when they are no longer a member: no access, counted neither as a member nor as a guest, and their
+    /// connections are removed at each reading while listed. Kept until the huddle ends, or a new admission as a member.</summary>
+    public DateTimeOffset? RemovedAt { get; set; }
 }
 
 /// <summary>A link that lets guests into a running huddle until it expires, is withdrawn or the huddle is over. Only the hash

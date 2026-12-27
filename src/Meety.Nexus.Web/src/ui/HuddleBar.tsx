@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AvatarStack, Button, ErrorMessage, InlineConfirm } from '@meety-labs/ui';
 import type { Huddle, Member } from '../app';
 import { PersonAvatar } from './PersonAvatar';
-import { huddlePeopleText } from './texts';
+import { clockText, huddlePeopleText } from './texts';
 import { useAction } from './useAction';
 
 /** Shown before the time limit of a huddle. */
@@ -10,8 +10,8 @@ const notice = 5 * 60_000;
 
 /** What members in a huddle can do about guests; missing where the server lets no guests in. */
 export interface GuestActions {
-  /** Makes a new link and copies it; answers the link when it could not be copied. */
-  copyLink: () => Promise<string | null>;
+  /** Makes a new link and copies it: `shown` is the link when it could not be copied. */
+  copyLink: () => Promise<{ shown: string | null; expiresAt: string }>;
   withdrawLinks: () => Promise<void>;
   remove: () => Promise<void>;
 }
@@ -107,6 +107,8 @@ function Guests({ actions, count }: { actions: GuestActions; count: number }) {
   const working = useAction();
   const [note, setNote] = useState('');
   const [shown, setShown] = useState<string | null>(null);
+  // Removing failed: offered again even if no guest is counted any more.
+  const [unsure, setUnsure] = useState(false);
   const done = (text: string) => {
     setNote(text);
     setShown(null);
@@ -118,11 +120,10 @@ function Guests({ actions, count }: { actions: GuestActions; count: number }) {
           disabled={working.busy}
           onClick={() =>
             void working.run(async () => {
-              const link = await actions.copyLink();
+              const { shown: link, expiresAt } = await actions.copyLink();
               setShown(link);
-              setNote(
-                link ? 'Copy the link. Valid 60 minutes.' : 'Guest link copied. Valid 60 minutes.',
-              );
+              const until = `Valid until ${clockText(expiresAt)} while the huddle runs.`;
+              setNote(link ? `Copy the link. ${until}` : `Guest link copied. ${until}`);
             })
           }
         >
@@ -139,12 +140,19 @@ function Guests({ actions, count }: { actions: GuestActions; count: number }) {
         >
           Withdraw links
         </Button>
-        {count > 0 && (
+        {(count > 0 || unsure) && (
           <Button
             disabled={working.busy}
             onClick={() =>
               void working.run(async () => {
-                await actions.remove();
+                try {
+                  await actions.remove();
+                } catch (error) {
+                  setUnsure(true);
+                  done('');
+                  throw error;
+                }
+                setUnsure(false);
                 done('Guests removed.');
               })
             }

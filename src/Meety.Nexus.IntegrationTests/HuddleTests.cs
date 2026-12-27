@@ -5,6 +5,7 @@ using System.Text.Json;
 using Meety.Nexus.Server.Hosting;
 using Meety.Nexus.Server.Meetings;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -144,6 +145,51 @@ public sealed class HuddleTests(PostgresServer postgres) : IAsyncLifetime
         await scene.Server.UntilAsync(() => _meety.Ends.Any(end => end.Contains("/connections/c_carol", StringComparison.Ordinal)));
         Assert.Equal((HttpStatusCode.NotFound, Problems.HuddleNotFound), Of(await scene.Carol.PostAsync($"/api/v1/huddles/{huddle}/join", new { })));
         Assert.Equal(JsonValueKind.Object, (await HuddleOfAsync(scene.Alice, group)).ValueKind); // The others go on.
+    }
+
+    /// <summary>Meety fails to disconnect a removed member: a later reading tries again, and they never count as a guest.</summary>
+    [Fact]
+    public async Task RemovedMember_DisconnectionFails_IsTriedAgain_AndIsNoGuest()
+    {
+        await using Scene scene = await SceneAsync();
+        Guid group = await GroupAsync(scene);
+        Guid huddle = (await StartAsync(scene.Alice, group)).Body.GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await scene.Carol.PostAsync($"/api/v1/huddles/{huddle}/join", new { })).Status);
+        await PresentAsync(scene, huddle, scene.Carol);
+        await scene.Server.UntilAsync(async () => (await HuddleOfAsync(scene.Alice, group)).GetProperty("count").GetInt32() == 1);
+
+        _meety.AnswerEnd = FakeMeety.Problem(StatusCodes.Status503ServiceUnavailable, null);
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Alice.DeleteAsync($"/api/v1/conversations/{group}/members/{scene.Carol.User}")).Status);
+        await scene.Server.UntilAsync(() => Disconnections() == 1);
+        await scene.Server.UntilAsync(async () => (await HuddleOfAsync(scene.Alice, group)).GetProperty("count").GetInt32() == 0);
+        Assert.Equal(0, (await HuddleOfAsync(scene.Alice, group)).GetProperty("guests").GetInt32());
+
+        // Still listed: asked again after a while, without a new hint.
+        scene.Clock.Forward(TimeSpan.FromSeconds(16));
+        await scene.Server.UntilAsync(() => Disconnections() == 2);
+        Assert.Equal(0, (await HuddleOfAsync(scene.Alice, group)).GetProperty("guests").GetInt32());
+
+        int Disconnections() => _meety.Ends.Count(end => end.Contains("/connections/c_carol", StringComparison.Ordinal));
+    }
+
+    /// <summary>A hint whose reading failed is not lost: once Meety answers again, the huddle is read without a new one.</summary>
+    [Fact]
+    public async Task Hint_ReadingFails_IsKeptUntilMeetyAnswers()
+    {
+        await using Scene scene = await SceneAsync();
+        Guid group = await GroupAsync(scene);
+        Guid huddle = (await StartAsync(scene.Alice, group)).Body.GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await scene.Bob.PostAsync($"/api/v1/huddles/{huddle}/join", new { })).Status);
+
+        _meety.AnswerQuestion = FakeMeety.Problem(StatusCodes.Status503ServiceUnavailable, null);
+        int before = _meety.Questions.Count;
+        await PresentAsync(scene, huddle, scene.Bob);
+        await scene.Server.UntilAsync(() => _meety.Questions.Count > before);
+        Assert.Equal(0, (await HuddleOfAsync(scene.Alice, group)).GetProperty("count").GetInt32());
+
+        _meety.AnswerQuestion = null;
+        scene.Clock.Forward(TimeSpan.FromSeconds(16));
+        await scene.Server.UntilAsync(async () => (await HuddleOfAsync(scene.Alice, group)).GetProperty("count").GetInt32() == 1);
     }
 
     [Fact]

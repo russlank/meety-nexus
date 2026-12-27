@@ -18,7 +18,8 @@ namespace Meety.Nexus.Server.Huddles;
 public sealed record OpenHuddle(
     Guid Id, Guid Conversation, HuddleState State, string? Occurrence, DateTimeOffset Since, DateTimeOffset? Deadline, DateTimeOffset? MembersGoneAt = null);
 
-/// <summary>What to do after a reading of a huddle's meeting: connections of people who are no longer members, to remove.</summary>
+/// <summary>What to do after a reading of a huddle's meeting: connections of people who are no longer members, to remove. The
+/// next reading lists them again if they are still there.</summary>
 public sealed record HuddleReading(IReadOnlyList<string> Remove);
 
 /// <summary>Keeps huddles in step with their meetings, as Meety's readings and notifications say: each decision under the
@@ -82,11 +83,20 @@ public sealed class HuddleMeetings(ConversationAccess access, Changes changes, I
             foreach (HuddlePerson person in people)
             {
                 List<MeetingConnection> theirs = [.. connections.Where(connection => connection.Participant == person.Participant)];
-                if (!members.Contains(person.UserId))
+                if (person.RemovedAt is null && !members.Contains(person.UserId))
+                {
+                    (person.RemovedAt, changed) = (now, true);
+                }
+
+                // A former member stays known, so that a failed disconnection is repeated and they never count as a guest.
+                if (person.RemovedAt is not null)
                 {
                     remove.AddRange(theirs.Select(connection => connection.Connection));
-                    scope.Database.HuddlePeople.Remove(person);
-                    changed = true;
+                    if (person.Present)
+                    {
+                        (person.Present, changed) = (false, true);
+                    }
+
                     continue;
                 }
 
@@ -102,7 +112,7 @@ public sealed class HuddleMeetings(ConversationAccess access, Changes changes, I
                 }
             }
 
-            row.People = people.Count(person => person.FirstSeenAt is not null && members.Contains(person.UserId));
+            row.People = people.Count(person => person.FirstSeenAt is not null && person.RemovedAt is null);
             HashSet<string> known = [.. people.Select(person => person.Participant)];
             int guests = connections.Count(connection => !known.Contains(connection.Participant));
             if (guests != row.Guests)
@@ -110,7 +120,7 @@ public sealed class HuddleMeetings(ConversationAccess access, Changes changes, I
                 (row.Guests, changed) = (guests, true);
             }
 
-            bool membersHere = people.Exists(person => person.Present && members.Contains(person.UserId));
+            bool membersHere = people.Exists(person => person.Present && person.RemovedAt is null);
             row.MembersGoneAt = membersHere || guests == 0 ? null : row.MembersGoneAt ?? now;
             if (row.MembersGoneAt is { } gone && now >= gone + GuestGrace)
             {

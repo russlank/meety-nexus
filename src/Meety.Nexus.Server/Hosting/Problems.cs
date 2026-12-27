@@ -103,6 +103,7 @@ public static class Problems
     public const string NotInHuddle = Prefix + "not-in-huddle";
     public const string GuestLinkNotValid = Prefix + "guest-link-not-valid";
     public const string HuddleGuestsFull = Prefix + "huddle-guests-full";
+    public const string GuestRemovalUnconfirmed = Prefix + "guest-removal-unconfirmed";
 
     public static ProblemHttpResult Create(int status, string type, string title) =>
         TypedResults.Problem(statusCode: status, type: type, title: title);

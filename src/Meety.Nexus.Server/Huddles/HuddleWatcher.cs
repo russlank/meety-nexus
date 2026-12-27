@@ -79,6 +79,15 @@ public sealed class HuddleReadings : INotifier
             return taken;
         }
     }
+
+    /// <summary>Taken, but not read: wanted again at the next look.</summary>
+    internal void Again(IEnumerable<Guid> huddles)
+    {
+        lock (_lock)
+        {
+            _huddles.UnionWith(huddles);
+        }
+    }
 }
 
 /// <summary>Keeps huddles in step with their meetings: ends one whose meeting is over or whose time is up, fails one whose
@@ -90,6 +99,12 @@ public sealed partial class HuddleWatcher(
     : BackgroundService
 {
     private Dictionary<Guid, DateTimeOffset> _asked = [];
+
+    /// <summary>Huddles with connections of former members, and how often they were asked to go.</summary>
+    private Dictionary<Guid, int> _removing = [];
+
+    /// <summary>Meety did not answer: no reading before then.</summary>
+    private DateTimeOffset _quietUntil;
     private bool _failing;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -114,14 +129,22 @@ public sealed partial class HuddleWatcher(
     internal async Task LookAsync(Ownership ownership, CancellationToken stoppingToken)
     {
         using CancellationTokenSource ending = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken, ownership.Lost);
+        if (time.GetUtcNow() < _quietUntil)
+        {
+            return;
+        }
+
+        HashSet<Guid> nudged = wanted.Take();
 #pragma warning disable CA1031 // A database or a Meety that is away must not end the watcher.
         try
         {
-            HashSet<Guid> nudged = wanted.Take();
             List<OpenHuddle> open = await huddles.OpenAsync(ending.Token).ConfigureAwait(false);
             wanted.Running(open);
             Dictionary<Guid, DateTimeOffset> before = _asked;
             _asked = open.Where(huddle => before.ContainsKey(huddle.Id)).ToDictionary(huddle => huddle.Id, huddle => before[huddle.Id]);
+            Dictionary<Guid, int> removing = _removing;
+            _removing = open.Where(huddle => removing.ContainsKey(huddle.Id)).ToDictionary(huddle => huddle.Id, huddle => removing[huddle.Id]);
+            nudged.IntersectWith(open.Select(huddle => huddle.Id));
             foreach (OpenHuddle huddle in open)
             {
                 DateTimeOffset now = time.GetUtcNow();
@@ -139,7 +162,8 @@ public sealed partial class HuddleWatcher(
                 DateTimeOffset? graceOver = huddle.MembersGoneAt + huddles.GuestGrace;
                 bool due = nudged.Contains(huddle.Id) || now >= last + times.Between
                     || (huddle.Deadline is { } limit && now >= limit && (last < limit || now >= last + times.Retry))
-                    || (graceOver is { } over && now >= over && (last < over || now >= last + times.Retry));
+                    || (graceOver is { } over && now >= over && (last < over || now >= last + times.Retry))
+                    || (_removing.TryGetValue(huddle.Id, out int attempts) && now >= last + Backoff(attempts));
                 if (!due)
                 {
                     continue;
@@ -148,8 +172,11 @@ public sealed partial class HuddleWatcher(
                 _asked[huddle.Id] = now;
                 if (await ReadAsync(ownership, huddle, ending.Token).ConfigureAwait(false))
                 {
+                    _quietUntil = now + times.Retry;
                     break; // Meety is away: it would not say more about the others now.
                 }
+
+                nudged.Remove(huddle.Id);
             }
 
             _failing = false;
@@ -166,7 +193,19 @@ public sealed partial class HuddleWatcher(
                 CannotLook(logger, exception);
             }
         }
+        finally
+        {
+            wanted.Again(nudged); // Those not read: a failed round loses no hint.
+        }
 #pragma warning restore CA1031
+    }
+
+    /// <summary>Until the next reading of a huddle with former members still connected: from <see cref="WatchTimes.Retry"/>,
+    /// twice as long each time, at most <see cref="WatchTimes.Between"/>.</summary>
+    private TimeSpan Backoff(int attempts)
+    {
+        TimeSpan wait = times.Retry * Math.Pow(2, Math.Min(attempts - 1, 8));
+        return wait < times.Between ? wait : times.Between;
     }
 
     /// <returns>Whether Meety is away.</returns>
@@ -188,8 +227,17 @@ public sealed partial class HuddleWatcher(
                 HuddleReading reading = await huddles.SeenAsync(ownership, huddle, status.Occurrence!, status.Connections, ending).ConfigureAwait(false);
                 foreach (string connection in reading.Remove)
                 {
-                    // Disconnection, not revocation; the next reading repeats it while they are still listed.
+                    // Disconnection, not revocation; a reading soon repeats it while they are still listed.
                     await meety.RemoveConnectionAsync(reference, connection, ending).ConfigureAwait(false);
+                }
+
+                if (reading.Remove.Count > 0)
+                {
+                    _removing[huddle.Id] = _removing.GetValueOrDefault(huddle.Id) + 1;
+                }
+                else
+                {
+                    _removing.Remove(huddle.Id);
                 }
 
                 break;

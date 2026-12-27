@@ -1,7 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type { ChatMessage, Huddle, Member, TimelineState } from '../app';
+import { ApiError, type ChatMessage, type Huddle, type Member, type TimelineState } from '../app';
 import { TimelineView, type TimelineActions } from './Conversation';
 import { HuddleBar } from './HuddleBar';
+import { clockText } from './texts';
+
+const expiresAt = '2026-12-27T15:04:00Z';
+const until = `Valid until ${clockText(expiresAt)} while the huddle runs.`;
 
 const person = (id: string, displayName: string) => ({
   id,
@@ -145,7 +149,7 @@ test('a huddle that has ended is an entry in the history, without an author', ()
 
 test('guests count beside the members, and those in the huddle can invite and remove them', async () => {
   const guests = {
-    copyLink: vi.fn(() => Promise.resolve(null)),
+    copyLink: vi.fn(() => Promise.resolve({ shown: null, expiresAt })),
     withdrawLinks: vi.fn(() => Promise.resolve()),
     remove: vi.fn(() => Promise.resolve()),
   };
@@ -164,7 +168,7 @@ test('guests count beside the members, and those in the huddle can invite and re
     'You are in the huddle · 1 person · 2 guests',
   );
   fireEvent.click(screen.getByRole('button', { name: 'Copy guest link' }));
-  expect(await screen.findByText('Guest link copied. Valid 60 minutes.')).toBeTruthy();
+  expect(await screen.findByText(`Guest link copied. ${until}`)).toBeTruthy(); // The server's time, not an hour.
   fireEvent.click(screen.getByRole('button', { name: 'Remove guests' }));
   expect(await screen.findByText('Guests removed.')).toBeTruthy();
   expect(guests.remove).toHaveBeenCalled();
@@ -172,7 +176,7 @@ test('guests count beside the members, and those in the huddle can invite and re
 
 test('a guest link that could not be copied is shown, and only to those in the huddle', async () => {
   const guests = {
-    copyLink: () => Promise.resolve('https://nexus.example/#guest=t'),
+    copyLink: () => Promise.resolve({ shown: 'https://nexus.example/#guest=t', expiresAt }),
     withdrawLinks: vi.fn(() => Promise.resolve()),
     remove: vi.fn(() => Promise.resolve()),
   };
@@ -204,4 +208,34 @@ test('a guest link that could not be copied is shown, and only to those in the h
   expect(((await screen.findByLabelText('Guest link')) as HTMLInputElement).value).toBe(
     'https://nexus.example/#guest=t',
   );
+});
+
+test('removing guests that cannot be confirmed says so and can be tried again', async () => {
+  const unconfirmed = new ApiError(503, 'urn:meety-nexus:guest-removal-unconfirmed');
+  const guests = {
+    copyLink: () => Promise.resolve({ shown: null, expiresAt }),
+    withdrawLinks: vi.fn(() => Promise.resolve()),
+    remove: vi.fn<() => Promise<void>>().mockRejectedValueOnce(unconfirmed).mockResolvedValue(),
+  };
+  const shown = (count: number) => (
+    <HuddleBar
+      huddle={{ ...huddle, youAreIn: true, guests: count }}
+      members={members}
+      owner={false}
+      connected
+      onJoin={vi.fn()}
+      onEnd={vi.fn()}
+      guests={guests}
+    />
+  );
+  const { rerender } = render(shown(1));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove guests' }));
+  expect(await screen.findByText(/Not sure all guests left/)).toBeTruthy();
+  expect(screen.queryByText('Guests removed.')).toBeNull();
+
+  // The count went to zero meanwhile; trying again is still offered.
+  rerender(shown(0));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove guests' }));
+  expect(await screen.findByText('Guests removed.')).toBeTruthy();
+  expect(guests.remove).toHaveBeenCalledTimes(2);
 });

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Meety.Nexus.Server.Hosting;
 using Meety.Nexus.Server.Meetings;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -90,6 +91,51 @@ public sealed class HuddleGuestTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains(_meety.Ends, end => end.Contains("/connections/c_guest_0", StringComparison.Ordinal));
         Assert.DoesNotContain(_meety.Ends, end => end.Contains("/connections/c_alice", StringComparison.Ordinal));
         Assert.Equal((HttpStatusCode.NotFound, Problems.GuestLinkNotValid), Of(await GuestAsync(scene, "/api/v1/guests/link", new { token })));
+    }
+
+    /// <summary>A failed disconnection never looks like success: the links stay withdrawn, and asking again finishes it.</summary>
+    [Fact]
+    public async Task RemoveGuests_DisconnectionFails_IsUnconfirmed_AndCanBeRepeated()
+    {
+        await using Scene scene = await SceneAsync();
+        (_, Guid huddle) = await RunningAsync(scene);
+        string token = TokenOf(await scene.Alice.PostAsync($"/api/v1/huddles/{huddle}/guest-links", new { }));
+        await HereAsync(scene, huddle, alice: true, guests: 2);
+
+        _meety.AnswerEnd = FakeMeety.Problem(StatusCodes.Status503ServiceUnavailable, null);
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, Problems.GuestRemovalUnconfirmed), Of(await scene.Alice.DeleteAsync($"/api/v1/huddles/{huddle}/guests")));
+        Assert.Equal((HttpStatusCode.NotFound, Problems.GuestLinkNotValid), Of(await GuestAsync(scene, "/api/v1/guests/link", new { token })));
+
+        // Meety does not answer at all: unconfirmed too.
+        _meety.AnswerQuestion = FakeMeety.Problem(StatusCodes.Status503ServiceUnavailable, null);
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, Problems.GuestRemovalUnconfirmed), Of(await scene.Alice.DeleteAsync($"/api/v1/huddles/{huddle}/guests")));
+
+        (_meety.AnswerEnd, _meety.AnswerQuestion) = (null, null);
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Alice.DeleteAsync($"/api/v1/huddles/{huddle}/guests")).Status);
+        Assert.DoesNotContain(_meety.Ends, end => end.Contains("/connections/c_alice", StringComparison.Ordinal));
+    }
+
+    /// <summary>The link is withdrawn while Meety makes the admission: the guest does not get it.</summary>
+    [Fact]
+    public async Task Admission_LinkWithdrawnMeanwhile_IsNotHandedOut()
+    {
+        await using Scene scene = await SceneAsync();
+        (_, Guid huddle) = await RunningAsync(scene);
+        string token = TokenOf(await scene.Alice.PostAsync($"/api/v1/huddles/{huddle}/guest-links", new { }));
+        _meety.AnswerCredentials = async context =>
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await scene.Alice.DeleteAsync($"/api/v1/huddles/{huddle}/guest-links")).Status);
+            await context.Response.WriteAsJsonAsync(new
+            {
+                participant = "p_guest-late",
+                connection = "c_late",
+                expiresAt = DateTimeOffset.UnixEpoch,
+                link = $"{FakeMeety.PublicUrl}/join#late",
+                credentials = (object?)null,
+            });
+        };
+
+        Assert.Equal((HttpStatusCode.NotFound, Problems.GuestLinkNotValid), Of(await GuestAsync(scene, "/api/v1/guests/admissions", new { token, name = "Gail" })));
     }
 
     [Fact]

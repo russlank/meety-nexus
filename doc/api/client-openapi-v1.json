@@ -3925,7 +3925,7 @@
           "HuddleEndpoints"
         ],
         "summary": "Withdraw the guest links and disconnect every guest",
-        "description": "For members who are in the huddle now.",
+        "description": "For members who are in the huddle now. 204 once each guest that Meety listed is disconnected; 503 guest-removal-unconfirmed when that is not known: the links are withdrawn all the same, and asking again is safe.",
         "operationId": "RemoveGuests",
         "parameters": [
           {

@@ -6,6 +6,23 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Huddles: **Remove guests** no longer reports success when Meety did not disconnect every guest. It answers
+  `503 guest-removal-unconfirmed`, the web client says so, and trying again is safe; the links stay withdrawn. Only
+  connections of the huddle's own meeting are touched, and whoever is a member now stays.
+- Huddles: a member who is removed while Meety cannot disconnect them is disconnected again at later readings (from
+  15 seconds, up to every 2 minutes), also after a restart, and never counts as a guest. The table of who is in a
+  huddle gets one column (migration `HuddleFormerMembers`).
+- Huddles: a guest link withdrawn while Meety makes an admission gives no admission. The guest limit counts the
+  guests connected when one asks; the API guide says so.
+- Huddles: **Copy guest link** says until when the link works, from the server, instead of always 60 minutes.
+- Huddles: when Meety does not answer a reading, the readings asked for other huddles are kept and done once it
+  answers again, after a pause of 15 seconds instead of every second.
+- Meetings: Meety's list of meetings may be up to 2 MiB (about 15,000 meetings); above 64 KiB (about 450 huddles)
+  the cleanup used to skip every round without a word. A skipped round is now logged, and so is the first full one
+  after it.
+
 ## [0.6.0] - 2026-12-26
 
 Channels that people find and join, mentions and notification levels, formatted messages, incoming webhooks, huddles

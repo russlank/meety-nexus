@@ -43,6 +43,8 @@ const problems: Record<string, string> = {
   'urn:meety-nexus:not-in-huddle': 'Join the huddle first.',
   'urn:meety-nexus:guest-link-not-valid': 'This link no longer works.',
   'urn:meety-nexus:huddle-guests-full': 'The huddle has enough guests.',
+  'urn:meety-nexus:guest-removal-unconfirmed':
+    'Links withdrawn. Not sure all guests left. Try again.',
   'urn:meety-nexus:unavailable': 'Not available now. Try again.',
   'urn:meety-nexus:too-many-members': 'Too many people.',
   'urn:meety-nexus:not-the-author': 'Only its author can change it.',

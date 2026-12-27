@@ -207,8 +207,14 @@ public sealed partial class HuddleService(
                 scope.Database.HuddlePeople.Add(new HuddlePerson { HuddleId = huddle, UserId = me, Participant = admitted });
                 await scope.Database.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
             }
+            else if (person is { RemovedAt: not null } && admitted is not null)
+            {
+                // A member again, and admitted anew: no longer one to disconnect.
+                (person.RemovedAt, person.Present) = (null, false);
+                await scope.Database.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
+            }
 
-            result = (HuddleOutcome.Done, new HuddleEntry(conversation, person?.Present ?? false));
+            result = (HuddleOutcome.Done, new HuddleEntry(conversation, person is { RemovedAt: null, Present: true }));
             return ConversationOutcome.Done;
         }, cancellationToken).ConfigureAwait(false);
         return result;

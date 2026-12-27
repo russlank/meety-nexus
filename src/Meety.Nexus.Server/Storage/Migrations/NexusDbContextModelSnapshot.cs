@@ -1000,6 +1000,10 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("present");
 
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
                     b.HasKey("HuddleId", "UserId");
 
                     b.HasIndex("UserId");

@@ -1555,7 +1555,7 @@ in `count`) and `youAreIn`; it is there also after the own user cleared the hist
 | `POST /huddles/{id}/end` | → `204`. Owners of the conversation end it for everybody | `huddle-not-found`, `huddle-over`, `owners-only` |
 | `POST /huddles/{id}/guest-links` | → `201` `link`, `expiresAt`: a new [guest link](#guests-in-huddles). Members in the huddle | `huddle-not-found`, `huddle-over`, `not-in-huddle`, `guests-off`, `too-many-requests` |
 | `DELETE /huddles/{id}/guest-links` | → `204`: every guest link of the huddle stops working; guests inside stay. Members in the huddle | `huddle-not-found`, `huddle-over`, `not-in-huddle` |
-| `DELETE /huddles/{id}/guests` | → `204`: the links stop working and every guest is disconnected. Members in the huddle | as above, `unavailable` |
+| `DELETE /huddles/{id}/guests` | → `204`: the links stop working, and every guest Meety listed is disconnected, former members still connected too. Members in the huddle | as above, `guest-removal-unconfirmed` |
 
 - **Joining:** the first device of a user enters with the microphone on and the camera off, every further one with
   everything off (`alsoElsewhere` `true`). Joining an ended huddle answers `409 huddle-over` and never starts a new one;
@@ -1590,8 +1590,15 @@ its own can do the same with two anonymous requests, rate-limited per address:
 - **Only with members:** a guest gets in only while a member is in the huddle, and when only guests are left, the
   huddle ends after a minute. A link that is unknown, expired, withdrawn, or of a huddle that is over or has no member in
   it answers `404 guest-link-not-valid`, whichever it is.
-- **Show** `guests` beside `count`, and offer **Copy guest link**, **Withdraw guest links** and **Remove guests** to
-  those in the huddle.
+- **The limit** (`MaxGuests`, 10 by default) counts the guests connected when one asks for an admission. Admissions
+  issued and not used yet do not count, so a few more can enter at once; the meeting's limit of connections always holds.
+  An admission is not handed out if the link was withdrawn or the huddle ended while it was made; once handed out, it
+  works until `expiresInSeconds`, whatever happens to the link.
+- **Removing guests** is done for the connections that Meety listed. `503 guest-removal-unconfirmed` means that the
+  links are withdrawn but not every guest is known to be gone: say so (not "removed") and offer to try again; repeating
+  is safe. A guest with an admission issued before can still enter until it expires.
+- **Show** `guests` beside `count`, and offer **Copy guest link** (with `expiresAt` in local time), **Withdraw guest
+  links** and **Remove guests** to those in the huddle.
 
 #### Mentions and notifications
 
@@ -1834,6 +1841,7 @@ Show people a text of your own. `traceId` helps the operator to find the request
 | `not-in-huddle` | 403 | Only members who are in the huddle now invite guests and decide about them |
 | `guest-link-not-valid` | 404 | The guest link is unknown, expired or withdrawn, or its huddle is over or has no member in it |
 | `huddle-guests-full` | 409 | The huddle has as many guests as it may |
+| `guest-removal-unconfirmed` | 503 | The guest links are withdrawn, but not every guest is known to have left; asking again is safe |
 | `invalid-reaction` | 400 | `emoji` is not one emoji, or `on` is missing |
 | `too-many-reactions` | 409 | The message has 20 different emoji already; the ones it has can still be added |
 | `owners-only` | 409 | Only owners can do this, and the last owner stays one |

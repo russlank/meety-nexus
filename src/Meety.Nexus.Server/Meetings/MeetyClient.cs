@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Meety.Nexus.Server.Diagnostics;
@@ -171,6 +172,13 @@ public sealed partial class MeetyClient : IDisposable
     private const string PoliciesUnknown = "urn:meety:policies-unknown";
     private const string InvalidMeeting = "urn:meety:invalid-meeting";
 
+    /// <summary>The largest answer read from Meety, but for its list of meetings.</summary>
+    private const int AnswerLimit = 64 * 1024;
+
+    /// <summary>The largest list of meetings: about 15,000 with a few connections each. Above it the cleanup skips a round
+    /// and says so.</summary>
+    internal const int ListLimit = 2 * 1024 * 1024;
+
     /// <summary>Slightly longer than Meety itself waits for LiveKit.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan CheckPatience = TimeSpan.FromSeconds(3);
@@ -211,7 +219,7 @@ public sealed partial class MeetyClient : IDisposable
         {
             BaseAddress = options.Value.ApiAddress,
             Timeout = Timeout.InfiniteTimeSpan, // Each request has its own limit.
-            MaxResponseContentBufferSize = 64 * 1024,
+            MaxResponseContentBufferSize = AnswerLimit,
         };
         _key = new AuthenticationHeaderValue("Bearer", options.Value.ApiKey);
     }
@@ -373,7 +381,7 @@ public sealed partial class MeetyClient : IDisposable
     {
         using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(StatusPatience);
-        (HttpStatusCode? status, string body) = await LookAsync("/integration/v1/meetings", limit.Token, _key).ConfigureAwait(false);
+        (HttpStatusCode? status, string body) = await LookAsync("/integration/v1/meetings", limit.Token, _key, ListLimit).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return status is HttpStatusCode.OK
             ? Read(body, "meetings", value => value.ValueKind is JsonValueKind.Array ? Listed(value) : null)
@@ -537,14 +545,34 @@ public sealed partial class MeetyClient : IDisposable
         return await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<(HttpStatusCode? Status, string Body)> LookAsync(string path, CancellationToken cancellationToken, AuthenticationHeaderValue? key = null)
+    /// <returns>No status if Meety did not answer, or its answer was larger than <paramref name="most"/> bytes.</returns>
+    private async Task<(HttpStatusCode? Status, string Body)> LookAsync(
+        string path, CancellationToken cancellationToken, AuthenticationHeaderValue? key = null, int most = AnswerLimit)
     {
         try
         {
             using HttpRequestMessage request = new(HttpMethod.Get, new Uri(path, UriKind.Relative));
             request.Headers.Authorization = key;
-            using HttpResponseMessage response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            return (response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+            using HttpResponseMessage response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            await using (stream.ConfigureAwait(false))
+            {
+                using MemoryStream body = new();
+                byte[] chunk = new byte[16 * 1024];
+                int read;
+                while ((read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
+                {
+                    if (body.Length + read > most)
+                    {
+                        TooLarge(_logger, path, most);
+                        return (null, string.Empty);
+                    }
+
+                    body.Write(chunk, 0, read);
+                }
+
+                return (response.StatusCode, Encoding.UTF8.GetString(body.GetBuffer(), 0, (int)body.Length));
+            }
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException or OperationCanceledException)
         {
@@ -763,6 +791,9 @@ public sealed partial class MeetyClient : IDisposable
     [LoggerMessage(EventId = 4015, Level = LogLevel.Warning,
         Message = "Meety does not return to {Origin} after a meeting; its page closes instead. Add it to Meety:Integrations:N:ReturnOrigins there")]
     private static partial void NoWayBack(ILogger logger, string origin);
+
+    [LoggerMessage(EventId = 4016, Level = LogLevel.Warning, Message = "Meety's answer to {Path} is larger than {Limit} bytes. It is not used")]
+    private static partial void TooLarge(ILogger logger, string path, int limit);
 
     [LoggerMessage(EventId = 4013, Level = LogLevel.Warning, Message = "Meety did not end a meeting or a connection (status {Status}); trying again")]
     private static partial void NotEnded(ILogger logger, int status);

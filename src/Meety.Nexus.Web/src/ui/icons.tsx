@@ -9,6 +9,8 @@ import {
   MessageSquare,
   MessageSquareReply,
   MonitorSmartphone,
+  PanelLeftClose,
+  PanelLeftOpen,
   Moon,
   Pencil,
   Phone,
@@ -34,6 +36,8 @@ import {
 const icons = {
   users: Users,
   messages: MessageSquare,
+  fold: PanelLeftClose,
+  unfold: PanelLeftOpen,
   history: History,
   devices: MonitorSmartphone,
   settings: Settings,

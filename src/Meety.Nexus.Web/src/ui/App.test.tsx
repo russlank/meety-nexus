@@ -1050,6 +1050,24 @@ test('messages: running huddles are listed first, with who is in them', async ()
   expect(screen.queryByRole('list', { name: 'Direct and groups' })).toBeNull();
 });
 
+test('messages: the list folds to its pictures, and its size is kept', async () => {
+  await withChats(1);
+  await goTo('Messages');
+  await press('Fold the list');
+  expect(screen.getByRole('separator', { name: 'Resize the list' })).toHaveAttribute(
+    'aria-valuetext',
+    'Folded',
+  );
+  expect(screen.getByRole('button', { name: 'Carol, 1 unread' })).toHaveAttribute('title', 'Carol');
+  expect(JSON.parse(localStorage.getItem('nexus.listsize') ?? 'null')).toEqual({
+    width: 300,
+    folded: true,
+  });
+  await press('Unfold the list');
+  expect(screen.getByRole('button', { name: 'Carol, 1 unread' })).not.toHaveAttribute('title');
+  localStorage.removeItem('nexus.listsize');
+});
+
 test('messages: an app posts in a channel; owners add one, see its address once, and delete its messages', async () => {
   const chats = await withChats();
   const [line] = chats.list;

@@ -504,6 +504,13 @@ form.callpanel {
   margin-left: auto;
 }
 
+/* The list folded to its pictures: its buttons in a column. */
+.listhead-folded {
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 10px;
+}
+
 /* A new channel: room between the fields. */
 .newchannel {
   display: grid;

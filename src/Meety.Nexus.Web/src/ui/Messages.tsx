@@ -8,6 +8,8 @@ import {
   IconButton,
   ListHeader,
 } from '@meety-labs/ui';
+import { keepListSize, readListSize } from './listSize';
+import { ListTop, Unfolded } from './ListTop';
 import type { Client, Contact, ConversationsState } from '../app';
 import { ChannelBrowser } from './ChannelBrowser';
 import { PaneHeader, TimelineView, type TimelineActions } from './Conversation';
@@ -52,6 +54,8 @@ export function MessagesPage({
   /** The server takes files in messages. */
   filesOn: boolean;
 }) {
+  // Only what the layout begins with: it keeps the size itself from then on.
+  const [listSize] = useState(readListSize);
   const openId = shown && 'id' in shown ? shown.id : null;
   useEffect(() => (openId ? client.openConversation(openId) : undefined), [client, openId]);
   useEffect(() => client.watchContacts(), [client]);
@@ -261,27 +265,19 @@ export function MessagesPage({
       top={notices}
       shown={shown === null ? 'sidebar' : thread ? 'side' : 'main'}
       sidebarLabel="Conversations"
+      sidebarSize={listSize}
+      onSidebarSize={keepListSize}
       sidebar={
         <>
-          <div className="listhead">
-            <ListHeader count={state.unread > 0 ? `${state.unread} unread` : undefined}>
-              Messages
-            </ListHeader>
-            <span className="listactions">
-              <IconButton
-                label="New conversation"
-                icon={<Icon name="group" />}
-                onClick={() => onShow({ mode: 'new' })}
-              />
-              <IconButton
-                label="Channels"
-                icon={<Icon name="channel" />}
-                onClick={() => onShow({ mode: 'channels' })}
-              />
-            </span>
-          </div>
-          {!state.list && <EmptyState>Loading…</EmptyState>}
-          {state.list?.length === 0 && <EmptyState>No conversations yet.</EmptyState>}
+          <ListTop
+            unread={state.unread}
+            onNew={() => onShow({ mode: 'new' })}
+            onChannels={() => onShow({ mode: 'channels' })}
+          />
+          <Unfolded>
+            {!state.list && <EmptyState>Loading…</EmptyState>}
+            {state.list?.length === 0 && <EmptyState>No conversations yet.</EmptyState>}
+          </Unfolded>
           {huddlesNow.length > 0 && (
             <>
               <ListHeader>Huddles now</ListHeader>
@@ -304,15 +300,17 @@ export function MessagesPage({
               {others.map(line)}
             </ul>
           )}
-          {state.more && (
-            <Button
-              disabled={listing.busy}
-              onClick={() => void listing.run(client.moreConversations)}
-            >
-              Show more
-            </Button>
-          )}
-          <ErrorMessage>{listing.problem}</ErrorMessage>
+          <Unfolded>
+            {state.more && (
+              <Button
+                disabled={listing.busy}
+                onClick={() => void listing.run(client.moreConversations)}
+              >
+                Show more
+              </Button>
+            )}
+            <ErrorMessage>{listing.problem}</ErrorMessage>
+          </Unfolded>
         </>
       }
       main={main}

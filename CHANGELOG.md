@@ -12,6 +12,9 @@ All notable changes are recorded here. The format follows
   (members and guests), so a huddle is seen without opening its conversation.
 - Web: who is connected is marked in messages too: in the list of conversations, at their messages, and as
   **Connected** in the members of groups, channels and direct conversations.
+- Web: the conversation list is resized by dragging its edge or with the arrow keys, and folds to its pictures
+  (**Fold the list**, a double click on the edge, or dragging it narrow). This device keeps the size. The rail at
+  the side is as wide as its labels; a long code block scrolls inside its message (UI library 0.10.0).
 
 ### Changed
 

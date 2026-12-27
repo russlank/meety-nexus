@@ -178,7 +178,7 @@ public static class OwnAccountEndpoints
     }
 
     private static async Task<IResult> SetPictureAsync(PictureService pictures, HttpContext context) =>
-        await ReadAsync(context.Request, context.RequestAborted).ConfigureAwait(false) is { } file
+        await ReadPictureAsync(context.Request, context.RequestAborted).ConfigureAwait(false) is { } file
         && await pictures.SetAsync(context.Device(), file, context.RequestAborted).ConfigureAwait(false) is { } version
             ? TypedResults.Ok(new PictureAnswer(version))
             : Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidPicture,
@@ -225,11 +225,11 @@ public static class OwnAccountEndpoints
     private static async Task<PresenceAnswer> PresenceAsync(PresenceService presence, HttpContext context) =>
         new(await presence.ConnectedAsync(context.Device().User.Id, context.RequestAborted).ConfigureAwait(false));
 
-    private static TBuilder DisableRequestLimit<TBuilder>(this TBuilder builder) where TBuilder : IEndpointConventionBuilder =>
+    internal static TBuilder DisableRequestLimit<TBuilder>(this TBuilder builder) where TBuilder : IEndpointConventionBuilder =>
         builder.WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(MaxUploadBytes));
 
     /// <returns><c>null</c> as soon as it is too large.</returns>
-    private static async Task<byte[]?> ReadAsync(HttpRequest request, CancellationToken cancellationToken)
+    internal static async Task<byte[]?> ReadPictureAsync(HttpRequest request, CancellationToken cancellationToken)
     {
         byte[] file = new byte[PictureService.MaxBytes + 1];
         int length = await request.Body.ReadAtLeastAsync(file, file.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
@@ -241,5 +241,5 @@ public static class OwnAccountEndpoints
 
     internal static ProblemHttpResult Off(string title) => Problems.Create(StatusCodes.Status403Forbidden, Problems.SwitchedOff, title);
 
-    private static ProblemHttpResult NoPicture() => Problems.Create(StatusCodes.Status404NotFound, Problems.PictureNotFound, "There is no such picture.");
+    internal static ProblemHttpResult NoPicture() => Problems.Create(StatusCodes.Status404NotFound, Problems.PictureNotFound, "There is no such picture.");
 }

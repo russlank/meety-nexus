@@ -98,12 +98,15 @@ public enum ConversationOutcome
     WebhookNotFound,
 
     /// <summary>The webhook has posted as many messages as it may in a minute.</summary>
+    /// <summary>A picture that is not accepted (type, size or points).</summary>
+    InvalidPicture,
+
     WebhookBusy,
 }
 
 /// <summary>The program that posted a message, by an incoming webhook. <c>Removed</c>: the webhook was removed; its name
 /// stays.</summary>
-public sealed record AppView(Guid Id, string Name, bool Removed);
+public sealed record AppView(Guid Id, string Name, bool Removed, string? Picture = null);
 
 /// <summary>A message as a member sees it: without author once the account was deleted or when an app posted it, without text
 /// once deleted. See the Client API for the fields.</summary>

@@ -22,7 +22,9 @@ public static class WebhookEndpoints
     /// <param name="CreatedBy">The owner who made it; `null` if an administrator did, or once the account is deleted.</param>
     /// <param name="CreatedAt">When it was made.</param>
     /// <param name="LastUsedAt">Of its last message, to the minute; `null` before the first.</param>
-    public sealed record WebhookItem(Guid Id, string Name, Person? CreatedBy, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt);
+    /// <param name="Picture">The version of its picture, or `null`: show letters then.</param>
+    public sealed record WebhookItem(
+        Guid Id, string Name, Person? CreatedBy, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt, string? Picture);
 
     /// <param name="Webhooks">Oldest first; removed ones are not listed.</param>
     /// <param name="OwnersCreate">Whether owners may make webhooks here; otherwise administrators do, or nobody.</param>
@@ -30,6 +32,13 @@ public static class WebhookEndpoints
 
     /// <param name="Name">1 to 80 visible characters on one line, such as `Build server`.</param>
     public sealed record CreateWebhookRequest(string? Name);
+
+    /// <param name="Name">1 to 80 visible characters on one line.</param>
+    public sealed record RenameWebhookRequest(string? Name);
+
+    /// <param name="Url">The new address, with its secret: shown this once. The old address stopped working.</param>
+    /// <param name="Token">The same secret alone, for `Authorization: Bearer`. Shown this once.</param>
+    public sealed record NewAddressAnswer(string Url, string Token);
 
     /// <param name="Webhook">The new webhook.</param>
     /// <param name="Url">Its address, with its secret: shown this once, kept nowhere. Whoever has it can post in the channel.</param>
@@ -61,15 +70,40 @@ public static class WebhookEndpoints
             .Produces<WebhooksAnswer>().ProducesProblem(StatusCodes.Status409Conflict);
         webhooks.MapPost(string.Empty, CreateAsync).RequireRateLimiting(ClientLimits.Conversations).WithName("CreateWebhook")
             .WithSummary("Make a webhook for a channel")
-            .WithDescription($"Owners only, at most {ChannelWebhook.MaxPerChannel} per channel. The answer has the address and its token once; to "
-                + "replace it, make another webhook and remove this one. Where administrators make them: `403 webhooks-by-administrators`; "
-                + "switched off: `403 webhooks-off`.")
+            .WithDescription($"Owners only, at most {ChannelWebhook.MaxPerChannel} per channel. The answer has the address and its token once; "
+                + "`POST …/token` replaces them. Where administrators make them: `403 webhooks-by-administrators`; switched off: `403 webhooks-off`.")
             .Produces<NewWebhookAnswer>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status429TooManyRequests);
         webhooks.MapDelete("/{webhook:guid}", RemoveAsync).WithName("RemoveWebhook").WithSummary("Remove a webhook")
             .WithDescription("Owners only, whatever the setting. Its address stops working at once; its messages stay, shown with its "
                 + "name as a removed app. Removing it again changes nothing.")
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
+        webhooks.MapPatch("/{webhook:guid}", RenameAsync).RequireRateLimiting(ClientLimits.Conversations).WithName("RenameWebhook")
+            .WithSummary("Rename a webhook")
+            .WithDescription("Owners only, where owners make webhooks. Its messages show the new name; they come again as changed.")
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+        webhooks.MapPost("/{webhook:guid}/token", ReplaceAddressAsync).RequireRateLimiting(ClientLimits.Conversations)
+            .WithName("ReplaceWebhookAddress").WithSummary("Replace the address of a webhook")
+            .WithDescription("Owners only, where owners make webhooks. A new address and token, shown this once; the old address stops working at "
+                + "once (`404 webhook-not-found`). The webhook keeps its name, picture and messages.")
+            .Produces<NewAddressAnswer>().ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status429TooManyRequests);
+        webhooks.MapPut("/{webhook:guid}/picture", SetPictureAsync).RequireRateLimiting(ClientLimits.Codes).DisableRequestLimit()
+            .WithName("SetWebhookPicture").WithSummary("Set the picture of a webhook")
+            .WithDescription($"Owners only, where owners make webhooks. The content is the file itself, as the own picture: PNG or JPEG, at most "
+                + $"{PictureService.MaxBytes / 1024} KiB and {PictureFormat.MaxSide} x {PictureFormat.MaxSide} points; cut it to a square of 256 x 256. "
+                + "Its messages come again as changed.")
+            .Accepts<byte[]>(PictureFormat.Jpeg, PictureFormat.Png)
+            .Produces<OwnAccountEndpoints.PictureAnswer>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+        webhooks.MapDelete("/{webhook:guid}/picture", RemovePictureAsync).WithName("RemoveWebhookPicture")
+            .WithSummary("Remove the picture of a webhook")
+            .WithDescription("Owners only, where owners make webhooks. Its messages show letters again. Removing it again changes nothing.")
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
+        webhooks.MapGet("/{webhook:guid}/picture/{version}", PictureAsync).WithName("WebhookPicture").WithSummary("The picture of a webhook")
+            .WithDescription("For members of the channel. `version` is `picture` of the webhook or of `app` in a message; the content for a version "
+                + "never changes, so it can be kept.")
+            .Produces<byte[]>(StatusCodes.Status200OK, PictureFormat.Jpeg, PictureFormat.Png);
     }
 
     private const string Bearer = "Bearer ";
@@ -125,6 +159,54 @@ public static class WebhookEndpoints
         return outcome == ConversationOutcome.Done ? TypedResults.NoContent() : ConversationProblems.Refused(outcome);
     }
 
+    private static async Task<IResult> RenameAsync(Guid id, Guid webhook, RenameWebhookRequest? request, Webhooks webhooks, HttpContext context)
+    {
+        if (Webhooks.CleanName(request?.Name) is not { } name)
+        {
+            return InvalidName();
+        }
+
+        ConversationOutcome outcome = await webhooks.RenameAsync(context.Device(), id, webhook, name, context.RequestAborted).ConfigureAwait(false);
+        return outcome == ConversationOutcome.Done ? TypedResults.NoContent() : ConversationProblems.Refused(outcome);
+    }
+
+    private static async Task<IResult> ReplaceAddressAsync(Guid id, Guid webhook, Webhooks webhooks, PublicAddress address, HttpContext context)
+    {
+        (ConversationOutcome outcome, string? token) = await webhooks.ReplaceAddressAsync(context.Device(), id, webhook, context.RequestAborted)
+            .ConfigureAwait(false);
+        return outcome == ConversationOutcome.Done && token is not null
+            ? TypedResults.Ok(new NewAddressAnswer(address.WebhookLink(token), token))
+            : ConversationProblems.Refused(outcome);
+    }
+
+    private static async Task<IResult> SetPictureAsync(Guid id, Guid webhook, Webhooks webhooks, HttpContext context)
+    {
+        byte[]? file = await OwnAccountEndpoints.ReadPictureAsync(context.Request, context.RequestAborted).ConfigureAwait(false);
+        (ConversationOutcome outcome, string? version) = file is null
+            ? (ConversationOutcome.InvalidPicture, null)
+            : await webhooks.SetPictureAsync(context.Device(), id, webhook, file, context.RequestAborted).ConfigureAwait(false);
+        return outcome == ConversationOutcome.Done && version is not null
+            ? TypedResults.Ok(new OwnAccountEndpoints.PictureAnswer(version))
+            : ConversationProblems.Refused(outcome);
+    }
+
+    private static async Task<IResult> RemovePictureAsync(Guid id, Guid webhook, Webhooks webhooks, HttpContext context)
+    {
+        ConversationOutcome outcome = await webhooks.RemovePictureAsync(context.Device(), id, webhook, context.RequestAborted).ConfigureAwait(false);
+        return outcome == ConversationOutcome.Done ? TypedResults.NoContent() : ConversationProblems.Refused(outcome);
+    }
+
+    private static async Task<IResult> PictureAsync(Guid id, Guid webhook, string version, Webhooks webhooks, HttpContext context)
+    {
+        if (await webhooks.FindPictureAsync(context.Device(), id, webhook, version, context.RequestAborted).ConfigureAwait(false) is not { } file)
+        {
+            return OwnAccountEndpoints.NoPicture();
+        }
+
+        Pages.Keep(context);
+        return TypedResults.Bytes(file.Content, file.Type);
+    }
+
     private static Task<IResult> PostWithHeaderAsync(PostRequest? request, Webhooks webhooks, Conversations conversations, HttpContext context)
     {
         string header = context.Request.Headers.Authorization.ToString();
@@ -160,5 +242,6 @@ public static class WebhookEndpoints
     private static ProblemHttpResult InvalidName() => Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidName,
         $"A webhook needs a name with 1 to {ChannelWebhook.MaxNameLength} visible characters.");
 
-    private static WebhookItem Item(WebhookView webhook) => new(webhook.Id, webhook.Name, webhook.CreatedBy, webhook.CreatedAt, webhook.LastUsedAt);
+    private static WebhookItem Item(WebhookView webhook) =>
+        new(webhook.Id, webhook.Name, webhook.CreatedBy, webhook.CreatedAt, webhook.LastUsedAt, webhook.Picture);
 }

@@ -64,6 +64,8 @@ export type AuditAction =
   | 'deleteChannel'
   | 'createWebhook'
   | 'removeWebhook'
+  | 'renameWebhook'
+  | 'replaceWebhookAddress'
   | 'endHuddle';
 
 export interface AuditAnswer {
@@ -498,6 +500,13 @@ export interface MeetyStatus {
   lastRequest: null | LastMeetingRequest;
 }
 
+export interface NewAddressAnswer {
+  /** The new address, with its secret: shown this once. The old address stopped working. */
+  url: string;
+  /** The same secret alone, for `Authorization: Bearer`. Shown this once. */
+  token: string;
+}
+
 export interface NewChannelRequest {
   /** 1 to 80 visible characters on one line, without a leading `#`; unique in any case. */
   name: string;
@@ -558,6 +567,11 @@ export interface QuarantineContent {
 export interface RemovedAnswer {
   /** How many devices there were. */
   removed: number;
+}
+
+export interface RenameWebhookRequest {
+  /** 1 to 80 visible characters on one line. */
+  name: string;
 }
 
 export interface RestoredFiles {

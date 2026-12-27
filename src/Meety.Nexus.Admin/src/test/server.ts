@@ -238,6 +238,14 @@ export class Server {
       return [204];
     }
     const webhook = this.webhooks.find(({ id }) => url.pathname === `/webhooks/${id}`);
+    if (webhook && method === 'PATCH') {
+      webhook.name = String(content?.name);
+      return [204];
+    }
+    const replacing = this.webhooks.find(({ id }) => url.pathname === `/webhooks/${id}/token`);
+    if (replacing && method === 'POST') {
+      return [200, { url: `https://nexus.test/hooks/${'n'.repeat(64)}`, token: 'n'.repeat(64) }];
+    }
     if (webhook && method === 'DELETE') {
       this.webhooks = this.webhooks.filter(({ id }) => id !== webhook.id);
       return [204];

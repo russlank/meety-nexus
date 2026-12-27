@@ -30,6 +30,7 @@ export type {
   WebhookItem as Webhook,
   WebhooksAnswer as WebhookList,
   NewWebhookAnswer as NewWebhook,
+  NewAddressAnswer as NewAddress,
   AttachmentItem as Attachment,
   ChannelItem as ChannelFacts,
   ChannelSummaryItem as FoundChannel,

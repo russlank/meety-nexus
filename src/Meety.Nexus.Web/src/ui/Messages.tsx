@@ -19,6 +19,7 @@ import { DirectDetails } from './DirectDetails';
 import { GroupMembers } from './GroupMembers';
 import { HuddleBar } from './HuddleBar';
 import { Icon } from './icons';
+import { appPictureAddress } from './contactView';
 import { NewConversation } from './NewConversation';
 import { PersonAvatar } from './PersonAvatar';
 import { archivedText, chatTitle, removedText } from './texts';
@@ -131,6 +132,7 @@ export function MessagesPage({
     onDelete: client.deleteMessage,
     onReact: client.react,
     fileUrl: (attachmentId, inline) => client.attachmentUrl(openId ?? '', attachmentId, inline),
+    appPicture: (app) => appPictureAddress(openId ?? '', app.id, app.picture),
     onAttach: filesOn ? (files) => client.attachFiles(files, inThread) : undefined,
     onDetach: (key) => client.detachFile(key, inThread),
   });

@@ -536,7 +536,7 @@ To replace the key, for example after a copy of `.env` went astray:
    `docker compose up -d --wait`. Codes and sessions made before keep working until they expire.
 2. Devices move to the new key as they connect. The dashboard counts those that have not.
 3. Webhook addresses are kept by other programs and cannot move by themselves: Nexus Admin marks those on the old key
-   (**Webhooks**, "Older key"). Make a new webhook for each and give its token or address to the program.
+   (**Webhooks**, "Older key"). **Replace address** of each and give the new token or address to the program.
 4. Empty `NEXUS_PREVIOUS_SIGNING_KEY` and start again: devices still on the old key are signed out and need a new
    code; webhooks still on it stop working.
 

@@ -17,6 +17,11 @@ All notable changes are recorded here. The format follows
   the side is as wide as its labels; a long code block scrolls inside its message (UI library 0.10.0).
 - Web: a running huddle draws the eye: its group or channel has a green headphones mark on its picture and its line
   in green, and the Messages page button has a green dot ("Messages, huddle now").
+- Apps (webhooks): owners of a channel and administrators rename one and replace its address (the new one is shown
+  once, the old one stops at once); owners give it a picture, shown beside its messages. Without one it shows letters.
+  Client API: `PATCH`, `POST …/token`, `PUT`/`DELETE …/picture` and `GET …/picture/{version}` on
+  `/conversations/{id}/webhooks/{webhook}`, and `picture` on apps and webhooks; Admin API: `PATCH /webhooks/{id}` and
+  `POST /webhooks/{id}/token`. Nexus Admin has **Rename** and **Replace address** on **Webhooks**.
 
 ### Changed
 

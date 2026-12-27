@@ -26,6 +26,7 @@ import {
   isMessagePage,
   isReplyPage,
   isNewCode,
+  isNewAddress,
   isNewWebhook,
   isObject,
   isOwnDevice,
@@ -53,6 +54,7 @@ import type {
   CreateChannelRequest,
   CreateConversationRequest,
   CreateWebhookRequest,
+  RenameWebhookRequest,
   EditRequest,
   JoinRequest,
   ReactRequest,
@@ -100,6 +102,7 @@ import type {
   SignInAnswer,
   Situation,
   StartOrder,
+  NewAddress,
   NewWebhook,
   WebhookList,
 } from './types';
@@ -494,6 +497,32 @@ export class Api {
       `${conversationPath(id)}/webhooks/${encodeURIComponent(webhook)}`,
       {},
     );
+  }
+
+  /** By owners: its messages show the new name. */
+  async renameWebhook(id: string, webhook: string, name: string): Promise<void> {
+    const content: RenameWebhookRequest = { name: name.trim() };
+    await this.#json('PATCH', webhookPath(id, webhook), { content });
+  }
+
+  /** By owners: a new address, this once; the old one stops at once. */
+  async replaceWebhookAddress(id: string, webhook: string): Promise<NewAddress> {
+    return valid(
+      (await this.#json('POST', `${webhookPath(id, webhook)}/token`, {})).body,
+      isNewAddress,
+    );
+  }
+
+  /** By owners. @param file A small PNG or JPEG, as the own picture. */
+  async setWebhookPicture(id: string, webhook: string, file: Blob): Promise<string> {
+    return valid(
+      (await this.#json('PUT', `${webhookPath(id, webhook)}/picture`, { file })).body,
+      isPictureVersion,
+    ).picture;
+  }
+
+  async removeWebhookPicture(id: string, webhook: string): Promise<void> {
+    await this.#json('DELETE', `${webhookPath(id, webhook)}/picture`, {});
   }
 
   /** `name: ''` removes the name. */
@@ -1048,6 +1077,9 @@ function withDeadline(call: CallData | null, sentAt: number): Call | null {
 }
 
 const conversationPath = (id: string) => `/conversations/${encodeURIComponent(id)}`;
+
+const webhookPath = (id: string, webhook: string) =>
+  `${conversationPath(id)}/webhooks/${encodeURIComponent(webhook)}`;
 
 const attachmentPath = (id: string, attachmentId: string) =>
   `${conversationPath(id)}/attachments/${encodeURIComponent(attachmentId)}`;

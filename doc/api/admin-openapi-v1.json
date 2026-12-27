@@ -958,6 +958,153 @@
             "Administrator": [ ]
           }
         ]
+      },
+      "patch": {
+        "tags": [
+          "WebhookAdministrationEndpoints"
+        ],
+        "summary": "Rename a webhook",
+        "description": "Whatever owners may do, unless webhooks are off. Its messages show the new name.",
+        "operationId": "AdminRenameWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameWebhookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
+      }
+    },
+    "/admin/v1/webhooks/{id}/token": {
+      "post": {
+        "tags": [
+          "WebhookAdministrationEndpoints"
+        ],
+        "summary": "Replace the address of a webhook",
+        "description": "Unless webhooks are off. A new address and token, shown this once; the old address stops working at once.",
+        "operationId": "AdminReplaceWebhookAddress",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewAddressAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Administrator": [ ]
+          }
+        ]
       }
     },
     "/admin/v1/huddles": {
@@ -2815,6 +2962,8 @@
           "deleteChannel",
           "createWebhook",
           "removeWebhook",
+          "renameWebhook",
+          "replaceWebhookAddress",
           "endHuddle"
         ],
         "type": "string",
@@ -4105,6 +4254,23 @@
           }
         }
       },
+      "NewAddressAnswer": {
+        "required": [
+          "url",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The new address, with its secret: shown this once. The old address stopped working."
+          },
+          "token": {
+            "type": "string",
+            "description": "The same secret alone, for `Authorization: Bearer`. Shown this once."
+          }
+        }
+      },
       "NewChannelRequest": {
         "required": [
           "name",
@@ -4288,6 +4454,18 @@
             "type": "integer",
             "description": "How many devices there were.",
             "format": "int32"
+          }
+        }
+      },
+      "RenameWebhookRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1 to 80 visible characters on one line."
           }
         }
       },

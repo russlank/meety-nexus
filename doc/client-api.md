@@ -1510,14 +1510,20 @@ it; `private`: only its members know it, others get `404`), `topic` (one line of
 #### Webhooks
 
 A webhook lets another program, such as a build server or monitoring, post into a channel: it sends JSON to a secret
-address. Its messages have `author` `null` and `app` (`id`, `name`, `removed`); show the name with a sign that it is an
-app, never as a person. Members reply, react and get notified as for any message.
+address. Its messages have `author` `null` and `app` (`id`, `name`, `removed`, `picture`); show the name with a sign that it
+is an app, never as a person, and its picture, or letters without one. Members reply, react and get notified as for any
+message.
 
 | Request | Body → answer | Problems |
 |---|---|---|
-| `GET /conversations/{id}/webhooks` | → `webhooks` (each with `id`, `name`, `createdBy` (a person or `null`), `createdAt`, `lastUsedAt`), `ownersCreate`. Members of the channel; never an address | `conversation-not-found`, `not-a-channel` |
+| `GET /conversations/{id}/webhooks` | → `webhooks` (each with `id`, `name`, `createdBy` (a person or `null`), `createdAt`, `lastUsedAt`, `picture`), `ownersCreate`. Members of the channel; never an address | `conversation-not-found`, `not-a-channel` |
 | `POST /conversations/{id}/webhooks` | `name` (1 to 80 characters) → `201` `webhook`, `url` and `token` (the secret of the `url` alone). Owners; at most 10 per channel. Both are shown this once | `invalid-name`, `owners-only`, `not-a-channel`, `channel-archived`, `too-many-webhooks`, `webhooks-by-administrators`, `webhooks-off`, `too-many-requests` |
-| `DELETE /conversations/{id}/webhooks/{webhook}` | → `204`. Owners, whatever the setting. The address stops working; its messages stay, with `removed` `true` | `owners-only`, `not-a-channel`, `webhook-not-found` |
+| `DELETE /conversations/{id}/webhooks/{webhook}` | → `204`. Owners, whatever the setting. The address stops working; its messages stay, with `removed` `true`; its picture goes | `owners-only`, `not-a-channel`, `webhook-not-found` |
+| `PATCH /conversations/{id}/webhooks/{webhook}` | `name` (1 to 80 characters) → `204`. Owners. Its messages show the new name and come again in `changes` | `invalid-name`, `owners-only`, `not-a-channel`, `channel-archived`, `webhook-not-found`, `webhooks-by-administrators`, `webhooks-off`, `too-many-requests` |
+| `POST /conversations/{id}/webhooks/{webhook}/token` | → `url` and `token`, shown this once. Owners. **The old address stops working at once**; the webhook keeps its name, picture and messages | as `PATCH` |
+| `PUT /conversations/{id}/webhooks/{webhook}/picture` | The file itself, `image/png` or `image/jpeg`, as the [own picture](#account-and-devices) → `picture`. Owners. Its messages come again in `changes` | `invalid-picture`, then as `PATCH` |
+| `DELETE /conversations/{id}/webhooks/{webhook}/picture` | → `204`. Owners; again changes nothing | as `PATCH` |
+| `GET /conversations/{id}/webhooks/{webhook}/picture/{version}` | → the picture as a file. Members of the channel; a version never changes, keep it | `picture-not-found` |
 
 - **Posting** is outside the API generations, without signing in: `POST /hooks` with `Authorization: Bearer <token>`
   (preferred: proxies often log addresses, rarely headers), or `POST /hooks/{token}`, the `url` itself, for programs that
@@ -1533,8 +1539,9 @@ app, never as a person. Members reply, react and get notified as for any message
   curl -X POST "$URL" -H 'Content-Type: application/json' -d '{"text": "Build **812** failed"}'
   ```
 
-- **Keep the `url` and `token` secret:** whoever has either can post. To replace it, make a second webhook, switch the program over,
-  remove the first. `ownersCreate` `false` means administrators make them here (hide the action then).
+- **Keep the `url` and `token` secret:** whoever has either can post. If one leaks, replace it (`POST …/token`) and give
+  the program the new one; the old one stops at once. `ownersCreate` `false` means administrators make and change them
+  here (hide the actions then).
 - **Owners delete** messages of webhooks in their channel (`DELETE` of the message); nobody edits them.
 
 #### Huddles

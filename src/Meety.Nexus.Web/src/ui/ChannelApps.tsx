@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Avatar, Button, ErrorMessage, ItemRow, ListHeader, TextField } from '@meety-labs/ui';
-import type { Client, NewWebhook, Webhook } from '../app';
+import type { Client, NewAddress, Webhook } from '../app';
+import { AppEditor, webhookNameLength } from './AppEditor';
+import { appPictureAddress } from './contactView';
 import { problemText, whenText } from './texts';
 import { useAction } from './useAction';
 import { webhookExamples } from './webhookExamples';
 
-/** As the server allows. */
-export const webhookNameLength = 80;
+/** An address of an app, shown once: a new app's, or a replaced one. */
+type Shown = NewAddress & { name: string; replaced: boolean };
 
 /** The programs that post in a channel through webhooks. Members see them; owners add and remove them,
  * and see the address of a new one once. */
@@ -25,7 +27,8 @@ export function ChannelApps({
   const [ownersCreate, setOwnersCreate] = useState(false);
   const [failed, setFailed] = useState('');
   const [name, setName] = useState('');
-  const [made, setMade] = useState<NewWebhook | null>(null);
+  const [made, setMade] = useState<Shown | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const [copied, setCopied] = useState('');
   const [round, setRound] = useState(0);
   const action = useAction();
@@ -62,33 +65,68 @@ export function ChannelApps({
         <ItemRow
           key={webhook.id}
           leading={
-            <Avatar name={webhook.name} toneKey={webhook.id} size="compact" shape="square" />
+            <Avatar
+              name={webhook.name}
+              toneKey={webhook.id}
+              picture={appPictureAddress(id, webhook.id, webhook.picture)}
+              size="compact"
+              shape="square"
+            />
           }
           title={webhook.name}
           meta={madeText(webhook)}
+          below={
+            editing === webhook.id && (
+              <AppEditor
+                client={client}
+                channel={id}
+                app={webhook}
+                connected={connected}
+                onChanged={again}
+                onAddress={(address) => {
+                  setMade({ ...address, name: webhook.name, replaced: true });
+                  setCopied('');
+                }}
+                onDone={() => setEditing(null)}
+              />
+            )
+          }
           trailing={
             owner && (
-              <Button
-                variant="danger"
-                disabled={!canChange}
-                onClick={() =>
-                  void action.run(async () => {
-                    await client.removeWebhook(id, webhook.id);
-                    again();
-                  })
-                }
-              >
-                Remove
-              </Button>
+              <span className="buttons">
+                {editing !== webhook.id && (
+                  <Button
+                    disabled={!canChange}
+                    aria-label={`Edit ${webhook.name}`}
+                    onClick={() => setEditing(webhook.id)}
+                  >
+                    Edit
+                  </Button>
+                )}
+                <Button
+                  variant="danger"
+                  disabled={!canChange}
+                  onClick={() =>
+                    void action.run(async () => {
+                      await client.removeWebhook(id, webhook.id);
+                      again();
+                    })
+                  }
+                >
+                  Remove
+                </Button>
+              </span>
             )
           }
         />
       ))}
       {made && (
-        <div className="newapp" role="group" aria-label={`New app ${made.webhook.name}`}>
-          <p>
-            {made.webhook.name}: shown only now. Whoever has the token or the address can post here.
-          </p>
+        <div
+          className="newapp"
+          role="group"
+          aria-label={made.replaced ? `New address of ${made.name}` : `New app ${made.name}`}
+        >
+          <p>{made.name}: shown only now. Whoever has the token or the address can post here.</p>
           <Copyable label="Token" text={made.token} copy={copy} />
           <Copyable label="Address" text={made.url} copy={copy} />
           {webhookExamples(made.url, made.token).map((example) => (
@@ -112,7 +150,13 @@ export function ChannelApps({
           onSubmit={(event) => {
             event.preventDefault();
             void action.run(async () => {
-              setMade(await client.createWebhook(id, name));
+              const created = await client.createWebhook(id, name);
+              setMade({
+                url: created.url,
+                token: created.token,
+                name: created.webhook.name,
+                replaced: false,
+              });
               setName('');
               setCopied('');
               again();

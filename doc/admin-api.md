@@ -222,12 +222,15 @@ never what they posted or their addresses after they were made.
 | `GET /webhooks` | → `webhooks` (each with `id`, `channelId`, `channelName`, `name`, `createdBy` and `createdByName` (the owner who made it, `null` for administrators), `createdAt`, `lastUsedAt`, `olderKey`), `next`. Oldest first, 50 at a time, removed ones not listed; `after={next}` for more | |
 | `POST /channels/{id}/webhooks` | `name` → `201` `webhook`, `url` and `token` (its secret alone, for `Authorization: Bearer` on `POST /hooks`), shown this once. At most 10 per channel | `invalid-name`, `conversation-not-found`, `channel-archived`, `too-many-webhooks`, `webhooks-off` |
 | `DELETE /webhooks/{id}` | → `204`. The address stops working at once; its messages stay, shown as from a removed app | `webhook-not-found` |
+| `PATCH /webhooks/{id}` | `name` → `204`. Its messages show the new name | `invalid-name`, `webhook-not-found`, `webhooks-off` |
+| `POST /webhooks/{id}/token` | → `url` and `token`, shown this once. The old address stops working at once | `webhook-not-found`, `webhooks-off` |
 
 - **Who makes them:** `Nexus:Messages:Channels:Webhooks` `Owners` (the default: owners of the channel and
   administrators), `Administrators` (only this API) or `Off` (nobody; existing ones accept nothing).
 - **`olderKey`:** the address is signed with a previous signing key. It works while that key is configured as the
-  previous one; make a new webhook before removing the key (see the deployment guide).
-- Each change is an audit record: `createwebhook`, `removewebhook` (with the owner as user when an owner did it).
+  previous one; replace its address before removing the key (see the deployment guide).
+- Each change is an audit record: `createwebhook`, `renamewebhook`, `replacewebhookaddress`, `removewebhook` (with the
+  owner as user when an owner did it).
 
 ### Huddles
 

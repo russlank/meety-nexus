@@ -629,6 +629,20 @@ export class Client {
 
   removeWebhook = (id: string, webhook: string) => this.#api.removeWebhook(id, webhook);
 
+  /** By owners of a channel: its messages show the new name. */
+  renameWebhook = (id: string, webhook: string, name: string) =>
+    this.#api.renameWebhook(id, webhook, name);
+
+  /** By owners of a channel: the new address, this once; the old one stops at once. */
+  replaceWebhookAddress = (id: string, webhook: string) =>
+    this.#api.replaceWebhookAddress(id, webhook);
+
+  setWebhookPicture = (id: string, webhook: string, file: Blob) =>
+    this.#api.setWebhookPicture(id, webhook, file);
+
+  removeWebhookPicture = (id: string, webhook: string) =>
+    this.#api.removeWebhookPicture(id, webhook);
+
   /** For the own user, on all devices. */
   setNotify = async (id: string, level: NotifyLevel) => {
     await this.#api.setNotify(id, level);

@@ -28,6 +28,12 @@ public sealed class PictureService(Changes changes, IDbContextFactory<NexusDbCon
         }
     }
 
+    /// <summary>The version of a picture: from its content, so the same file keeps its address.</summary>
+    public static string VersionOf(byte[] file) => Convert.ToHexStringLower(SHA256.HashData(file))[..Picture.MaxVersionLength];
+
+    /// <summary>The type of a file that is accepted as a picture, or <c>null</c>.</summary>
+    public static string? Accepted(byte[] file) => file.Length > MaxBytes ? null : PictureFormat.Of(file);
+
     /// <returns>The version, or <c>null</c> if the file is not accepted.</returns>
     public async Task<string?> SetAsync(SignedInDevice device, byte[] file, CancellationToken cancellationToken)
     {
@@ -39,7 +45,7 @@ public sealed class PictureService(Changes changes, IDbContextFactory<NexusDbCon
         }
 
         Guid me = device.User.Id;
-        string version = Convert.ToHexStringLower(SHA256.HashData(file))[..Picture.MaxVersionLength];
+        string version = VersionOf(file);
         await changes.RunAsync([me], async change =>
         {
             await change.RequireSignedInAsync(device).ConfigureAwait(false);

@@ -148,9 +148,10 @@ On the page of a channel, **New webhook** makes an [incoming webhook](#webhooks)
 
 **Webhooks** lists the incoming webhooks of all channels: their name, channel, who made them and when they last posted,
 never what they posted. A new one shows its token and address once, with examples for curl and JavaScript to copy;
-whoever has either can post in that channel. **Remove** stops it at once; its messages stay, shown as from a removed app.
-"Older key" marks webhooks made with a [previous signing key](deployment.md#replacing-the-signing-key): replace them
-before that key goes. Who else may make webhooks is the setting `Nexus:Messages:Channels:Webhooks`.
+whoever has either can post in that channel. **Rename** changes the name its messages show. **Replace address** shows a
+new token and address once; the old ones stop at once. **Remove** stops it at once; its messages stay, shown as from a
+removed app. "Older key" marks webhooks made with a [previous signing key](deployment.md#replacing-the-signing-key):
+replace their addresses before that key goes. Who else may make webhooks is the setting `Nexus:Messages:Channels:Webhooks`.
 
 ## Huddles
 

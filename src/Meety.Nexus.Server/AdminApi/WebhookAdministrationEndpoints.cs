@@ -22,6 +22,13 @@ public static class WebhookAdministrationEndpoints
     /// <param name="Token">The same secret alone, for `Authorization: Bearer` on `POST /hooks`. Shown this once.</param>
     public sealed record MadeWebhookAnswer(WebhookInfo Webhook, string Url, string Token);
 
+    /// <param name="Name">1 to 80 visible characters on one line.</param>
+    public sealed record RenameWebhookRequest(string? Name);
+
+    /// <param name="Url">The new address, with its secret: shown this once. The old address stopped working.</param>
+    /// <param name="Token">The same secret alone, for `Authorization: Bearer`. Shown this once.</param>
+    public sealed record NewAddressAnswer(string Url, string Token);
+
     internal static void MapWebhookAdministrationEndpoints(this RouteGroupBuilder api)
     {
         api.MapGet("/webhooks", ListAsync).WithName("AdminWebhooks").WithSummary($"Webhooks of all channels, {WebhookAdministration.PageSize} at a time")
@@ -34,6 +41,35 @@ public static class WebhookAdministrationEndpoints
         api.MapDelete("/webhooks/{id:guid}", RemoveAsync).WithName("AdminRemoveWebhook").WithSummary("Remove a webhook")
             .WithDescription("Its address stops working at once; its messages stay, shown as from a removed app.")
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+        api.MapPatch("/webhooks/{id:guid}", RenameAsync).WithName("AdminRenameWebhook").WithSummary("Rename a webhook")
+            .WithDescription("Whatever owners may do, unless webhooks are off. Its messages show the new name.")
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound);
+        api.MapPost("/webhooks/{id:guid}/token", ReplaceAddressAsync).WithName("AdminReplaceWebhookAddress").WithSummary("Replace the address of a webhook")
+            .WithDescription("Unless webhooks are off. A new address and token, shown this once; the old address stops working at once.")
+            .Produces<NewAddressAnswer>().ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound);
+    }
+
+    private static async Task<IResult> RenameAsync(
+        Guid id, RenameWebhookRequest request, WebhookAdministration webhooks, HttpContext context, CancellationToken cancellationToken)
+    {
+        if (Webhooks.CleanName(request.Name) is not { } name)
+        {
+            return Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidName,
+                $"A webhook needs a name with 1 to {ChannelWebhook.MaxNameLength} visible characters.");
+        }
+
+        ConversationOutcome outcome = await webhooks.RenameAsync(context.Actor(), id, name, cancellationToken).ConfigureAwait(false);
+        return outcome == ConversationOutcome.Done ? TypedResults.NoContent() : Refused(outcome);
+    }
+
+    private static async Task<IResult> ReplaceAddressAsync(
+        Guid id, WebhookAdministration webhooks, PublicAddress address, HttpContext context, CancellationToken cancellationToken)
+    {
+        (ConversationOutcome outcome, string? token) = await webhooks.ReplaceAddressAsync(context.Actor(), id, cancellationToken).ConfigureAwait(false);
+        return outcome == ConversationOutcome.Done && token is not null
+            ? TypedResults.Ok(new NewAddressAnswer(address.WebhookLink(token), token))
+            : Refused(outcome);
     }
 
     private static async Task<IResult> ListAsync(Guid? after, WebhookAdministration webhooks, CancellationToken cancellationToken)
@@ -74,6 +110,7 @@ public static class WebhookAdministrationEndpoints
         ConversationOutcome.TooManyWebhooks => Problems.Create(StatusCodes.Status409Conflict, Problems.TooManyWebhooks,
             $"A channel has at most {ChannelWebhook.MaxPerChannel} webhooks."),
         ConversationOutcome.WebhooksOff => Problems.Create(StatusCodes.Status403Forbidden, Problems.WebhooksOff, "Webhooks are switched off."),
+        ConversationOutcome.WebhookNotFound => Problems.Create(StatusCodes.Status404NotFound, Problems.WebhookNotFound, "There is no such webhook."),
         _ => throw new ArgumentOutOfRangeException(nameof(outcome)),
     };
 }

@@ -1,3 +1,4 @@
+using Meety.Nexus.Server.Accounts;
 using Meety.Nexus.Server.Hosting;
 using Meety.Nexus.Server.Messaging;
 using Meety.Nexus.Server.Storage;
@@ -40,6 +41,8 @@ internal static class ConversationProblems
         ConversationOutcome.WebhooksOff => Problems.Create(StatusCodes.Status403Forbidden, Problems.WebhooksOff, "Webhooks are switched off."),
         ConversationOutcome.TooManyWebhooks => Conflict(Problems.TooManyWebhooks, $"A channel has at most {ChannelWebhook.MaxPerChannel} webhooks."),
         ConversationOutcome.WebhookNotFound => Problems.Create(StatusCodes.Status404NotFound, Problems.WebhookNotFound, "There is no such webhook."),
+        ConversationOutcome.InvalidPicture => Problems.Create(StatusCodes.Status400BadRequest, Problems.InvalidPicture,
+            $"Send a PNG or JPEG picture with at most {PictureService.MaxBytes / 1024} KiB and {PictureFormat.MaxSide} x {PictureFormat.MaxSide} points."),
         ConversationOutcome.WebhookBusy => Problems.Create(StatusCodes.Status429TooManyRequests, Problems.TooManyRequests, "This webhook has posted enough for a minute."),
         ConversationOutcome.AttachmentRefused => Problems.Create(StatusCodes.Status422UnprocessableEntity, Problems.AttachmentRefused, refusal ?? "The file is not accepted."),
         _ => throw new ArgumentOutOfRangeException(nameof(outcome)),

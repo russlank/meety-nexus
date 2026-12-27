@@ -16,7 +16,7 @@ public sealed record WebhookInfo(
 /// <summary>What administrators do with incoming webhooks of all channels: list, make and remove them, each audited. They
 /// see where a webhook posts, never what it posted.</summary>
 public sealed class WebhookAdministration(
-    Changes changes, IDbContextFactory<NexusDbContext> contexts, Webhooks webhooks, Secrets secrets)
+    Changes changes, IDbContextFactory<NexusDbContext> contexts, Webhooks webhooks, Secrets secrets, ConversationAccess access)
 {
     public const int PageSize = Webhooks.PageSize;
 
@@ -104,7 +104,7 @@ public sealed class WebhookAdministration(
                 return false;
             }
 
-            if (webhooks.Remove(change, webhook))
+            if (await webhooks.RemoveAsync(change, webhook).ConfigureAwait(false))
             {
                 await change.RecordAsync(actor, AuditAction.RemoveWebhook, subject: webhook.Id).ConfigureAwait(false);
             }
@@ -112,4 +112,77 @@ public sealed class WebhookAdministration(
             return true;
         }, cancellationToken);
     }
+
+    /// <summary>An administrator renames any webhook that is not removed, unless webhooks are off; its messages show the new
+    /// name.</summary>
+    public async Task<ConversationOutcome> RenameAsync(Actor actor, Guid webhookId, string name, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (webhooks.Managers == WebhookManagers.Off)
+        {
+            return ConversationOutcome.WebhooksOff;
+        }
+
+        Guid? channel = await ChannelOfAsync(webhookId, cancellationToken).ConfigureAwait(false);
+        ConversationOutcome outcome = ConversationOutcome.WebhookNotFound;
+        if (channel is { } id)
+        {
+            await access.AsSystemAsync(id, async scope =>
+            {
+                ChannelWebhook? webhook = await scope.Database.ChannelWebhooks.AsTracking()
+                    .FirstOrDefaultAsync(row => row.Id == webhookId && row.RemovedAt == null, CancellationToken.None).ConfigureAwait(false);
+                if (webhook is null)
+                {
+                    return;
+                }
+
+                if (await Webhooks.RenameAsync(scope, webhook, name).ConfigureAwait(false))
+                {
+                    await scope.Change.RecordAsync(actor, AuditAction.RenameWebhook, subject: webhook.Id).ConfigureAwait(false);
+                }
+
+                outcome = ConversationOutcome.Done;
+            }, cancellationToken).ConfigureAwait(false);
+        }
+
+        return outcome;
+    }
+
+    /// <summary>An administrator replaces the address of any webhook that is not removed, unless webhooks are off: the old one
+    /// stops at once.</summary>
+    /// <returns>The new token, or <c>null</c> with the reason.</returns>
+    public async Task<(ConversationOutcome Outcome, string? Token)> ReplaceAddressAsync(Actor actor, Guid webhookId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (webhooks.Managers == WebhookManagers.Off)
+        {
+            return (ConversationOutcome.WebhooksOff, null);
+        }
+
+        string? token = await changes.RunAsync([], async change =>
+        {
+            ChannelWebhook? webhook = await change.Database.ChannelWebhooks.AsTracking()
+                .FirstOrDefaultAsync(row => row.Id == webhookId && row.RemovedAt == null, CancellationToken.None).ConfigureAwait(false);
+            if (webhook is null)
+            {
+                return null;
+            }
+
+            string made = webhooks.Replace(webhook);
+            await change.RecordAsync(actor, AuditAction.ReplaceWebhookAddress, subject: webhook.Id).ConfigureAwait(false);
+            return made;
+        }, cancellationToken).ConfigureAwait(false);
+        return token is null ? (ConversationOutcome.WebhookNotFound, null) : (ConversationOutcome.Done, token);
+    }
+
+    private async Task<Guid?> ChannelOfAsync(Guid webhookId, CancellationToken cancellationToken)
+    {
+        NexusDbContext database = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        await using (database.ConfigureAwait(false))
+        {
+            return await database.ChannelWebhooks.Where(row => row.Id == webhookId && row.RemovedAt == null)
+                .Select(row => (Guid?)row.ConversationId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
 }

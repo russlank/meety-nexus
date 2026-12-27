@@ -85,6 +85,8 @@ export const actionTexts: Record<AuditAction, string> = {
   deleteChannel: 'Delete channel',
   createWebhook: 'Make webhook',
   removeWebhook: 'Remove webhook',
+  renameWebhook: 'Rename webhook',
+  replaceWebhookAddress: 'Replace webhook address',
   endHuddle: 'End huddle',
 };
 

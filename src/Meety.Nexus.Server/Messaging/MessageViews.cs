@@ -26,7 +26,7 @@ internal static class MessageViews
             message.Kind, message.Text, message.CreatedAt, message.EditedAt, message.DeletedAt, message.ChangedIn, message.ThreadId,
             message.Replies, message.LastReplyAt, message.ContentRevision)
         {
-            App = app == null ? null : new AppView(app.Id, app.Name, app.RemovedAt != null),
+            App = app == null ? null : new AppView(app.Id, app.Name, app.RemovedAt != null, app.PictureVersion),
             Huddle = told == null ? null : new HuddleEntryView(
                 told.Id, told.ReadyAt ?? told.CreatedAt, told.EndedAt ?? told.CreatedAt, told.People,
                 starter == null ? null : new Person(starter.Id, starter.LoginName, starter.DisplayName, starter.Picture, starter.RemovedAt != null)),

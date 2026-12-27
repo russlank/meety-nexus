@@ -50,6 +50,8 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
 
     public DbSet<Picture> Pictures => Set<Picture>();
 
+    public DbSet<WebhookPicture> WebhookPictures => Set<WebhookPicture>();
+
     public DbSet<DirectoryEntry> Directory => Set<DirectoryEntry>();
 
     public DbSet<UserSetting> UserSettings => Set<UserSetting>();
@@ -299,6 +301,7 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
             webhook.Property(row => row.Name).HasMaxLength(ChannelWebhook.MaxNameLength);
             webhook.Property(row => row.TokenHash).HasMaxLength(32);
             webhook.Property(row => row.TokenKey).HasMaxLength(16);
+            webhook.Property(row => row.PictureVersion).HasMaxLength(Picture.MaxVersionLength);
             webhook.HasIndex(row => row.TokenHash).IsUnique();
             webhook.HasIndex(row => row.ConversationId);
             webhook.HasOne<Conversation>().WithMany().HasForeignKey(row => row.ConversationId).OnDelete(DeleteBehavior.Cascade);
@@ -377,6 +380,15 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
             picture.Property(row => row.UserId).ValueGeneratedNever();
             picture.Property(row => row.Type).HasMaxLength(MaxWordLength);
             picture.HasOne<User>().WithOne().HasForeignKey<Picture>(row => row.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<WebhookPicture>(picture =>
+        {
+            picture.ToTable("webhook_pictures");
+            picture.HasKey(row => row.WebhookId);
+            picture.Property(row => row.WebhookId).ValueGeneratedNever();
+            picture.Property(row => row.Type).HasMaxLength(MaxWordLength);
+            picture.HasOne<ChannelWebhook>().WithOne().HasForeignKey<WebhookPicture>(row => row.WebhookId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Call>(call =>

@@ -228,14 +228,17 @@ public sealed class ChannelWebhook
 
     public required Guid ConversationId { get; init; }
 
-    /// <summary>Shown as the author of its messages.</summary>
-    public required string Name { get; init; }
+    /// <summary>Shown as the author of its messages; owners rename it.</summary>
+    public required string Name { get; set; }
 
-    /// <summary>SHA-256 of its token; <c>null</c> once removed.</summary>
+    /// <summary>SHA-256 of its token; <c>null</c> once removed. Replacing the token replaces it: the old one stops at once.</summary>
     public byte[]? TokenHash { get; set; }
 
     /// <summary>The key that signed its token (see <c>Accounts.Secrets.CurrentKeyId</c>).</summary>
-    public required string TokenKey { get; init; }
+    public required string TokenKey { get; set; }
+
+    /// <summary>The version of its picture (<see cref="WebhookPicture"/>), as for people; <c>null</c> without one.</summary>
+    public string? PictureVersion { get; set; }
 
     /// <summary>The user who made it; <c>null</c> if an administrator did, or once the account is deleted.</summary>
     public Guid? CreatedBy { get; init; }
@@ -246,4 +249,15 @@ public sealed class ChannelWebhook
     public DateTimeOffset? LastUsedAt { get; set; }
 
     public DateTimeOffset? RemovedAt { get; set; }
+}
+
+/// <summary>The picture of a webhook, apart from its row as the pictures of people (<see cref="Picture"/>).</summary>
+public sealed class WebhookPicture
+{
+    public required Guid WebhookId { get; init; }
+
+    /// <summary><c>image/png</c> or <c>image/jpeg</c>, found out from the content.</summary>
+    public required string Type { get; set; }
+
+    public required byte[] Content { get; set; }
 }

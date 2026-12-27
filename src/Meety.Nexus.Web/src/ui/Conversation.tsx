@@ -25,6 +25,7 @@ import {
 import {
   longestMessage,
   TimelineMessage,
+  type AppPicture,
   type MentionsOf,
   type MessageMode,
 } from './TimelineMessage';
@@ -64,6 +65,8 @@ export interface TimelineActions {
   onReact: (messageId: string, emoji: string, on: boolean) => Promise<void>;
   /** Where the files of the conversation are. */
   fileUrl: FileUrl;
+  /** Where the picture of an app is, if it has one. */
+  appPicture: AppPicture;
   /** Missing where the server takes no files. */
   onAttach?: ((files: File[]) => void) | undefined;
   onDetach: (key: string) => void;
@@ -163,6 +166,7 @@ export function TimelineView({
         key={message.id}
         message={message}
         fileUrl={actions.fileUrl}
+        appPicture={actions.appPicture}
         me={me}
         mentions={mentions}
         ownsConversation={owner}

@@ -32,6 +32,7 @@ import type {
   GuestLink,
   GuestLinkInfo,
   Huddle,
+  NewAddress,
   NewWebhook,
   Webhook,
   WebhookList,
@@ -348,7 +349,8 @@ const isApp = (value: unknown) =>
   isObject(value) &&
   isId(value.id) &&
   typeof value.name === 'string' &&
-  typeof value.removed === 'boolean';
+  typeof value.removed === 'boolean' &&
+  isTextOrNull(value.picture);
 
 const isWebhook = (value: unknown): value is Webhook =>
   isObject(value) &&
@@ -356,11 +358,15 @@ const isWebhook = (value: unknown): value is Webhook =>
   typeof value.name === 'string' &&
   (value.createdBy === null || isPerson(value.createdBy)) &&
   isTime(value.createdAt) &&
-  isTimeOrNull(value.lastUsedAt);
+  isTimeOrNull(value.lastUsedAt) &&
+  isTextOrNull(value.picture);
 
 export const isWebhookList = (value: unknown): value is WebhookList =>
   isListOf('webhooks', isWebhook)(value) &&
   typeof (value as Record<string, unknown>).ownersCreate === 'boolean';
+
+export const isNewAddress = (value: unknown): value is NewAddress =>
+  isObject(value) && typeof value.url === 'string' && typeof value.token === 'string';
 
 export const isNewWebhook = (value: unknown): value is NewWebhook =>
   isObject(value) &&

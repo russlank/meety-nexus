@@ -307,11 +307,27 @@ function chatAnswer(chats: FakeChats, method: string, path: string, body: unknow
   }
   if (part === 'webhooks') {
     const hooks = ((chats.webhooks ??= {})[found.id] ??= []);
-    const removed = /\/webhooks\/([^/?]+)/.exec(path)?.[1];
+    const [, chosen, sub] = /\/webhooks\/([^/?]+)(?:\/([^/?]+))?/.exec(path) ?? [];
+    const hook = hooks.find(({ id: known }) => known === chosen);
     if (method === 'GET') return json({ webhooks: hooks, ownersCreate: true });
-    if (method === 'DELETE') {
-      chats.webhooks[found.id] = hooks.filter(({ id: known }) => known !== removed);
+    if (method === 'DELETE' && sub === 'picture' && hook) {
+      hook.picture = null;
       return new Response(null, { status: 204 });
+    }
+    if (method === 'DELETE') {
+      chats.webhooks[found.id] = hooks.filter(({ id: known }) => known !== chosen);
+      return new Response(null, { status: 204 });
+    }
+    if (method === 'PATCH' && hook) {
+      hook.name = String(content.name);
+      return new Response(null, { status: 204 });
+    }
+    if (method === 'PUT' && sub === 'picture' && hook) {
+      hook.picture = 'p1';
+      return json({ picture: 'p1' });
+    }
+    if (method === 'POST' && sub === 'token' && hook) {
+      return json({ url: `https://nexus.test/hooks/${'n'.repeat(64)}`, token: 'n'.repeat(64) });
     }
     const webhook: Webhook = {
       id: `w${hooks.length + 1}`,
@@ -319,6 +335,7 @@ function chatAnswer(chats: FakeChats, method: string, path: string, body: unknow
       createdBy: null,
       createdAt: '2026-12-21T10:00:00Z',
       lastUsedAt: null,
+      picture: null,
     };
     hooks.push(webhook);
     return json(

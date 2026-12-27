@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { MadeWebhookAnswer, Session, WebhookListAnswer } from '../api';
+import type { MadeWebhookAnswer, NewAddressAnswer, Session, WebhookListAnswer } from '../api';
 import { nameLength } from './channelRules';
 import { useAction, useLoaded } from './hooks';
 import { Field, PageTitle, ProblemLine } from './parts';
@@ -37,6 +37,8 @@ function List({
   changed: () => void;
 }) {
   const [later, setLater] = useState<WebhookListAnswer>();
+  const [renaming, setRenaming] = useState<{ id: string; name: string }>();
+  const [replaced, setReplaced] = useState<NewAddressAnswer & { name: string }>();
   const { busy, problem, run } = useAction(session);
   const webhooks = [...first.webhooks, ...(later?.webhooks ?? [])];
   const next = (later ?? first).next;
@@ -59,8 +61,39 @@ function List({
           {webhooks.map((webhook) => (
             <tr key={webhook.id}>
               <td>
-                {webhook.name}
-                {webhook.olderKey && <small> · Older key</small>}
+                {renaming?.id === webhook.id ? (
+                  <form
+                    className="line"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void run(async () => {
+                        await session.requests.renameWebhook(webhook.id, renaming.name);
+                        setRenaming(undefined);
+                        changed();
+                      });
+                    }}
+                  >
+                    <Field
+                      label="Webhook name"
+                      value={renaming.name}
+                      onChange={(event) =>
+                        setRenaming({ id: webhook.id, name: event.target.value })
+                      }
+                      maxLength={nameLength}
+                      autoComplete="off"
+                      required
+                    />
+                    <button disabled={busy}>Save</button>
+                    <button type="button" onClick={() => setRenaming(undefined)}>
+                      Cancel
+                    </button>
+                  </form>
+                ) : (
+                  <>
+                    {webhook.name}
+                    {webhook.olderKey && <small> · Older key</small>}
+                  </>
+                )}
               </td>
               <td>
                 <a href={`#/channels/${webhook.channelId}`}>#{webhook.channelName}</a>
@@ -68,6 +101,26 @@ function List({
               <td>{webhook.createdByName ?? 'Administrator'}</td>
               <td>{webhook.lastUsedAt ? timeText(webhook.lastUsedAt) : 'Never'}</td>
               <td>
+                <button
+                  disabled={busy}
+                  aria-label={`Rename ${webhook.name}`}
+                  onClick={() => setRenaming({ id: webhook.id, name: webhook.name })}
+                >
+                  Rename
+                </button>
+                <button
+                  disabled={busy}
+                  aria-label={`Replace the address of ${webhook.name}`}
+                  onClick={() =>
+                    void run(async () => {
+                      const address = await session.requests.replaceWebhookAddress(webhook.id);
+                      setReplaced({ ...address, name: webhook.name });
+                      changed();
+                    })
+                  }
+                >
+                  Replace address
+                </button>
                 <button
                   disabled={busy}
                   onClick={() =>
@@ -81,7 +134,20 @@ function List({
           ))}
         </tbody>
       </table>
-      <small>Removing stops it at once; its messages stay.</small>
+      <small>
+        Removing stops it at once; its messages stay. A replaced address stops working at once.
+      </small>
+      {replaced && (
+        <section aria-label={`New address of ${replaced.name}`}>
+          <p>Shown only now. Whoever has the token or the address can post as “{replaced.name}”.</p>
+          <Secrets url={replaced.url} token={replaced.token} />
+          <div className="actions">
+            <button type="button" onClick={() => setReplaced(undefined)}>
+              Done
+            </button>
+          </div>
+        </section>
+      )}
       <ProblemLine text={problem} />
       {next && (
         <button
@@ -107,7 +173,6 @@ function List({
 export function NewWebhook({ session, channel }: { session: Session; channel: string }) {
   const [name, setName] = useState('');
   const [made, setMade] = useState<MadeWebhookAnswer>();
-  const [copied, setCopied] = useState('');
   const { busy, problem, run } = useAction(session);
   return (
     <form
@@ -118,7 +183,6 @@ export function NewWebhook({ session, channel }: { session: Session; channel: st
         void run(async () => {
           setMade(await session.requests.createWebhook(channel, name));
           setName('');
-          setCopied('');
         });
       }}
     >
@@ -129,33 +193,7 @@ export function NewWebhook({ session, channel }: { session: Session; channel: st
             Shown only now. Whoever has the token or the address can post here as “
             {made.webhook.name}”.
           </p>
-          {[
-            { label: 'Token', code: made.token },
-            { label: 'Address', code: made.url },
-            ...webhookExamples(made.url, made.token),
-          ].map(({ label, code }) => (
-            <figure key={label} className="copyable">
-              <figcaption>
-                {label}
-                <button
-                  type="button"
-                  aria-label={`Copy ${label}`}
-                  onClick={() =>
-                    void navigator.clipboard.writeText(code).then(
-                      () => setCopied(`${label} copied.`),
-                      () => setCopied('Could not copy. Select the text instead.'),
-                    )
-                  }
-                >
-                  Copy
-                </button>
-              </figcaption>
-              <pre>
-                <code>{code}</code>
-              </pre>
-            </figure>
-          ))}
-          <p role="status">{copied}</p>
+          <Secrets url={made.url} token={made.token} />
           <div className="actions">
             <button type="button" onClick={() => setMade(undefined)}>
               Done
@@ -178,5 +216,41 @@ export function NewWebhook({ session, channel }: { session: Session; channel: st
       )}
       <ProblemLine text={problem} />
     </form>
+  );
+}
+
+/** A webhook's token and address with examples, to copy. */
+function Secrets({ url, token }: { url: string; token: string }) {
+  const [copied, setCopied] = useState('');
+  return (
+    <>
+      {[
+        { label: 'Token', code: token },
+        { label: 'Address', code: url },
+        ...webhookExamples(url, token),
+      ].map(({ label, code }) => (
+        <figure key={label} className="copyable">
+          <figcaption>
+            {label}
+            <button
+              type="button"
+              aria-label={`Copy ${label}`}
+              onClick={() =>
+                void navigator.clipboard.writeText(code).then(
+                  () => setCopied(`${label} copied.`),
+                  () => setCopied('Could not copy. Select the text instead.'),
+                )
+              }
+            >
+              Copy
+            </button>
+          </figcaption>
+          <pre>
+            <code>{code}</code>
+          </pre>
+        </figure>
+      ))}
+      <p role="status">{copied}</p>
+    </>
   );
 }

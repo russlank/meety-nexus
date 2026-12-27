@@ -16,12 +16,15 @@ import {
   Tag,
   ThreadSummary,
 } from '@meety-labs/ui';
-import type { Attachment, ChatMessage, DraftFile } from '../app';
+import type { App, Attachment, ChatMessage, DraftFile } from '../app';
 import { download } from './download';
 import { Icon } from './icons';
 import { DraftFileList, KeptFileList, MessageFiles, type FileUrl } from './MessageFiles';
 import { PersonAvatar } from './PersonAvatar';
 import { clockText, reactionText, repliesText, whenText } from './texts';
+
+/** Where the picture of an app is, if it has one. */
+export type AppPicture = (app: App) => string | undefined;
 
 /** As the server allows. */
 export const longestMessage = 4000;
@@ -39,6 +42,7 @@ export interface MentionsOf {
 export function TimelineMessage({
   message,
   fileUrl,
+  appPicture,
   me,
   continued,
   open,
@@ -57,6 +61,7 @@ export function TimelineMessage({
 }: {
   message: ChatMessage;
   fileUrl: FileUrl;
+  appPicture: AppPicture;
   me: string;
   continued: boolean;
   open: MessageMode | null;
@@ -100,7 +105,13 @@ export function TimelineMessage({
         author ? (
           <PersonAvatar person={author} size="compact" />
         ) : app ? (
-          <Avatar name={app.name} toneKey={app.id} size="compact" shape="square" />
+          <Avatar
+            name={app.name}
+            toneKey={app.id}
+            picture={appPicture(app)}
+            size="compact"
+            shape="square"
+          />
         ) : (
           <span className="formeruser" aria-hidden="true" />
         )

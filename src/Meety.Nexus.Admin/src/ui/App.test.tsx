@@ -422,6 +422,16 @@ describe('channels', () => {
     location.hash = '#/webhooks';
     expect(await screen.findByText('Monitor')).toBeVisible();
     expect(screen.getByRole('link', { name: '#Alerts' })).toBeVisible();
+
+    click('Rename Monitor');
+    type('Webhook name', 'Watcher');
+    click('Save');
+    expect(await screen.findByText('Watcher')).toBeVisible();
+    click('Replace the address of Watcher');
+    const shown = within(await screen.findByRole('region', { name: 'New address of Watcher' }));
+    expect(shown.getByText('n'.repeat(64))).toBeVisible();
+    fireEvent.click(shown.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByText('n'.repeat(64))).toBeNull();
     click('Remove');
     expect(await screen.findByText('No webhooks.')).toBeVisible();
   });

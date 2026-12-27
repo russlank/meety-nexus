@@ -123,7 +123,7 @@ public sealed class PictureTests(PostgresServer postgres)
     }
 
     /// <summary>Only the beginning. The server does not look further.</summary>
-    private static byte[] Png(int width, int height)
+    internal static byte[] Png(int width, int height)
     {
         byte[] file = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, .. new byte[17]];
         BinaryPrimitives.WriteInt32BigEndian(file.AsSpan(16), width);

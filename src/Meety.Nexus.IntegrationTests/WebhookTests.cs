@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using Meety.Nexus.Server.Hosting;
 
@@ -176,6 +177,131 @@ public sealed class WebhookTests(PostgresServer postgres)
         Assert.Equal((HttpStatusCode.Forbidden, Problems.WebhooksOff), Of(await CreateAsync(scene.Alice, id, "Mine")));
         AdminPage page = await AdminPage.SignInAsync(scene.Server);
         Assert.Equal(HttpStatusCode.Forbidden, (await page.SendAsync(HttpMethod.Post, $"channels/{id}/webhooks", new { name = "CI" })).Status);
+    }
+
+    [Fact]
+    public async Task Owner_RenamesAndReplacesTheAddress_TheOldOneStopsAtOnce()
+    {
+        await using Scene scene = await SceneAsync();
+        Guid id = await ChannelAsync(scene, "Builds");
+        Accounts.Answer created = await CreateAsync(scene.Alice, id, "CI");
+        string url = created.Body.GetProperty("url").GetString()!;
+        Guid webhook = created.Body.GetProperty("webhook").GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(scene, url, new { text = "Build 812 failed" })).Status);
+        string position = (await scene.Bob.GetAsync($"/api/v1/conversations/{id}/messages")).Body.GetProperty("position").GetString()!;
+        string at = $"/api/v1/conversations/{id}/webhooks/{webhook}";
+
+        Assert.Equal((HttpStatusCode.Conflict, Problems.OwnersOnly), Of(await scene.Bob.PatchAsync(at, new { name = "Mine" })));
+        Assert.Equal((HttpStatusCode.BadRequest, Problems.InvalidName), Of(await scene.Alice.PatchAsync(at, new { name = " " })));
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Alice.PatchAsync(at, new { name = " Build server " })).Status);
+
+        // Its messages show the new name and come again as changed.
+        JsonElement changed = Assert.Single((await scene.Bob.GetAsync($"/api/v1/conversations/{id}/changes?after={position}")).Body
+            .GetProperty("messages").EnumerateArray());
+        Assert.Equal(("Build server", webhook), (changed.GetProperty("app").GetProperty("name").GetString(), changed.GetProperty("app").GetProperty("id").GetGuid()));
+
+        Assert.Equal((HttpStatusCode.Conflict, Problems.OwnersOnly), Of(await scene.Bob.PostAsync($"{at}/token")));
+        Accounts.Answer replaced = await scene.Alice.PostAsync($"{at}/token");
+        Assert.Equal(HttpStatusCode.OK, replaced.Status);
+        string fresh = replaced.Body.GetProperty("url").GetString()!;
+        Assert.Equal(Token(fresh), replaced.Body.GetProperty("token").GetString());
+        Assert.NotEqual(url, fresh);
+        Assert.Equal((HttpStatusCode.NotFound, Problems.WebhookNotFound), Of(await PostAsync(scene, url, new { text = "Old" })));
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(scene, fresh, new { text = "Build 813 passed" })).Status);
+
+        JsonElement[] messages = [.. (await scene.Bob.GetAsync($"/api/v1/conversations/{id}/messages")).Body.GetProperty("messages").EnumerateArray()];
+        Assert.All(messages, message => Assert.Equal(webhook, message.GetProperty("app").GetProperty("id").GetGuid()));
+        Assert.Equal(2, messages.Length);
+        Assert.DoesNotContain(Token(fresh), (await scene.Bob.GetAsync($"/api/v1/conversations/{id}/webhooks")).Body.GetRawText(), StringComparison.Ordinal);
+        Assert.Equal((HttpStatusCode.NotFound, Problems.WebhookNotFound), Of(await scene.Alice.PostAsync($"/api/v1/conversations/{id}/webhooks/{Guid.NewGuid()}/token")));
+        Assert.Equal("createwebhook,renamewebhook,replacewebhookaddress", await PostgresServer.ReadAsync<string>(scene.Connection,
+            "SELECT string_agg(action, ',' ORDER BY id) FROM audit_records WHERE action LIKE '%webhook%'"));
+    }
+
+    [Fact]
+    public async Task Owner_GivesAPicture_MembersSeeIt_AndARemovedAppKeepsNone()
+    {
+        await using Scene scene = await SceneAsync();
+        Guid id = await ChannelAsync(scene, "Alerts");
+        Accounts.Answer created = await CreateAsync(scene.Alice, id, "Monitor");
+        string url = created.Body.GetProperty("url").GetString()!;
+        Guid webhook = created.Body.GetProperty("webhook").GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(scene, url, new { text = "Disk 91 %" })).Status);
+        string at = $"/api/v1/conversations/{id}/webhooks/{webhook}";
+        Assert.Equal(JsonValueKind.Null, Listed(await scene.Bob.GetAsync($"/api/v1/conversations/{id}/webhooks")).GetProperty("picture").ValueKind);
+
+        byte[] file = PictureTests.Png(256, 256);
+        Assert.Equal((HttpStatusCode.Conflict, Problems.OwnersOnly), Of(await PutPictureAsync(scene.Bob, at, file)));
+        Assert.Equal((HttpStatusCode.BadRequest, Problems.InvalidPicture), Of(await PutPictureAsync(scene.Alice, at, PictureTests.Png(2000, 2000))));
+        Accounts.Answer set = await PutPictureAsync(scene.Alice, at, file);
+        Assert.Equal(HttpStatusCode.OK, set.Status);
+        string version = set.Body.GetProperty("picture").GetString()!;
+
+        Assert.Equal(version, Listed(await scene.Bob.GetAsync($"/api/v1/conversations/{id}/webhooks")).GetProperty("picture").GetString());
+        JsonElement message = Assert.Single((await scene.Bob.GetAsync($"/api/v1/conversations/{id}/messages")).Body.GetProperty("messages").EnumerateArray());
+        Assert.Equal(version, message.GetProperty("app").GetProperty("picture").GetString());
+        using (HttpResponseMessage picture = await FetchAsync(scene, scene.Bob, $"{at}/picture/{version}"))
+        {
+            Assert.Equal((HttpStatusCode.OK, "image/png"), (picture.StatusCode, picture.Content.Headers.ContentType?.MediaType));
+            Assert.Equal(file, await picture.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        }
+
+        using (HttpResponseMessage stranger = await FetchAsync(scene, scene.Carol, $"{at}/picture/{version}"))
+        using (HttpResponseMessage wrong = await FetchAsync(scene, scene.Bob, $"{at}/picture/0000"))
+        {
+            Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (stranger.StatusCode, wrong.StatusCode));
+        }
+
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Alice.DeleteAsync($"{at}/picture")).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Alice.DeleteAsync($"{at}/picture")).Status); // Again.
+        Assert.Equal(JsonValueKind.Null, Assert.Single((await scene.Bob.GetAsync($"/api/v1/conversations/{id}/messages")).Body.GetProperty("messages")
+            .EnumerateArray()).GetProperty("app").GetProperty("picture").ValueKind);
+
+        Assert.Equal(HttpStatusCode.OK, (await PutPictureAsync(scene.Alice, at, file)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Alice.DeleteAsync(at)).Status);
+        Assert.Equal(0L, await scene.CountAsync("webhook_pictures"));
+        Assert.Equal((HttpStatusCode.NotFound, Problems.WebhookNotFound), Of(await PutPictureAsync(scene.Alice, at, file)));
+    }
+
+    [Fact]
+    public async Task WhereAdministratorsManageThem_OnlyAdministratorsRenameAndReplace()
+    {
+        await using Scene scene = await Scene.CreateAsync(await postgres.CreateDatabaseAsync(),
+            arguments: ["--Nexus:Messages:Channels:Webhooks=Administrators"]);
+        Guid id = await ChannelAsync(scene, "Releases");
+        AdminPage page = await AdminPage.SignInAsync(scene.Server);
+        AdminPage.Answer made = await page.SendAsync(HttpMethod.Post, $"channels/{id}/webhooks", new { name = "CI" });
+        string url = made.Body.GetProperty("url").GetString()!;
+        Guid webhook = made.Body.GetProperty("webhook").GetProperty("id").GetGuid();
+        string at = $"/api/v1/conversations/{id}/webhooks/{webhook}";
+        Assert.Equal((HttpStatusCode.Forbidden, Problems.WebhooksByAdministrators), Of(await scene.Alice.PatchAsync(at, new { name = "Mine" })));
+        Assert.Equal((HttpStatusCode.Forbidden, Problems.WebhooksByAdministrators), Of(await scene.Alice.PostAsync($"{at}/token")));
+        Assert.Equal((HttpStatusCode.Forbidden, Problems.WebhooksByAdministrators), Of(await PutPictureAsync(scene.Alice, at, PictureTests.Png(64, 64))));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await page.SendAsync(HttpMethod.Patch, $"webhooks/{webhook}", new { name = "Release bot" })).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await page.SendAsync(HttpMethod.Patch, $"webhooks/{webhook}", new { name = "" })).Status);
+        Assert.Equal("Release bot", Listed(await scene.Bob.GetAsync($"/api/v1/conversations/{id}/webhooks")).GetProperty("name").GetString());
+        AdminPage.Answer replaced = await page.SendAsync(HttpMethod.Post, $"webhooks/{webhook}/token");
+        Assert.Equal(HttpStatusCode.OK, replaced.Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(scene, url, new { text = "Old" })).Status);
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(scene, replaced.Body.GetProperty("url").GetString()!, new { text = "Released 0.6.1" })).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await page.SendAsync(HttpMethod.Post, $"webhooks/{Guid.NewGuid()}/token")).Status);
+    }
+
+    private static JsonElement Listed(Accounts.Answer answer) => Assert.Single(answer.Body.GetProperty("webhooks").EnumerateArray());
+
+    private static Task<Accounts.Answer> PutPictureAsync(Device device, string at, byte[] file)
+    {
+        ByteArrayContent content = new(file);
+        content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        return device.PutAsync($"{at}/picture", content);
+    }
+
+    private static async Task<HttpResponseMessage> FetchAsync(Scene scene, Device device, string path)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, new Uri(path, UriKind.Relative));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", device.Token);
+        return await scene.Server.Client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
     private static string Token(string url) => url[(url.LastIndexOf('/') + 1)..];

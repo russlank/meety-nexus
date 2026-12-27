@@ -25,6 +25,16 @@ export function recentWith(history: HistoryState, personId: string): Recent {
   };
 }
 
+/** The picture of an app (a webhook) of a channel, or `undefined` for letters. */
+export const appPictureAddress = (
+  channel: string,
+  app: string,
+  picture: string | null | undefined,
+) =>
+  picture
+    ? `/api/v1/conversations/${encodeURIComponent(channel)}/webhooks/${encodeURIComponent(app)}/picture/${encodeURIComponent(picture)}`
+    : undefined;
+
 export const pictureAddress = (id: string, picture: string | null | undefined) =>
   picture
     ? `/api/v1/users/${encodeURIComponent(id)}/picture/${encodeURIComponent(picture)}`

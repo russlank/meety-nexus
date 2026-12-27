@@ -9,7 +9,8 @@ namespace Meety.Nexus.Server.Messaging;
 
 /// <summary>A webhook as members of its channel see it, never its address. <c>CreatedBy</c> is the owner who made it;
 /// <c>null</c> if an administrator did or the account is deleted.</summary>
-public sealed record WebhookView(Guid Id, string Name, Person? CreatedBy, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt);
+public sealed record WebhookView(
+    Guid Id, string Name, Person? CreatedBy, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt, string? Picture = null);
 
 /// <summary>What a program sends to the address of a webhook, cleaned.</summary>
 /// <param name="Text">Result of <see cref="MessageContent.CleanText"/>.</param>
@@ -74,7 +75,7 @@ public sealed partial class Webhooks(
                 select new WebhookView(
                     webhook.Id, webhook.Name,
                     creator == null ? null : new Person(creator.Id, creator.LoginName, creator.DisplayName, creator.Picture, creator.RemovedAt != null),
-                    webhook.CreatedAt, webhook.LastUsedAt))
+                    webhook.CreatedAt, webhook.LastUsedAt, webhook.PictureVersion))
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
             return (ConversationOutcome.Done, found);
         }, cancellationToken);
@@ -143,12 +144,170 @@ public sealed partial class Webhooks(
                 return ConversationOutcome.WebhookNotFound;
             }
 
-            if (Remove(scope.Change, webhook))
+            if (await RemoveAsync(scope.Change, webhook).ConfigureAwait(false))
             {
                 scope.Change.Record(Audit(scope.Change, AuditAction.RemoveWebhook, webhook.Id, user: me));
             }
 
             return ConversationOutcome.Done;
+        }, cancellationToken);
+    }
+
+    /// <summary>An owner renames a webhook of the channel; its messages show the new name.</summary>
+    public Task<ConversationOutcome> RenameAsync(SignedInDevice device, Guid id, Guid webhookId, string name, CancellationToken cancellationToken) =>
+        AsOwnerAsync(device, id, webhookId, async (scope, webhook) =>
+        {
+            if (await RenameAsync(scope, webhook, name).ConfigureAwait(false))
+            {
+                scope.Change.Record(Audit(scope.Change, AuditAction.RenameWebhook, webhook.Id, user: scope.Me.UserId));
+            }
+
+            return ConversationOutcome.Done;
+        }, cancellationToken);
+
+    /// <summary>An owner replaces the address of a webhook: the new token is in the answer and nowhere else, the old one stops
+    /// at once. The webhook keeps its ID, name, picture and messages.</summary>
+    public async Task<(ConversationOutcome Outcome, string? Token)> ReplaceAddressAsync(
+        SignedInDevice device, Guid id, Guid webhookId, CancellationToken cancellationToken)
+    {
+        string? token = null;
+        ConversationOutcome outcome = await AsOwnerAsync(device, id, webhookId, (scope, webhook) =>
+        {
+            token = Replace(webhook);
+            scope.Change.Record(Audit(scope.Change, AuditAction.ReplaceWebhookAddress, webhook.Id, user: scope.Me.UserId));
+            return Task.FromResult(ConversationOutcome.Done);
+        }, cancellationToken).ConfigureAwait(false);
+        return (outcome, outcome == ConversationOutcome.Done ? token : null);
+    }
+
+    /// <summary>An owner sets the picture of a webhook: a file accepted as people's pictures (<see cref="PictureService.Accepted"/>).</summary>
+    /// <returns>The version; <see cref="ConversationOutcome.InvalidPicture"/> for a file that is not accepted.</returns>
+    public async Task<(ConversationOutcome Outcome, string? Version)> SetPictureAsync(
+        SignedInDevice device, Guid id, Guid webhookId, byte[] file, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        if (PictureService.Accepted(file) is not { } type)
+        {
+            return (ConversationOutcome.InvalidPicture, null);
+        }
+
+        string version = PictureService.VersionOf(file);
+        ConversationOutcome outcome = await AsOwnerAsync(device, id, webhookId, async (scope, webhook) =>
+        {
+            if (await scope.Database.WebhookPictures.AsTracking().SingleOrDefaultAsync(row => row.WebhookId == webhook.Id, CancellationToken.None)
+                .ConfigureAwait(false) is { } present)
+            {
+                (present.Type, present.Content) = (type, file);
+            }
+            else
+            {
+                scope.Database.WebhookPictures.Add(new WebhookPicture { WebhookId = webhook.Id, Type = type, Content = file });
+            }
+
+            if (webhook.PictureVersion != version)
+            {
+                webhook.PictureVersion = version;
+                await RetellAsync(scope, webhook).ConfigureAwait(false);
+            }
+
+            return ConversationOutcome.Done;
+        }, cancellationToken).ConfigureAwait(false);
+        return (outcome, outcome == ConversationOutcome.Done ? version : null);
+    }
+
+    /// <summary>An owner removes the picture of a webhook; its messages show letters again. Repeating it changes nothing.</summary>
+    public Task<ConversationOutcome> RemovePictureAsync(SignedInDevice device, Guid id, Guid webhookId, CancellationToken cancellationToken) =>
+        AsOwnerAsync(device, id, webhookId, async (scope, webhook) =>
+        {
+            if (webhook.PictureVersion is not null)
+            {
+                await DropPictureAsync(scope.Change, webhook).ConfigureAwait(false);
+                await RetellAsync(scope, webhook).ConfigureAwait(false);
+            }
+
+            return ConversationOutcome.Done;
+        }, cancellationToken);
+
+    /// <summary>The picture of a webhook of a channel, for its members, by version (it never changes for one).</summary>
+    public Task<PictureFile?> FindPictureAsync(SignedInDevice device, Guid id, Guid webhookId, string version, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        Guid me = device.User.Id;
+        return access.ReadAsync(database => (
+                from webhook in database.ChannelWebhooks
+                where webhook.Id == webhookId && webhook.ConversationId == id && webhook.PictureVersion == version
+                    && database.ConversationMembers.Any(member => member.ConversationId == id && member.UserId == me)
+                join picture in database.WebhookPictures on webhook.Id equals picture.WebhookId
+                select new PictureFile(picture.Type, picture.Content))
+            .FirstOrDefaultAsync(cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Renames the webhook in the locked channel and tells its members.</summary>
+    /// <returns>Whether the name changed.</returns>
+    internal static async Task<bool> RenameAsync(ConversationScope scope, ChannelWebhook webhook, string name)
+    {
+        if (webhook.Name == name)
+        {
+            return false;
+        }
+
+        webhook.Name = name;
+        await RetellAsync(scope, webhook).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>A new token for the webhook; the old one stops at once (only the new hash is kept).</summary>
+    internal string Replace(ChannelWebhook webhook)
+    {
+        string token = secrets.NewToken(SecretPurpose.Webhook);
+        webhook.TokenHash = Secrets.HashOfIssued(token);
+        webhook.TokenKey = secrets.CurrentKeyId;
+        AddressReplaced(logger);
+        return token;
+    }
+
+    /// <summary>Its messages show its name and picture: they are changed in the next version, so clients read them again.</summary>
+    private static async Task RetellAsync(ConversationScope scope, ChannelWebhook webhook)
+    {
+        long version = scope.Advance();
+        await scope.Database.Messages.Where(row => row.WebhookId == webhook.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(row => row.ChangedIn, version), CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private static async Task DropPictureAsync(Change change, ChannelWebhook webhook)
+    {
+        webhook.PictureVersion = null;
+        await change.Database.WebhookPictures.Where(row => row.WebhookId == webhook.Id).ExecuteDeleteAsync(CancellationToken.None)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>Work of an owner on a webhook of the channel that is not removed, where owners manage webhooks.</summary>
+    private Task<ConversationOutcome> AsOwnerAsync(
+        SignedInDevice device, Guid id, Guid webhookId, Func<MemberScope, ChannelWebhook, Task<ConversationOutcome>> work,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        if (Managers != WebhookManagers.Owners)
+        {
+            return Task.FromResult(Managers == WebhookManagers.Off ? ConversationOutcome.WebhooksOff : ConversationOutcome.WebhooksByAdministrators);
+        }
+
+        return access.AsMemberAsync(device, id, [], async scope =>
+        {
+            if (Refusal(scope.Conversation) is { } refused)
+            {
+                return refused;
+            }
+
+            if (scope.Me.Role != MemberRole.Owner)
+            {
+                return ConversationOutcome.OwnersOnly;
+            }
+
+            ChannelWebhook? webhook = await scope.Database.ChannelWebhooks.AsTracking()
+                .FirstOrDefaultAsync(row => row.Id == webhookId && row.ConversationId == id && row.RemovedAt == null, CancellationToken.None)
+                .ConfigureAwait(false);
+            return webhook is null ? ConversationOutcome.WebhookNotFound : await work(scope, webhook).ConfigureAwait(false);
         }, cancellationToken);
     }
 
@@ -170,7 +329,8 @@ public sealed partial class Webhooks(
             return (ConversationOutcome.WebhooksOff, Guid.Empty, 0);
         }
 
-        // Webhook tokens are never replaced: one of an older key is known by its own hash.
+        // Tokens are not re-signed with a newer key: one of an older key is known by its own hash. Replacing an address makes a
+        // new token, and the old hash is gone.
         byte[] hash = check.Former ?? check.Hash;
         var known = await access.ReadAsync(database => database.ChannelWebhooks.Where(row => row.TokenHash == hash)
             .Select(row => new { row.Id, row.ConversationId }).FirstOrDefaultAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
@@ -324,9 +484,9 @@ public sealed partial class Webhooks(
         return (ConversationOutcome.Done, (webhook, token));
     }
 
-    /// <summary>Takes its secret; the row stays for its messages.</summary>
+    /// <summary>Takes its secret and its picture; the row stays for its messages.</summary>
     /// <returns>Whether it was not removed before.</returns>
-    internal bool Remove(Change change, ChannelWebhook webhook)
+    internal async Task<bool> RemoveAsync(Change change, ChannelWebhook webhook)
     {
         if (webhook.RemovedAt is not null)
         {
@@ -335,6 +495,7 @@ public sealed partial class Webhooks(
 
         webhook.TokenHash = null;
         webhook.RemovedAt = change.Now;
+        await DropPictureAsync(change, webhook).ConfigureAwait(false);
         Removed(logger);
         return true;
     }
@@ -350,4 +511,7 @@ public sealed partial class Webhooks(
 
     [LoggerMessage(EventId = 2045, Level = LogLevel.Information, Message = "A webhook message was refused: {Outcome}")]
     private static partial void Refused(ILogger logger, ConversationOutcome outcome);
+
+    [LoggerMessage(EventId = 2046, Level = LogLevel.Information, Message = "The address of an incoming webhook was replaced")]
+    private static partial void AddressReplaced(ILogger logger);
 }

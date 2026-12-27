@@ -89,7 +89,9 @@ public static class ConversationEndpoints
     /// <param name="Id">Of the webhook.</param>
     /// <param name="Name">Shown as the author.</param>
     /// <param name="Removed">The webhook was removed; its messages keep the name.</param>
-    public sealed record AppItem(Guid Id, string Name, bool Removed);
+    /// <param name="Picture">The version of its picture, or `null`: show letters then. Fetch it from
+    /// `GET /conversations/{id}/webhooks/{webhook}/picture/{version}`.</param>
+    public sealed record AppItem(Guid Id, string Name, bool Removed, string? Picture);
 
     /// <param name="Emoji">One emoji, with its modifiers.</param>
     /// <param name="Count">How many members put it there.</param>
@@ -553,7 +555,7 @@ public static class ConversationEndpoints
             message.ChangedIn, message.ThreadId, message.Replies, message.LastReplyAt,
             [.. message.Reactions.Select(reaction => new ReactionItem(reaction.Emoji, reaction.Count, reaction.Mine, reaction.Users))],
             [.. message.Attachments.Select(AttachmentEndpoints.Item)], message.ContentRevision,
-            message.App is { } app ? new AppItem(app.Id, app.Name, app.Removed) : null,
+            message.App is { } app ? new AppItem(app.Id, app.Name, app.Removed, app.Picture) : null,
             message.Huddle is { } huddle ? new HuddleEntryItem(huddle.Id, huddle.StartedAt, huddle.EndedAt, huddle.People, huddle.StartedBy) : null);
 
     internal static ConversationAnswer Answer(ConversationDetails details) =>

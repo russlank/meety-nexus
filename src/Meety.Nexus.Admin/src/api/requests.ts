@@ -11,6 +11,8 @@ import type {
   JobInfo,
   Leftovers,
   MadeWebhookAnswer,
+  NewAddressAnswer,
+  RenameWebhookRequest,
   NewInvitationAnswer,
   RestoredFiles,
   RevokedSignIns,
@@ -163,6 +165,11 @@ export class Requests {
   createWebhook = (channel: string, name: string) =>
     this.#send<MadeWebhookAnswer>('POST', `channels/${channel}/webhooks`, { name });
   removeWebhook = (id: string) => this.#send<undefined>('DELETE', `webhooks/${id}`);
+  renameWebhook = (id: string, name: string) =>
+    this.#send<undefined>('PATCH', `webhooks/${id}`, { name } satisfies RenameWebhookRequest);
+  /** The old address stops at once; the new one is in the answer, this once. */
+  replaceWebhookAddress = (id: string) =>
+    this.#send<NewAddressAnswer>('POST', `webhooks/${id}/token`);
   huddles = (signal?: AbortSignal) =>
     this.#send<HuddleListAnswer>('GET', 'huddles', undefined, signal);
   endHuddle = (id: string) => this.#send<undefined>('POST', `huddles/${id}/end`);

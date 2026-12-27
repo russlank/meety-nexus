@@ -73,6 +73,12 @@ public enum AuditAction
     /// <summary>An incoming webhook removed, by an owner of its channel or an administrator.</summary>
     RemoveWebhook,
 
+    /// <summary>An incoming webhook renamed, by an owner of its channel or an administrator.</summary>
+    RenameWebhook,
+
+    /// <summary>The address of an incoming webhook replaced; the old one stopped at once.</summary>
+    ReplaceWebhookAddress,
+
     /// <summary>A running huddle ended for everybody by an administrator. <see cref="AuditRecord.SubjectId"/> the huddle.</summary>
     EndHuddle,
 }

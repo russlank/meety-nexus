@@ -40,6 +40,8 @@ export interface AppItem {
   name: string;
   /** The webhook was removed; its messages keep the name. */
   removed: boolean;
+  /** The version of its picture, or `null`: show letters then. Fetch it from `GET /conversations/{id}/webhooks/{webhook}/picture/{version}`. */
+  picture: null | string;
 }
 
 export interface ArchiveRequest {
@@ -626,6 +628,13 @@ export interface MessagesAnswer {
   position: string;
 }
 
+export interface NewAddressAnswer {
+  /** The new address, with its secret: shown this once. The old address stopped working. */
+  url: string;
+  /** The same secret alone, for `Authorization: Bearer`. Shown this once. */
+  token: string;
+}
+
 export interface NewsAnswer {
   /** The newest first, at most 20. Empty if nothing has come since the device was last connected. */
   conversations: ConversationNews[];
@@ -810,6 +819,11 @@ export interface RenameDeviceRequest {
   name: string;
 }
 
+export interface RenameWebhookRequest {
+  /** 1 to 80 visible characters on one line. */
+  name: string;
+}
+
 export interface RepliesAnswer {
   /** The message of the thread as it is now, with its count of replies. It is in no page. */
   root: MessageItem;
@@ -910,6 +924,8 @@ export interface WebhookItem {
   createdAt: string;
   /** Of its last message, to the minute; `null` before the first. */
   lastUsedAt: null | string;
+  /** The version of its picture, or `null`: show letters then. */
+  picture: null | string;
 }
 
 export interface WebhooksAnswer {

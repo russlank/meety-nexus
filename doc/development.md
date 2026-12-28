@@ -360,3 +360,8 @@ presets of `deploy/compose`, in `deploy/kubernetes` (`newTag` in the example and
 `ci/check-version.sh v1.2.3`, `ci/image-check.sh` and `ci/scan-image.sh` on the image of the branch, merge, and
 push the tag.
 Pipeline and the names of its secrets: `.woodpecker/publish.yaml`.
+
+With the secret `nexus_notification_url`, a webhook address of a Nexus channel, each pipeline posts its
+outcome there once (`ci/notify.py`): the gates their failures, and their success where no publishing
+follows; publishing its own outcome. The address is never printed, and a message that cannot be sent
+fails nothing.

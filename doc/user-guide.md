@@ -106,7 +106,9 @@ two minutes.
 <img src="images/incoming-phone.png" width="260" alt="An incoming call on a phone">
 
 It rings on all your devices. **Accept** on one of them; the others stop. On
-another page than **Contacts** the call appears in the corner.
+another page than **Contacts** the call appears in the corner. **Minimize** makes it a small bar with
+the name and the buttons, **Expand** makes it large again; **Move up** and **Move down** put it at the
+top or the bottom, which this device keeps. Each call starts large.
 
 | Button | What it does |
 |---|---|
@@ -214,6 +216,11 @@ Under **Messages** you write to other people. Only the members of a conversation
   `-` or `1.` at the start of lines. With text selected, **Ctrl+B** (bold), **Ctrl+I** (italic), **Ctrl+E** (code) and
   **Ctrl+Shift+X** (struck through) add or remove the markers; on a Mac use **⌘**. **Shift+Enter** in a list starts
   the next item; in an empty item it ends the list. Headings, tables, pictures and HTML are shown as typed.
+- Typing `**`, `__` or `~~` adds the closing pair after the cursor, so you write in between; typing the closing
+  marker yourself steps over it. With text selected, `*`, `_`, `~` or a backtick puts it around the selection.
+- A line with only ```` ``` ```` (or ```` ```python ````) and **Enter** opens a box for code below your text: there
+  **Enter** starts a new line and **Tab** indents. **Ctrl+Enter** (**⌘+Enter**) sends, **Escape** goes back to the
+  text, and **Backspace** in the empty box removes it. The code is sent as a block after the text.
 - A block of code shows at most 12 lines in the conversation. Click or tap it, or **Show all**, to open it large, with
   line numbers: **Copy**, **Wrap lines** and **Download** (a file named after its language, such as `code.cs`).
 
@@ -222,13 +229,17 @@ Under **Messages** you write to other people. Only the members of a conversation
 - Web addresses in messages can be clicked. They open in a tab of their own, or in your browser in the app. Paste an
   address over selected text to make that text a link (`[text](https://example.com)`); a link shows its address when you point at
   it.
+- Where the person who runs the server has switched link previews on, the first three addresses of a message show the
+  title, description and picture of their page under it, a moment after it is sent. Nexus fetches the page, so the site
+  learns nothing about you; addresses in code get no preview.
 - What you have written but not sent stays in its conversation or thread while you look at others, until you sign
   out or close the page.
 - **Attach files** beside the field adds files; you can also drop or paste them there. They upload at once and are
   sent with your next message, also without text; pictures show a small preview. **Remove** takes one back. When you
   **Edit** a message you can attach more files and remove those it has. Pictures and videos are shown in the message;
   a click opens them, and sound, in a viewer over the page, where the arrows go to the other files of the message.
-  Other files are downloaded with a click. Each file has **Download**, and **Open in new tab** if your browser shows
+  Small text files, such as `.txt`, `.json` or source code, open as code, as a block of code does. Other files are
+  downloaded with a click; each kind has its own symbol. Each file has **Download**, and **Open in new tab** if your browser shows
   it; **Download** or **Download all** among the buttons of the message saves all its files. A file the server has
   lost stays greyed, as "Not available". The server sets how large a file may be and how much room your files have
   together.
@@ -296,7 +307,9 @@ If there is no **Guests**, the person who runs the server lets no guests in.
 ### Mentions and notifications
 
 Write `@` and someone's login name, such as `@ada`, to mention them; in a channel, `@channel` mentions all members and
-`@here` those online now. Mentions are coloured, and mentions of you stand out.
+`@here` those online now. After `@` and a letter, the members whose name begins with it are listed: the arrow keys
+choose, **Enter** or **Tab** takes one, **Escape** closes the list. Mentions are coloured, and mentions of you stand
+out.
 
 **Notify me of**, in the details of each conversation, chooses what gives a sound and a notification:
 
@@ -376,6 +389,9 @@ closed, and the number of missed calls on its icon.
 
 Browsers may also allow sound in an installed application without a click
 first. If **Turn on sound** stays, click once in the window.
+
+On a phone, the installed Nexus is among the apps to **Share** to: a link or text shared from another app opens
+**Messages**, where you choose the conversation; it waits there in the field, to be sent or changed.
 
 **Meety Nexus Desktop**, for Windows and Linux, is a program of its own: it
 rings while it runs, also from the tray with its window closed. **Settings →

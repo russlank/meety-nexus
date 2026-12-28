@@ -40,7 +40,7 @@ talk in a Meety meeting.
   link by mail and a calendar file.
 - [Nexus Admin](doc/admin-guide.md) for the people who run it, with audit records.
 - [A documented API](doc/client-api.md) for other clients.
-- Everything stays on your server. Nothing is sent to others, unless you switch on mail, Gravatar or notifications for closed browsers.
+- Everything stays on your server. Nothing is sent to others, unless you switch on mail, Gravatar, link previews or notifications for closed browsers.
 
 **State:** before 1.0, and meant for small groups. The [changelog](CHANGELOG.md) names what is new in each release.
 

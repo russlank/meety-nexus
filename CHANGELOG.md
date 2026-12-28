@@ -6,6 +6,29 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Link previews: messages show the title, description and picture of the pages they link to, up to three, outside
+  code. Off until the operator sets `NEXUS_LINK_PREVIEWS=true`. This server fetches each page once, only from public
+  addresses, and keeps the picture, so browsers and apps never contact the linked site (client API: `previews` of a
+  message, `GET /conversations/{id}/previews/{preview}/image`).
+- Text files: an uploaded file that is text gets `language` (such as `json`, `python` or `text`), found from its name
+  and first bytes; small ones open as code, and keep their download. Files get symbols by their kind: text, code, PDF,
+  spreadsheet, presentation.
+- Writing: the members to mention are listed after `@` and a letter; `**`, `__` and `~~` add their closing pair; a
+  line with ```` ``` ```` and Enter opens a box for code. Edits do the same.
+- The installed web app takes links and text shared from other apps on a phone, for a conversation you choose.
+- The call in the corner can be minimized and moved to the top, so it does not cover the field; each call starts
+  large.
+- Pipelines tell a Nexus channel how they ended, with the secret `nexus_notification_url`.
+
+### Changed
+
+- Code blocks in messages follow the theme: white in the light theme, black in the dark one.
+- The web client uses Meety Nexus UI 0.14.0.
+
+Upgrading: the tables change (link previews, the language of files); back up before.
+
 ## [0.7.0] - 2026-12-27
 
 Huddles seen at a glance, apps (webhooks) that can be edited, code blocks that open large, a web client for phones,

@@ -115,6 +115,14 @@ public static class TextFiles
         return ByName(name) ?? ByContent(head) ?? Plain;
     }
 
+    /// <summary>Whether a file of this type is looked at for text: text types, JSON, XML and scripts, and files of no
+    /// useful type. A file declared as a video, a picture or a document stays what it was declared.</summary>
+    public static bool MayBeText(string contentType) =>
+        contentType.StartsWith("text/", StringComparison.Ordinal)
+        || contentType.EndsWith("+json", StringComparison.Ordinal) || contentType.EndsWith("+xml", StringComparison.Ordinal)
+        || contentType is "application/octet-stream" or "application/json" or "application/xml" or "application/javascript"
+            or "application/x-sh" or "application/x-yaml" or "application/yaml" or "application/toml" or "application/sql";
+
     /// <summary>What a declared type says for a text file: kept when it is a text type, else <c>text/plain</c>.</summary>
     public static string ContentTypeOf(string found) =>
         found.StartsWith("text/", StringComparison.Ordinal) || found is "application/json" or "application/xml"

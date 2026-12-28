@@ -188,6 +188,7 @@ public sealed class EntranceTests(PostgresServer postgres)
             .Replace("{root:guid}", Guid.NewGuid().ToString(), StringComparison.Ordinal)
             .Replace("{attachment:guid}", Guid.NewGuid().ToString(), StringComparison.Ordinal)
             .Replace("{webhook:guid}", Guid.NewGuid().ToString(), StringComparison.Ordinal)
+            .Replace("{preview:guid}", Guid.NewGuid().ToString(), StringComparison.Ordinal)
             .Replace("{version}", "0123456789abcdef", StringComparison.Ordinal)
             .Replace("{provider}", "web-push", StringComparison.Ordinal);
         Assert.DoesNotContain('{', path);

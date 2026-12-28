@@ -103,6 +103,15 @@ public sealed class LinkPreviewTests
     public void TextFiles_GetALanguage(string name, string content, string expected) =>
         Assert.Equal(expected, TextFiles.LanguageOf(Encoding.UTF8.GetBytes(content), true, name));
 
+    [Theory]
+    [InlineData("video/mp4", false)]
+    [InlineData("application/pdf", false)]
+    [InlineData("application/octet-stream", true)]
+    [InlineData("text/html", true)]
+    [InlineData("application/ld+json", true)]
+    public void OnlyTextOrUnknownTypes_AreLookedAtForText(string type, bool looked) =>
+        Assert.Equal(looked, TextFiles.MayBeText(type));
+
     [Fact]
     public void BinaryFiles_GetNone() =>
         Assert.Null(TextFiles.LanguageOf([0x50, 0x4b, 0x03, 0x04, 0x00, 0x01], true, "a.zip"));

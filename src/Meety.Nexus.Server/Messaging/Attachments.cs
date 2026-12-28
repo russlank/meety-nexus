@@ -324,7 +324,7 @@ public sealed partial class Attachments(
             }
 
             FileFacts inspected = AttachmentContent.Inspect(measured.Head, facts.DeclaredType);
-            string? language = inspected.Width is null && !inspected.ContentType.StartsWith("image/", StringComparison.Ordinal)
+            string? language = inspected.Width is null && TextFiles.MayBeText(inspected.ContentType)
                 ? TextFiles.LanguageOf(measured.Head, measured.Count <= measured.Head.Length, row.Name)
                 : null;
             FileFacts found = language is null ? inspected : inspected with { ContentType = TextFiles.ContentTypeOf(inspected.ContentType) };

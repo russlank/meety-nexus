@@ -10,6 +10,7 @@ import {
   IconButton,
   MessageRow,
   TypingIndicator,
+  type MentionSuggestion,
   type ViewedCode,
 } from '@meety-labs/ui';
 import { EditConflict, type TimelineState } from '../app';
@@ -67,6 +68,8 @@ export interface TimelineActions {
   onReact: (messageId: string, emoji: string, on: boolean) => Promise<void>;
   /** Where the files of the conversation are. */
   fileUrl: FileUrl;
+  /** Where the pictures of link previews are. */
+  previewImageUrl?: (previewId: string) => string;
   /** Where the picture of an app is, if it has one. */
   appPicture: AppPicture;
   /** Copies code from a code block. */
@@ -95,6 +98,7 @@ export function TimelineView({
   mentions,
   owner = false,
   bar,
+  suggestMentions,
 }: {
   /** The accessible name, such as the name of the conversation. */
   label: string;
@@ -116,6 +120,8 @@ export function TimelineView({
   mentions?: MentionsOf | undefined;
   /** The own user owns the conversation: they delete messages of apps too. */
   owner?: boolean;
+  /** People to mention, for what was typed after `@`. */
+  suggestMentions?: ((query: string) => MentionSuggestion[]) | undefined;
   /** Above the composer, such as a running huddle. */
   bar?: ReactNode;
 }) {
@@ -171,6 +177,7 @@ export function TimelineView({
         key={message.id}
         message={message}
         fileUrl={actions.fileUrl}
+        previewImageUrl={actions.previewImageUrl}
         appPicture={actions.appPicture}
         onOpenCode={setCode}
         me={me}
@@ -275,6 +282,7 @@ export function TimelineView({
                   initialText={actions.draft.text}
                   onTextChange={actions.onDraft}
                   {...(actions.onAttach ? { onAttach: actions.onAttach } : {})}
+                  {...(suggestMentions ? { suggestMentions } : {})}
                   files={
                     <DraftFileList
                       files={files}

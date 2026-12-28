@@ -546,6 +546,9 @@ export class Client {
   attachmentUrl = (conversationId: string, attachmentId: string, inline = false) =>
     this.#api.attachmentUrl(conversationId, attachmentId, inline);
 
+  previewImageUrl = (conversationId: string, previewId: string) =>
+    this.#api.previewImageUrl(conversationId, previewId);
+
   resendMessage = (requestId: string, inThread = false) =>
     this.#conversations.resend(requestId, inThread);
 
@@ -558,6 +561,7 @@ export class Client {
   draftKey = (inThread = false) => this.#conversations.draftKey(inThread);
   draft = (inThread = false) => this.#conversations.draft(inThread);
   keepDraft = (text: string, inThread = false) => this.#conversations.keepDraft(text, inThread);
+  shareInto = (id: string, text: string) => this.#conversations.shareInto(id, text);
 
   /** With `keep`, the files the message keeps; new files of the edit join them. `revision`: what the edit began from. */
   editMessage = (

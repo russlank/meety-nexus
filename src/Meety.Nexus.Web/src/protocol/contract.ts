@@ -1,6 +1,7 @@
 import type {
   AccountAnswer,
   AttachmentItem,
+  LinkPreviewItem,
   ActionAnswer,
   CallAnswer,
   CallState,
@@ -303,9 +304,27 @@ export function isChatMessage(value: unknown): value is ChatMessage {
     (value.attachments === undefined ||
       (Array.isArray(value.attachments) && value.attachments.every(isAttachment))) &&
     (value.app === undefined || value.app === null || isApp(value.app)) &&
-    (value.huddle === undefined || value.huddle === null || isHuddleEntry(value.huddle))
+    (value.huddle === undefined || value.huddle === null || isHuddleEntry(value.huddle)) &&
+    (value.previews === undefined ||
+      (Array.isArray(value.previews) && value.previews.every(isLinkPreview)))
   );
 }
+
+const isTextOrMissing = (value: unknown) =>
+  value === null || value === undefined || typeof value === 'string';
+
+/** Only web addresses: the client links to it. */
+const isLinkPreview = (value: unknown): value is LinkPreviewItem =>
+  isObject(value) &&
+  isId(value.id) &&
+  typeof value.url === 'string' &&
+  /^https?:\/\//i.test(value.url) &&
+  isTextOrMissing(value.site) &&
+  isTextOrMissing(value.title) &&
+  isTextOrMissing(value.description) &&
+  typeof value.image === 'boolean' &&
+  (value.imageWidth === undefined || isSizeOrNull(value.imageWidth)) &&
+  (value.imageHeight === undefined || isSizeOrNull(value.imageHeight));
 
 const isHuddleEntry = (value: unknown) =>
   isObject(value) &&

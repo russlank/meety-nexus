@@ -11,6 +11,7 @@ import {
   InlineConfirm,
   MessageAction,
   MessageRow,
+  LinkPreview,
   MessageText,
   ReactionBar,
   Tag,
@@ -43,6 +44,7 @@ export interface MentionsOf {
 export function TimelineMessage({
   message,
   fileUrl,
+  previewImageUrl,
   appPicture,
   onOpenCode,
   me,
@@ -63,6 +65,8 @@ export function TimelineMessage({
 }: {
   message: ChatMessage;
   fileUrl: FileUrl;
+  /** Where the pictures of link previews are; without it, previews show no picture. */
+  previewImageUrl?: ((previewId: string) => string) | undefined;
   appPicture: AppPicture;
   /** Opens a code block of the message larger. */
   onOpenCode: (code: ViewedCode) => void;
@@ -194,7 +198,30 @@ export function TimelineMessage({
       }
       footer={
         <>
-          {known && !deleted && <MessageFiles files={files} url={fileUrl} />}
+          {known && !deleted && (message.previews ?? []).length > 0 && (
+            <div className="linkpreviews">
+              {(message.previews ?? []).map((preview) => (
+                <LinkPreview
+                  key={preview.id}
+                  href={preview.url}
+                  {...(preview.site ? { site: preview.site } : {})}
+                  {...(preview.title ? { title: preview.title } : {})}
+                  {...(preview.description ? { description: preview.description } : {})}
+                  {...(preview.image && previewImageUrl
+                    ? {
+                        image: previewImageUrl(preview.id),
+                        ...(preview.imageWidth && preview.imageHeight
+                          ? { imageWidth: preview.imageWidth, imageHeight: preview.imageHeight }
+                          : {}),
+                      }
+                    : {})}
+                />
+              ))}
+            </div>
+          )}
+          {known && !deleted && (
+            <MessageFiles files={files} url={fileUrl} onOpenCode={onOpenCode} />
+          )}
           {reactable && (
             <ReactionBar
               reactions={reactions.map(({ emoji, count, mine, users }) => ({

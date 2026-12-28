@@ -11,6 +11,7 @@ import type {
   ConversationKind,
   HuddleEntryItem,
   HuddleItem,
+  LinkPreviewItem,
   MessageItem,
   MessageKind,
 } from './generated';
@@ -119,9 +120,14 @@ export const isOver = (call: { state: CallState }) => final.includes(call.state)
 type Open<T extends string> = T | (string & Record<never, never>);
 
 /** A message in a conversation. Servers before files have no `attachments`, those before webhooks no
- * `app`. */
-export interface ChatMessage extends Omit<MessageItem, 'kind' | 'attachments' | 'app' | 'huddle'> {
+ * `app`, those before link previews no `previews`. */
+export interface ChatMessage extends Omit<
+  MessageItem,
+  'kind' | 'attachments' | 'app' | 'huddle' | 'previews'
+> {
   kind: Open<MessageKind>;
+  /** Of the web addresses in the text, fetched by the server. */
+  previews?: LinkPreviewItem[];
   attachments?: AttachmentItem[];
   /** The program that posted it through a webhook; then `author` is `null`. */
   app?: AppItem | null;

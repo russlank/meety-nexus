@@ -277,3 +277,51 @@ test('a call: the meeting comes from outside, actions go out', () => {
   fireEvent.click(screen.getByRole('button', { name: 'End call' }));
   expect(controls.act).toHaveBeenCalledWith('1', 'hang-up');
 });
+
+test('a floating call can be made small and moved up, and the next call starts large', () => {
+  const controls: CallControls = {
+    busy: false,
+    problemFor: () => '',
+    act: vi.fn(),
+    again: vi.fn(),
+    close: vi.fn(),
+    silence: vi.fn(),
+  };
+  const call = (id: string): Call => ({
+    id,
+    type: 'audio',
+    role: 'caller',
+    state: 'ready',
+    onThisDevice: true,
+    otherUser: { id: 'u', displayName: 'Bob', picture: null },
+    endsAt: null,
+    version: 4,
+    failure: null,
+    endReason: null,
+  });
+  const panel = (id: string) => (
+    <CallPanel
+      call={call(id)}
+      doubtful={false}
+      connected
+      rings={false}
+      floating
+      meeting={<a href="#meeting">Join</a>}
+      controls={controls}
+    />
+  );
+  const { rerender } = render(panel('1'));
+  fireEvent.click(screen.getByRole('button', { name: 'Minimize' }));
+  const card = screen.getByRole('region', { name: 'Audio call' });
+  expect(card).toHaveClass('small');
+  expect(screen.queryByRole('link', { name: 'Join' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'End call' })); // Still at hand.
+  expect(controls.act).toHaveBeenCalledWith('1', 'hang-up');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Move up' }));
+  expect(card).toHaveClass('top');
+  rerender(panel('2'));
+  expect(screen.getByRole('region', { name: 'Audio call' })).not.toHaveClass('small');
+  expect(screen.getByRole('region', { name: 'Audio call' })).toHaveClass('top'); // Kept.
+  localStorage.clear();
+});

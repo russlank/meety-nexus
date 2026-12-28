@@ -6,22 +6,54 @@ import {
   FileViewer,
   ImageAttachment,
   VideoAttachment,
+  type ViewedCode,
   type ViewedFile,
 } from '@meety-labs/ui';
 import type { Attachment, DraftFile } from '../app';
-import { kindOf, viewedAs } from './fileKinds';
+import { kindOf, shownAsCode, viewedAs } from './fileKinds';
 import { refusalText, sizeText } from './texts';
 
 /** Gives the address of a file of the conversation; `inline` lets the browser show it. */
 export type FileUrl = (attachmentId: string, inline: boolean) => string;
 
+/** Reads a small text file, to show it as code. */
+async function readText(address: string) {
+  const answer = await fetch(address, { credentials: 'same-origin' });
+  if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
+  return answer.text();
+}
+
 /**
  * The files of a message: pictures and videos as previews, the rest as cards. Pictures, video and
- * sound open in a viewer; every file can be downloaded, and what the browser shows opened in a tab.
- * Lost ones greyed.
+ * sound open in a viewer, small text files as code; every file can be downloaded, and what the
+ * browser shows opened in a tab. Lost ones greyed.
  */
-export function MessageFiles({ files, url }: { files: readonly Attachment[]; url: FileUrl }) {
+export function MessageFiles({
+  files,
+  url,
+  onOpenCode,
+}: {
+  files: readonly Attachment[];
+  url: FileUrl;
+  /** Shows a text file as code; without it, text files are only downloaded. */
+  onOpenCode?: (code: ViewedCode) => void;
+}) {
   const [shown, setShown] = useState<number | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const openText = (file: Attachment) => () => {
+    const downloadHref = url(file.id, false);
+    setProblem(null);
+    readText(downloadHref).then(
+      (text) =>
+        onOpenCode?.({
+          text,
+          name: file.name,
+          downloadHref,
+          ...(file.language && file.language !== 'text' ? { language: file.language } : {}),
+        }),
+      () => setProblem(`${file.name} cannot be shown. Download it instead.`),
+    );
+  };
   if (files.length === 0) return null;
   const viewed = files.flatMap((file): (ViewedFile & { id: string })[] => {
     const kind = viewedAs(file);
@@ -59,7 +91,7 @@ export function MessageFiles({ files, url }: { files: readonly Attachment[]; url
             lost: !available,
             ...(width !== null && height !== null ? { width, height } : {}),
           };
-          const onOpen = opener(id);
+          const onOpen = onOpenCode && shownAsCode(file) ? openText(file) : opener(id);
           if (kind === 'image') {
             return <ImageAttachment key={id} {...media} {...(onOpen ? { onOpen } : {})} />;
           }
@@ -71,14 +103,20 @@ export function MessageFiles({ files, url }: { files: readonly Attachment[]; url
               key={id}
               name={name}
               detail={sizeText(size)}
-              kind={kindOf(contentType)}
+              kind={kindOf(contentType, file.language)}
               state={available ? 'ready' : 'lost'}
               {...(available ? { href: url(id, false) } : {})}
               {...(kind && onOpen ? { onOpen, viewHref: url(id, true) } : {})}
+              {...(!kind && onOpen ? { onOpen } : {})}
             />
           );
         })}
       </AttachmentList>
+      {problem && (
+        <p className="note" role="alert">
+          {problem}
+        </p>
+      )}
       <FileViewer files={viewed} index={shown} onIndex={setShown} onClose={() => setShown(null)} />
     </>
   );
@@ -104,7 +142,7 @@ export function KeptFileList({
             key={id}
             name={name}
             detail={sizeText(size)}
-            kind={kindOf(contentType)}
+            kind={kindOf(contentType, file.language)}
             state={available ? 'ready' : 'lost'}
             {...(available && viewedAs(file) === 'image' ? { preview: url(id, true) } : {})}
             onRemove={() => onRemove(id)}
@@ -139,7 +177,7 @@ export function DraftFileList({
             key={key}
             name={name}
             detail={sizeText(size)}
-            kind={uploaded ? kindOf(uploaded.contentType) : 'file'}
+            kind={uploaded ? kindOf(uploaded.contentType, uploaded.language) : 'file'}
             state={refused !== null ? 'failed' : uploaded ? 'ready' : 'uploading'}
             progress={progress}
             {...(preview ? { preview } : {})}

@@ -22,8 +22,26 @@ test('files get the icon of their kind', () => {
       'text/plain',
       'application/zip',
       'application/x-msdownload',
-    ].map(kindOf),
-  ).toEqual(['image', 'video', 'audio', 'document', 'document', 'archive', 'file']);
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-powerpoint',
+      'application/msword',
+    ].map((type) => kindOf(type)),
+  ).toEqual([
+    'image',
+    'video',
+    'audio',
+    'pdf',
+    'document',
+    'archive',
+    'file',
+    'spreadsheet',
+    'presentation',
+    'document',
+  ]);
+  expect([kindOf('text/plain', 'text'), kindOf('application/json', 'json')]).toEqual([
+    'text',
+    'code',
+  ]);
 });
 
 test('the viewer shows what the server lets the browser show, and nothing lost', () => {

@@ -10,6 +10,7 @@ import {
 } from '@meety-labs/ui';
 import { keepListSize, readListSize } from './listSize';
 import { ListTop, Unfolded } from './ListTop';
+import { mentionSuggester } from './mentionSuggestions';
 import type { Client, Contact, ConversationsState } from '../app';
 import { ChannelBrowser } from './ChannelBrowser';
 import { PaneHeader, TimelineView, type TimelineActions } from './Conversation';
@@ -86,6 +87,10 @@ export function MessagesPage({
         : undefined,
     [details, me],
   );
+  const suggestMentions = useMemo(
+    () => (details ? mentionSuggester(details.members, me, details.kind === 'channel') : undefined),
+    [details, me],
+  );
   const closed =
     details?.kind === 'direct' && details.members.some(({ user }) => user.id !== me && user.removed)
       ? removedText
@@ -132,6 +137,7 @@ export function MessagesPage({
     onDelete: client.deleteMessage,
     onReact: client.react,
     fileUrl: (attachmentId, inline) => client.attachmentUrl(openId ?? '', attachmentId, inline),
+    previewImageUrl: (previewId) => client.previewImageUrl(openId ?? '', previewId),
     appPicture: (app) => appPictureAddress(openId ?? '', app.id, app.picture),
     copy: client.copy,
     onAttach: filesOn ? (files) => client.attachFiles(files, inThread) : undefined,
@@ -230,6 +236,7 @@ export function MessagesPage({
         timeline={chat}
         me={me}
         names={names}
+        suggestMentions={suggestMentions}
         connected={connected}
         placeholder={title ? `Message ${title}` : 'Message'}
         onOpenThread={(message) => setThreadOf({ chat: chat.id, root: message })}
@@ -338,6 +345,7 @@ export function MessagesPage({
             timeline={thread}
             me={me}
             names={names}
+            suggestMentions={suggestMentions}
             connected={connected}
             placeholder="Reply…"
             closed={closed}

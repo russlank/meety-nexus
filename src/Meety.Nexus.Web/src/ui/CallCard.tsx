@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button, ErrorMessage } from '@meety-labs/ui';
+import { Button, ErrorMessage, IconButton } from '@meety-labs/ui';
 import { isOver, type Call } from '../app';
+import { Icon } from './icons';
 import { againText, stateText, typeText } from './texts';
 import type { CallAction, CallControls } from './useCallControls';
 
@@ -48,7 +49,33 @@ function useEndsSoon(call: Call) {
   return endsAt !== null && dueFor === endsAt;
 }
 
-/** A call: who, its state, and what can be done. Shows only what it is given. */
+type Dock = 'top' | 'bottom';
+const dockKey = 'nexus.callDock';
+
+/** Where the floating card stays: kept for the next calls of this browser. */
+function useDock(): [Dock, (dock: Dock) => void] {
+  const [dock, setDock] = useState<Dock>(() => {
+    try {
+      return localStorage.getItem(dockKey) === 'top' ? 'top' : 'bottom';
+    } catch {
+      return 'bottom';
+    }
+  });
+  const change = (next: Dock) => {
+    setDock(next);
+    try {
+      localStorage.setItem(dockKey, next);
+    } catch {
+      // Kept for this page only.
+    }
+  };
+  return [dock, change];
+}
+
+/**
+ * A call: who, its state, and what can be done. Shows only what it is given. Floating, it can be
+ * made small or moved to the top, so it does not cover the page; each call starts large.
+ */
 export function CallPanel({
   call,
   doubtful,
@@ -87,14 +114,79 @@ export function CallPanel({
 }) {
   const { id, state, otherUser } = call;
   const endsSoon = useEndsSoon(call);
+  const [small, setSmall] = useState(false);
+  const [dock, setDock] = useDock();
+  // A new call starts large again.
+  const [smallFor, setSmallFor] = useState(id);
+  if (smallFor !== id) {
+    setSmallFor(id);
+    setSmall(false);
+  }
+  const status = (
+    <p role="status" className="state">
+      {doubtful && !connected ? 'No connection' : stateText(call)}
+    </p>
+  );
+  const shownActions = (doubtful ? [] : actionsFor(call)).map((action) => (
+    <Button
+      key={action}
+      variant={action === 'accept' ? 'primary' : 'danger'}
+      disabled={busy}
+      onClick={() => act(id, action)}
+    >
+      {actions[action]}
+    </Button>
+  ));
+  const tools = floating && (
+    <div className="calltools">
+      <IconButton
+        size="compact"
+        label={dock === 'top' ? 'Move down' : 'Move up'}
+        icon={<Icon name={dock === 'top' ? 'dockBottom' : 'dockTop'} />}
+        onClick={() => setDock(dock === 'top' ? 'bottom' : 'top')}
+      />
+      <IconButton
+        size="compact"
+        label={small ? 'Expand' : 'Minimize'}
+        aria-expanded={!small}
+        icon={<Icon name={small ? 'expand' : 'minimize'} />}
+        onClick={() => setSmall(!small)}
+      />
+    </div>
+  );
+  const classes = [
+    'callpanel',
+    floating && 'floating',
+    floating && dock,
+    floating && small && 'small',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  if (floating && small) {
+    return (
+      <section className={classes} aria-label={typeText(call)}>
+        <div className="callline">
+          <span className="callwho">
+            <strong>{otherUser.displayName}</strong>
+            {status}
+          </span>
+          <div className="actions">{shownActions}</div>
+          {tools}
+        </div>
+        <ErrorMessage>{problemFor(id)}</ErrorMessage>
+      </section>
+    );
+  }
 
   return (
-    <section className={floating ? 'callpanel floating' : 'callpanel'} aria-label={typeText(call)}>
-      <p className="eyebrow">{typeText(call)}</p>
+    <section className={classes} aria-label={typeText(call)}>
+      <div className="callhead">
+        <p className="eyebrow">{typeText(call)}</p>
+        {tools}
+      </div>
       <h2>{otherUser.displayName}</h2>
-      <p role="status" className="state">
-        {doubtful && !connected ? 'No connection' : stateText(call)}
-      </p>
+      {status}
       {state === 'ready' && (call.onThisDevice || joinsHere) && (
         <>
           {meeting}
@@ -112,16 +204,7 @@ export function CallPanel({
       {endsSoon && <p className="note">The call ends in 5 minutes.</p>}
       <ErrorMessage>{problemFor(id)}</ErrorMessage>
       <div className="actions">
-        {(doubtful ? [] : actionsFor(call)).map((action) => (
-          <Button
-            key={action}
-            variant={action === 'accept' ? 'primary' : 'danger'}
-            disabled={busy}
-            onClick={() => act(id, action)}
-          >
-            {actions[action]}
-          </Button>
-        ))}
+        {shownActions}
         {rings && <Button onClick={() => silence(id)}>Mute</Button>}
         {isOver(call) && (
           <>

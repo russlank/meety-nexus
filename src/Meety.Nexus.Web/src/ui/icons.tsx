@@ -30,6 +30,10 @@ import {
   X,
   type LucideIcon,
   Paperclip,
+  Minimize2,
+  Maximize2,
+  ArrowUpToLine,
+  ArrowDownToLine,
 } from 'lucide-react';
 
 /** The icons of the client, from Lucide. The style sheet sets their size and line. */
@@ -64,6 +68,10 @@ const icons = {
   huddle: Headphones,
   channel: Hash,
   group: UsersRound,
+  minimize: Minimize2,
+  expand: Maximize2,
+  dockTop: ArrowUpToLine,
+  dockBottom: ArrowDownToLine,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

@@ -683,6 +683,11 @@ export class Api {
     return `${this.#baseUrl}/api/v1${attachmentPath(id, attachmentId)}${inline ? '?inline=true' : ''}`;
   }
 
+  /** The picture of a link preview, for an `<img>` on the own page: the browser sends its cookie. */
+  previewImageUrl(id: string, previewId: string): string {
+    return `${this.#baseUrl}/api/v1${conversationPath(id)}/previews/${encodeURIComponent(previewId)}/image`;
+  }
+
   /** The other members see for a few seconds that the user is typing. Nothing is saved. */
   async typing(id: string, threadId: string | null = null): Promise<void> {
     const content: TypingRequest = threadId ? { threadId } : {};

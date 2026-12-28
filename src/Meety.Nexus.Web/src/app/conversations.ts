@@ -245,6 +245,13 @@ export class Conversations {
     if (key !== null) this.#drafts.keep(key, text);
   }
 
+  /** Text shared from another app goes into the draft of the conversation, after what is there. */
+  shareInto(id: string, text: string) {
+    const key = Drafts.key(id, null);
+    const before = this.#drafts.text(key);
+    this.#drafts.keep(key, before.trim() ? `${before}\n${text}` : text);
+  }
+
   /** Files for the next message in the conversation or its thread. */
   attach(files: readonly File[], limits: AttachmentLimits, inThread = false) {
     this.#timeline(inThread)?.attach(files, limits);

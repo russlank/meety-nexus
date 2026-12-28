@@ -50,7 +50,16 @@ const pageIcons: Record<Page, IconName> = {
 };
 
 /** `extraSettings`: settings of the program that shows the client, on the Settings page. */
-export function App({ client, extraSettings }: { client: Client; extraSettings?: ReactNode }) {
+export function App({
+  client,
+  extraSettings,
+  shared = null,
+}: {
+  client: Client;
+  extraSettings?: ReactNode;
+  /** Text shared from another app, for a conversation the user chooses. */
+  shared?: string | null;
+}) {
   const state = useSyncExternalStore(client.subscribe, client.getState);
   const { account, offeredCode, user, connected, call, doubtful, link, history } = state;
   const { theme, shown, choose } = useTheme();
@@ -141,6 +150,7 @@ export function App({ client, extraSettings }: { client: Client; extraSettings?:
           chooseTheme={choose}
           display={display}
           chooseDisplay={chooseDisplay}
+          shared={shared}
           extraSettings={extraSettings}
         />
       )}
@@ -160,6 +170,7 @@ function Workspace({
   display,
   chooseDisplay,
   extraSettings,
+  shared,
 }: {
   client: Client;
   state: ClientState;
@@ -171,7 +182,10 @@ function Workspace({
   display: Display;
   chooseDisplay: (change: Partial<Display>) => void;
   extraSettings?: ReactNode;
+  /** Text shared from another app, until the user chooses where it goes. */
+  shared: string | null;
 }) {
+  const [sharing, setSharing] = useState(shared);
   const { offeredCode, user, own, connected, newVersion, call, doubtful, link, history } = state;
   const { conversations, alsoElsewhere, meetingFull, joinsHere } = state;
   useEffect(() => client.watchOwn(), [client]);
@@ -180,7 +194,7 @@ function Workspace({
   useEffect(() => (messagesOn ? client.watchConversations() : undefined), [client, messagesOn]);
   const [chat, setChat] = useState<ShownChat>(null);
   const { ringing, silenced, soundBlocked } = state;
-  const [chosenPage, setPage] = useState<Page>('contacts');
+  const [chosenPage, setPage] = useState<Page>(shared ? 'messages' : 'contacts');
   // Where the server stops offering messages, they go.
   const page = chosenPage === 'messages' && !messagesOn ? 'contacts' : chosenPage;
   /** Whom the user has chosen, and during which call: a new call takes the details. */
@@ -279,6 +293,12 @@ function Workspace({
           Nexus has been updated.
         </Banner>
       )}
+      {sharing && page === 'messages' && (
+        <Banner tone="info" label="Share">
+          <p className="shared">Choose a conversation for “{sharing}”.</p>
+          <Button onClick={() => setSharing(null)}>Cancel</Button>
+        </Banner>
+      )}
       {offeredCode && (
         <Banner tone="info" label="Code">
           <p>
@@ -363,7 +383,13 @@ function Workspace({
             contacts={state.contacts}
             connected={connected}
             shown={chat}
-            onShow={setChat}
+            onShow={(next) => {
+              if (sharing && next?.mode === 'chat') {
+                client.shareInto(next.id, sharing);
+                setSharing(null);
+              }
+              setChat(next);
+            }}
             notices={notices}
             filesOn={!!state.own?.features.attachments}
           />

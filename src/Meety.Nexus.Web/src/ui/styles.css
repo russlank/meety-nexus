@@ -376,6 +376,55 @@ form.callpanel {
   box-shadow: 0 15px 45px #0005;
 }
 
+.callpanel.floating.top {
+  top: 18px;
+  bottom: auto;
+}
+
+.callhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.calltools {
+  display: flex;
+  gap: 2px;
+  margin: -6px -8px -6px 0;
+}
+
+.callpanel.small {
+  width: auto;
+  max-width: calc(100% - 36px);
+  padding: 8px 10px 8px 14px;
+}
+
+.callline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.callwho {
+  display: grid;
+  min-width: 0;
+}
+
+.callwho strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.callline .actions {
+  margin: 0;
+}
+
+.callline .calltools {
+  margin: 0 -4px 0 0;
+}
+
 .center .callpanel {
   width: min(360px, 100%);
 }
@@ -703,6 +752,11 @@ form.callpanel {
   .callpanel.floating {
     bottom: 70px;
   }
+
+  .callpanel.floating.top {
+    top: 12px;
+    bottom: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -841,4 +895,21 @@ form.callpanel {
   margin: 8px 16px;
   color: var(--muted);
   font-size: calc(13px * var(--mn-font-scale, 1));
+}
+
+/* Link previews under a message */
+
+.linkpreviews {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  max-width: 520px;
+}
+
+.shared {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }

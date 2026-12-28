@@ -360,9 +360,12 @@ public sealed class OperationTests(PostgresServer postgres) : IAsyncLifetime
             .Select(endpoint => endpoint.RoutePattern.RawText!)];
         Assert.Equal(changes.Length - 1 + 4 + 3, described.Length);
 
+        // The last use of the own session moves by itself every 10 seconds of requests and needs no record; the list
+        // takes longer than that on a slow machine.
         Task<string> EverythingAsync() => PostgresServer.ReadAsync<string>(scene.Connection, """
-            SELECT string_agg(query_to_xml(format('SELECT * FROM %I ORDER BY 1', tablename), true, true, '')::text, '' ORDER BY tablename)
-            FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('instances', 'change_results')
+            SELECT (SELECT string_agg(query_to_xml(format('SELECT * FROM %I ORDER BY 1', tablename), true, true, '')::text, '' ORDER BY tablename)
+                    FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('instances', 'change_results', 'admin_sessions'))
+                || coalesce((SELECT string_agg((to_jsonb(session) - 'last_used_at')::text, '' ORDER BY session.id) FROM admin_sessions session), '')
             """)!;
     }
 

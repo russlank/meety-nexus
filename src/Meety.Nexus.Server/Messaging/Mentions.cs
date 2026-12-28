@@ -66,7 +66,7 @@ public static partial class Mentions
     }
 
     /// <summary>The lines outside code blocks, without inline code.</summary>
-    private static IEnumerable<string> Prose(string text)
+    internal static IEnumerable<string> Prose(string text)
     {
         bool inBlock = false;
         foreach (string line in text.Split('\n'))

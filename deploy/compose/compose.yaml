@@ -44,6 +44,8 @@ services:
       Nexus__Meetings__InviteOthers: ${NEXUS_INVITATIONS:-false}
       Nexus__Meetings__InvitationsPerDay: ${NEXUS_INVITATIONS_PER_DAY:-50}
       Nexus__Pictures__Gravatar: ${NEXUS_GRAVATAR:-false}
+      # Previews of links in messages, fetched by this server from the linked sites: off until switched on.
+      Nexus__LinkPreviews__Enabled: ${NEXUS_LINK_PREVIEWS:-false}
       # Wakes closed browsers for calls through the push services of their makers: off until switched on.
       Nexus__Notifications__WebPush__Enabled: ${NEXUS_WEB_PUSH:-false}
       Nexus__Notifications__WebPush__PrivateKey: ${NEXUS_WEB_PUSH_PRIVATE_KEY:-}

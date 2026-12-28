@@ -23,6 +23,19 @@ public sealed class AttachmentTests(PostgresServer postgres)
     ];
 
     [Fact]
+    public async Task TextFiles_GetTheirLanguage_AndHtmlIsNeverShownInline()
+    {
+        await using Scene scene = await SceneAsync();
+        Guid id = await GroupAsync(scene, scene.Bob);
+        JsonElement json = (await UploadAsync(scene.Alice, id, "settings.json", "{\"a\": 1}"u8.ToArray())).Body;
+        Assert.Equal(("json", "text/plain"), (json.GetProperty("language").GetString(), json.GetProperty("contentType").GetString()));
+        JsonElement html = (await UploadAsync(scene.Alice, id, "page.html", "<!doctype html><script>alert(1)</script>"u8.ToArray(), "text/html")).Body;
+        Assert.Equal(("html", false), (html.GetProperty("language").GetString(), html.GetProperty("inline").GetBoolean()));
+        JsonElement binary = (await UploadAsync(scene.Alice, id, "data.bin", [0, 1, 2, 3])).Body;
+        Assert.Equal(JsonValueKind.Null, binary.GetProperty("language").ValueKind);
+    }
+
+    [Fact]
     public async Task Uploaded_Sent_AndDownloadedByMembersOnly()
     {
         await using Scene scene = await SceneAsync();

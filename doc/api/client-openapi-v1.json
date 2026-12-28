@@ -6060,6 +6060,112 @@
         ]
       }
     },
+    "/api/v1/conversations/{id}/previews/{preview}/image": {
+      "get": {
+        "tags": [
+          "ConversationEndpoints"
+        ],
+        "summary": "The picture of a link preview",
+        "description": "For members who can see a message with the preview. The server fetched it from the linked page; its content never changes, so it can be kept.",
+        "operationId": "LinkPreviewImage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Device": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/conversations/{id}/attachments": {
       "post": {
         "tags": [
@@ -7949,6 +8055,13 @@
               "boolean"
             ],
             "description": "Only in the answer to an upload: `true` if it is a photo whose location was removed, or that had none; `false` if it was kept, because the own setting is off or the file is no JPEG, PNG or WebP that the server can read."
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For a file that is text: how to show it as code, such as `json`, `python` or `html`, or `text` for plain text; `null` for other files. Found at the upload from its name and its first bytes; show it as text only, never run it."
           }
         }
       },
@@ -9320,6 +9433,71 @@
         }
       },
       "JsonElement": { },
+      "LinkPreviewItem": {
+        "required": [
+          "id",
+          "url",
+          "site",
+          "title",
+          "description",
+          "image",
+          "imageWidth",
+          "imageHeight"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Of the preview; the same for every message with the same address.",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "description": "The address as written in the text."
+          },
+          "site": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the site, or its host."
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "As the page names itself."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "As the page describes itself."
+          },
+          "image": {
+            "type": "boolean",
+            "description": "Whether it has a picture: fetch it from `GET /conversations/{id}/previews/{preview}/image`. The server fetched the page and keeps the picture, so the client never contacts the linked site for the preview."
+          },
+          "imageWidth": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Of the picture, in pixels.",
+            "format": "int32"
+          },
+          "imageHeight": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Of the picture, in pixels.",
+            "format": "int32"
+          }
+        }
+      },
       "MediaCredentialsAnswer": {
         "required": [
           "serverUrl",
@@ -9467,7 +9645,8 @@
           "attachments",
           "contentRevision",
           "app",
-          "huddle"
+          "huddle",
+          "previews"
         ],
         "type": "object",
         "properties": {
@@ -9590,6 +9769,13 @@
                 "$ref": "#/components/schemas/HuddleEntryItem"
               }
             ]
+          },
+          "previews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkPreviewItem"
+            },
+            "description": "Of the web addresses in the text, in its order, at most 3: only those that the server fetched and that have something to show. Empty while link previews are switched off, and until a page was fetched; the message then comes again as changed. Empty once deleted."
           }
         }
       },

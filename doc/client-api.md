@@ -1686,6 +1686,20 @@ Servers with `features.attachments` in `GET /account` take files with messages; 
   attempt after `Retry-After` can pass, as nothing was kept.
 - **Unavailable:** `503 files-unavailable` means the operator's file store cannot be used at the moment; messages
   still work. Try again later.
+- **Text files:** a file that is text has `language`, found at the upload from its name and its first bytes: an id such
+  as `json`, `python`, `html` or `cs` for code, or `text` for plain text; other files have `null`. Show a small one as
+  code, read with a download, and keep the download. Never run it or show it as a page: HTML and SVG always come as a
+  download, also with `inline=true`.
+
+#### Link previews
+
+Messages may have `previews`: of the web addresses in the text, in its order, at most three, outside code. Each has
+`url`, `site`, `title`, `description` and, with `image: true`, `imageWidth` and `imageHeight`; fetch the picture from
+`GET /conversations/{id}/previews/{preview}/image` with the token or the cookie. Only the server fetches the linked
+page, and only when its operator switched previews on, so clients never contact the linked site for a preview; it
+keeps the picture. Show a preview under the text, with a link to `url`. A new address has no preview yet: when the
+server has fetched it, the message comes again as changed. Addresses that cannot be fetched, or have nothing to show,
+never get one.
 
 ### History
 

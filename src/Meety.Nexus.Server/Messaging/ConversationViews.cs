@@ -125,6 +125,9 @@ public sealed record MessageView(
 
     /// <summary>For a message of the kind <see cref="MessageKind.Huddle"/>: the huddle that has ended.</summary>
     public HuddleEntryView? Huddle { get; init; }
+
+    /// <summary>Of the addresses in the text, in its order: only those fetched with something to show.</summary>
+    public IReadOnlyList<LinkPreviewView> Previews { get; init; } = [];
 }
 
 /// <summary>A huddle that has ended, as its history entry tells it: no join and leave log.</summary>
@@ -149,8 +152,10 @@ public sealed record HuddleView(
     Guid Id, HuddleState State, Person? StartedBy, DateTimeOffset StartedAt, DateTimeOffset? EndsAt, IReadOnlyList<Guid> People, int Count, bool YouAreIn,
     int Guests);
 
-/// <summary>A file as members see it. <c>Available</c> is <c>false</c> once its bytes are lost: it is shown, not opened.</summary>
-public sealed record AttachmentView(Guid Id, string Name, string ContentType, long Size, int? Width, int? Height, bool Available, bool? LocationRemoved = null);
+/// <summary>A file as members see it. <c>Available</c> is <c>false</c> once its bytes are lost: it is shown, not opened.
+/// <c>Language</c> is set for files of text: the language of their content, or <c>text</c>.</summary>
+public sealed record AttachmentView(
+    Guid Id, string Name, string ContentType, long Size, int? Width, int? Height, bool Available, bool? LocationRemoved = null, string? Language = null);
 
 /// <summary>An emoji on a message: how many put it there, whether the own user did, and the first of them.</summary>
 public sealed record ReactionView(string Emoji, int Count, bool Mine, IReadOnlyList<Guid> Users);

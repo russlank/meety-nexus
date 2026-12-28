@@ -59,6 +59,10 @@ public sealed class Attachment
 
     public int? Height { get; set; }
 
+    /// <summary>Of a file of text: the language of its content, or <c>text</c>; null for other files, and for files
+    /// uploaded before the server looked for text.</summary>
+    public string? TextLanguage { get; set; }
+
     public required string StorageKey { get; init; }
 
     public required DateTimeOffset CreatedAt { get; init; }

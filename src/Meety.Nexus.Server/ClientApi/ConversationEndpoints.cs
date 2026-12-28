@@ -81,10 +81,26 @@ public static class ConversationEndpoints
     /// <param name="App">The program that posted it through a webhook of the channel, shown by its name as an app, never as a
     /// person; `null` for messages of people.</param>
     /// <param name="Huddle">For the kind `huddle`: the huddle that has ended. It never counts as unread and never notifies.</param>
+    /// <param name="Previews">Of the web addresses in the text, in its order, at most 3: only those that the server fetched and that
+    /// have something to show. Empty while link previews are switched off, and until a page was fetched; the message then comes again
+    /// as changed. Empty once deleted.</param>
     public sealed record MessageItem(
         Guid Id, long Sequence, Person? Author, MessageKind Kind, string? Text, DateTimeOffset CreatedAt, DateTimeOffset? EditedAt,
         DateTimeOffset? DeletedAt, long ChangedIn, Guid? ThreadId, int Replies, DateTimeOffset? LastReplyAt, IReadOnlyList<ReactionItem> Reactions,
-        IReadOnlyList<AttachmentEndpoints.AttachmentItem> Attachments, long ContentRevision, AppItem? App, HuddleEntryItem? Huddle);
+        IReadOnlyList<AttachmentEndpoints.AttachmentItem> Attachments, long ContentRevision, AppItem? App, HuddleEntryItem? Huddle,
+        IReadOnlyList<LinkPreviewItem> Previews);
+
+    /// <param name="Id">Of the preview; the same for every message with the same address.</param>
+    /// <param name="Url">The address as written in the text.</param>
+    /// <param name="Site">The name of the site, or its host.</param>
+    /// <param name="Title">As the page names itself.</param>
+    /// <param name="Description">As the page describes itself.</param>
+    /// <param name="Image">Whether it has a picture: fetch it from `GET /conversations/{id}/previews/{preview}/image`. The server
+    /// fetched the page and keeps the picture, so the client never contacts the linked site for the preview.</param>
+    /// <param name="ImageWidth">Of the picture, in pixels.</param>
+    /// <param name="ImageHeight">Of the picture, in pixels.</param>
+    public sealed record LinkPreviewItem(
+        Guid Id, string Url, string? Site, string? Title, string? Description, bool Image, int? ImageWidth, int? ImageHeight);
 
     /// <param name="Id">Of the webhook.</param>
     /// <param name="Name">Shown as the author.</param>
@@ -289,7 +305,25 @@ public static class ConversationEndpoints
         conversations.MapPut("/{id:guid}/read", ReadAsync).WithName("ReadConversation").WithSummary("Mark messages as read, on all devices")
             .WithDescription("It only moves forward.")
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound);
+        conversations.MapGet("/{id:guid}/previews/{preview:guid}/image", PreviewImageAsync).WithName("LinkPreviewImage")
+            .WithSummary("The picture of a link preview")
+            .WithDescription("For members who can see a message with the preview. The server fetched it from the linked page; its content "
+                + "never changes, so it can be kept.")
+            .Produces<byte[]>(StatusCodes.Status200OK, "image/png", "image/jpeg", "image/webp", "image/gif")
+            .ProducesProblem(StatusCodes.Status404NotFound);
         conversations.MapAttachmentEndpoints();
+    }
+
+    private static async Task<IResult> PreviewImageAsync(Guid id, Guid preview, LinkPreviews previews, HttpContext context)
+    {
+        if (await previews.FindImageAsync(context.Device(), id, preview, context.RequestAborted).ConfigureAwait(false) is not { } file)
+        {
+            return OwnAccountEndpoints.NoPicture();
+        }
+
+        Pages.Keep(context);
+        Pages.File(context);
+        return TypedResults.Bytes(file.Content, file.Type);
     }
 
     private static async Task<IResult> ListAsync(string? after, Conversations conversations, HttpContext context)
@@ -556,7 +590,9 @@ public static class ConversationEndpoints
             [.. message.Reactions.Select(reaction => new ReactionItem(reaction.Emoji, reaction.Count, reaction.Mine, reaction.Users))],
             [.. message.Attachments.Select(AttachmentEndpoints.Item)], message.ContentRevision,
             message.App is { } app ? new AppItem(app.Id, app.Name, app.Removed, app.Picture) : null,
-            message.Huddle is { } huddle ? new HuddleEntryItem(huddle.Id, huddle.StartedAt, huddle.EndedAt, huddle.People, huddle.StartedBy) : null);
+            message.Huddle is { } huddle ? new HuddleEntryItem(huddle.Id, huddle.StartedAt, huddle.EndedAt, huddle.People, huddle.StartedBy) : null,
+            [.. message.Previews.Select(preview => new LinkPreviewItem(
+                preview.Id, preview.Url, preview.Site, preview.Title, preview.Description, preview.HasImage, preview.ImageWidth, preview.ImageHeight))]);
 
     internal static ConversationAnswer Answer(ConversationDetails details) =>
         new(details.Id, details.Kind, details.Name, details.History, details.Role,

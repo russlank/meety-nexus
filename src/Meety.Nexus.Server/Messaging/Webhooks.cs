@@ -22,7 +22,7 @@ public sealed record WebhookPost(string Text, Guid? ThreadId, Guid RequestId);
 /// remove them, administrators too; the address carries a signed secret (<see cref="SecretPurpose.Webhook"/>), shown once.
 /// Their messages have no author but the webhook (<see cref="AppView"/>); a removed webhook keeps its name.</summary>
 public sealed partial class Webhooks(
-    ConversationAccess access, Secrets secrets, IOptions<MessagingOptions> options, ILogger<Webhooks> logger) : IDisposable
+    ConversationAccess access, Secrets secrets, LinkPreviews links, IOptions<MessagingOptions> options, ILogger<Webhooks> logger) : IDisposable
 {
     public const int PageSize = 50;
 
@@ -374,7 +374,7 @@ public sealed partial class Webhooks(
 
     public void Dispose() => _posts.Dispose();
 
-    private static async Task<(ConversationOutcome Outcome, (Guid Id, long Sequence) Message, bool Repeated)> WriteAsync(
+    private async Task<(ConversationOutcome Outcome, (Guid Id, long Sequence) Message, bool Repeated)> WriteAsync(
         ConversationScope scope, ChannelWebhook webhook, WebhookPost post)
     {
         Guid channelId = scope.Conversation.Id;
@@ -441,6 +441,7 @@ public sealed partial class Webhooks(
         };
         scope.Database.Messages.Add(message);
         await Mentions.WriteAsync(scope, message).ConfigureAwait(false);
+        await links.WriteAsync(scope, message).ConfigureAwait(false);
         if (webhook.LastUsedAt is not { } used || scope.Change.Now - used >= UseResolution)
         {
             webhook.LastUsedAt = scope.Change.Now;

@@ -191,6 +191,11 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("storage_key");
 
+                    b.Property<string>("TextLanguage")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("text_language");
+
                     b.Property<Guid?>("UploaderId")
                         .HasColumnType("uuid")
                         .HasColumnName("uploader_id");
@@ -1123,6 +1128,99 @@ namespace Meety.Nexus.Server.Storage.Migrations
                     b.ToTable("invitations", (string)null);
                 });
 
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.LinkPreview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTimeOffset?>("FetchedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fetched_at");
+
+                    b.Property<int?>("ImageHeight")
+                        .HasColumnType("integer")
+                        .HasColumnName("image_height");
+
+                    b.Property<string>("ImageType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("image_type");
+
+                    b.Property<int?>("ImageWidth")
+                        .HasColumnType("integer")
+                        .HasColumnName("image_width");
+
+                    b.Property<string>("Site")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("site");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("state");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("url");
+
+                    b.Property<byte[]>("UrlHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("url_hash");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UrlHash")
+                        .IsUnique();
+
+                    b.HasIndex("State", "CreatedAt");
+
+                    b.ToTable("link_previews", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_link_previews_state", "state IN ('pending', 'ready', 'empty', 'failed')");
+                        });
+                });
+
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.LinkPreviewImage", b =>
+                {
+                    b.Property<Guid>("PreviewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preview_id");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.HasKey("PreviewId");
+
+                    b.ToTable("link_preview_images", (string)null);
+                });
+
             modelBuilder.Entity("Meety.Nexus.Server.Storage.MeetingEnd", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1291,6 +1389,27 @@ namespace Meety.Nexus.Server.Storage.Migrations
 
                             t.HasCheckConstraint("ck_messages_thread", "thread_id IS NULL OR (thread_id <> id AND replies = 0)");
                         });
+                });
+
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.MessageLink", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("PreviewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preview_id");
+
+                    b.HasKey("MessageId", "Position");
+
+                    b.HasIndex("PreviewId");
+
+                    b.ToTable("message_links", (string)null);
                 });
 
             modelBuilder.Entity("Meety.Nexus.Server.Storage.NotificationBinding", b =>
@@ -1788,6 +1907,15 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.LinkPreviewImage", b =>
+                {
+                    b.HasOne("Meety.Nexus.Server.Storage.LinkPreview", null)
+                        .WithOne()
+                        .HasForeignKey("Meety.Nexus.Server.Storage.LinkPreviewImage", "PreviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Meety.Nexus.Server.Storage.Mention", b =>
                 {
                     b.HasOne("Meety.Nexus.Server.Storage.Message", null)
@@ -1830,6 +1958,21 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .WithMany()
                         .HasForeignKey("WebhookId")
                         .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("Meety.Nexus.Server.Storage.MessageLink", b =>
+                {
+                    b.HasOne("Meety.Nexus.Server.Storage.Message", null)
+                        .WithMany()
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Meety.Nexus.Server.Storage.LinkPreview", null)
+                        .WithMany()
+                        .HasForeignKey("PreviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Meety.Nexus.Server.Storage.NotificationBinding", b =>

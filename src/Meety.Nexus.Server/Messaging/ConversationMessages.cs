@@ -10,7 +10,7 @@ namespace Meety.Nexus.Server.Messaging;
 /// them; to everybody else the conversation does not exist. Every change raises the version of the conversation and sets
 /// <see cref="Message.ChangedIn"/> of what it changed, so clients catch up with <see cref="ChangesAsync"/>.</summary>
 public sealed partial class ConversationMessages(
-    ConversationAccess access, Attachments attachments, IEnumerable<ITypingNotices> typing, ILogger<ConversationMessages> logger)
+    ConversationAccess access, Attachments attachments, LinkPreviews links, IEnumerable<ITypingNotices> typing, ILogger<ConversationMessages> logger)
 {
     public const int PageSize = 50;
     public const int MaxPageSize = 100;
@@ -222,6 +222,7 @@ public sealed partial class ConversationMessages(
             };
             scope.Database.Messages.Add(message);
             await Mentions.WriteAsync(scope, message).ConfigureAwait(false);
+            await links.WriteAsync(scope, message).ConfigureAwait(false);
             if (root is null)
             {
                 // Whoever writes in the conversation has read it. A reply says nothing about the conversation.
@@ -301,6 +302,7 @@ public sealed partial class ConversationMessages(
                 {
                     message.Text = text;
                     await Mentions.WriteAsync(scope, message).ConfigureAwait(false);
+                    await links.WriteAsync(scope, message).ConfigureAwait(false);
                 }
 
                 message.EditedAt = scope.Change.Now;
@@ -393,6 +395,7 @@ public sealed partial class ConversationMessages(
             message.EditedAt = null;
             message.DeletedAt = scope.Change.Now;
             await Mentions.WriteAsync(scope, message).ConfigureAwait(false); // None any more.
+            await links.WriteAsync(scope, message).ConfigureAwait(false);
             message.ChangedIn = scope.Advance();
             message.ContentRevision++;
             await scope.Database.Reactions.Where(row => row.MessageId == message.Id).ExecuteDeleteAsync(CancellationToken.None).ConfigureAwait(false);

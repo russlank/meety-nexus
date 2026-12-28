@@ -323,7 +323,11 @@ public sealed partial class Attachments(
                 throw;
             }
 
-            FileFacts found = AttachmentContent.Inspect(measured.Head, facts.DeclaredType);
+            FileFacts inspected = AttachmentContent.Inspect(measured.Head, facts.DeclaredType);
+            string? language = inspected.Width is null && !inspected.ContentType.StartsWith("image/", StringComparison.Ordinal)
+                ? TextFiles.LanguageOf(measured.Head, measured.Count <= measured.Head.Length, row.Name)
+                : null;
+            FileFacts found = language is null ? inspected : inspected with { ContentType = TextFiles.ContentTypeOf(inspected.ContentType) };
             if ((await policy.AfterAsync(new StoredFacts(facts, found.ContentType, measured.Count), cancellationToken).ConfigureAwait(false))
                 .Refusal is { } after)
             {
@@ -342,7 +346,8 @@ public sealed partial class Attachments(
                         .SetProperty(file => file.Sha256, measured.Sha256)
                         .SetProperty(file => file.ContentType, found.ContentType)
                         .SetProperty(file => file.Width, found.Width)
-                        .SetProperty(file => file.Height, found.Height), CancellationToken.None).ConfigureAwait(false) == 1,
+                        .SetProperty(file => file.Height, found.Height)
+                        .SetProperty(file => file.TextLanguage, language), CancellationToken.None).ConfigureAwait(false) == 1,
                 CancellationToken.None).ConfigureAwait(false);
             if (!ready)
             {
@@ -353,7 +358,7 @@ public sealed partial class Attachments(
             Metrics.AttachmentsStored.Add(1);
             Metrics.AttachmentBytesStored.Add(measured.Count);
             return (ConversationOutcome.Done, new AttachmentView(
-                row.Id, row.Name, found.ContentType, measured.Count, found.Width, found.Height, true, transformed.LocationRemoved), null);
+                row.Id, row.Name, found.ContentType, measured.Count, found.Width, found.Height, true, transformed.LocationRemoved, language), null);
         }
     }
 

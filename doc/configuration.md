@@ -62,6 +62,7 @@ flowchart LR
 | `NEXUS_INVITATIONS` | `false` | Users can mail planned meetings to others too. Needs mail. [What that means](security.md#invitations) |
 | `NEXUS_INVITATIONS_PER_DAY` | `50` | Mails to others per user in 24 hours. Only mails that were queued count |
 | `NEXUS_GRAVATAR` | `false` | Users can take over their picture from gravatar.com. Needs mail. [What Gravatar learns](security.md#privacy) |
+| `NEXUS_LINK_PREVIEWS` | `false` | Messages show the title, description and picture of the pages they link to. This server fetches them. [What the sites learn](security.md#privacy) |
 | `NEXUS_EMAIL_SIGN_IN` | `false` | Users can sign in with a code sent to their confirmed address. Needs mail. [What that means](security.md#sign-in-by-e-mail) |
 | `NEXUS_WEB_PUSH` | `false` | Users can let a closed browser be woken for calls. [How to set it up](deployment.md#notifications), [what that means](security.md#notifications) |
 | `NEXUS_WEB_PUSH_PRIVATE_KEY` 🔑 | Required with `NEXUS_WEB_PUSH` | The P-256 key that signs the wakes, as Base64 of PKCS #8 DER. A new key makes every browser subscribe again |
@@ -202,6 +203,7 @@ services:
 | `Nexus:Email:CodeMinutes` | `10` | How long a code from a mail is valid |
 | `Nexus:Email:MailsPerHour` | `6` | Mails with codes to one address, whoever asks for them |
 | `Nexus:Pictures:Gravatar` | `false` | Users can take over their picture from gravatar.com |
+| `Nexus:LinkPreviews:Enabled` | `false` | Previews of links in messages, fetched by this server (`NEXUS_LINK_PREVIEWS`) |
 | `Nexus:Notifications:WebPush:Enabled` | `false` | Closed browsers can be woken for calls (`NEXUS_WEB_PUSH`) |
 | `Nexus:Notifications:WebPush:PrivateKey` 🔑 | Required when enabled | The P-256 key that signs the wakes (`NEXUS_WEB_PUSH_PRIVATE_KEY`) |
 | `Nexus:Notifications:WebPush:Subject` | `Nexus:PublicBaseUrl` | Where the push services can reach you (`NEXUS_WEB_PUSH_SUBJECT`) |

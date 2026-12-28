@@ -34,6 +34,12 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
 
     public DbSet<Mention> Mentions => Set<Mention>();
 
+    public DbSet<LinkPreview> LinkPreviews => Set<LinkPreview>();
+
+    public DbSet<LinkPreviewImage> LinkPreviewImages => Set<LinkPreviewImage>();
+
+    public DbSet<MessageLink> MessageLinks => Set<MessageLink>();
+
     public DbSet<ChannelWebhook> ChannelWebhooks => Set<ChannelWebhook>();
 
     public DbSet<Huddle> Huddles => Set<Huddle>();
@@ -317,6 +323,38 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
             mention.HasOne<User>().WithMany().HasForeignKey(row => row.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        modelBuilder.Entity<LinkPreview>(preview =>
+        {
+            preview.ToTable("link_previews", table =>
+                table.HasCheckConstraint("ck_link_previews_state", "state IN ('pending', 'ready', 'empty', 'failed')"));
+            preview.Property(row => row.Id).ValueGeneratedNever();
+            preview.Property(row => row.Url).HasMaxLength(LinkPreview.MaxUrlLength);
+            preview.Property(row => row.UrlHash).HasMaxLength(32);
+            preview.Property(row => row.State).HasConversion(Word<LinkPreviewState>()).HasMaxLength(MaxWordLength);
+            preview.Property(row => row.Site).HasMaxLength(LinkPreview.MaxSiteLength);
+            preview.Property(row => row.Title).HasMaxLength(LinkPreview.MaxTitleLength);
+            preview.Property(row => row.Description).HasMaxLength(LinkPreview.MaxDescriptionLength);
+            preview.Property(row => row.ImageType).HasMaxLength(LinkPreview.MaxImageTypeLength);
+            preview.HasIndex(row => row.UrlHash).IsUnique();
+            preview.HasIndex(row => new { row.State, row.CreatedAt });
+        });
+
+        modelBuilder.Entity<LinkPreviewImage>(image =>
+        {
+            image.ToTable("link_preview_images");
+            image.HasKey(row => row.PreviewId);
+            image.HasOne<LinkPreview>().WithOne().HasForeignKey<LinkPreviewImage>(row => row.PreviewId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MessageLink>(link =>
+        {
+            link.ToTable("message_links");
+            link.HasKey(row => new { row.MessageId, row.Position });
+            link.HasIndex(row => row.PreviewId);
+            link.HasOne<Message>().WithMany().HasForeignKey(row => row.MessageId).OnDelete(DeleteBehavior.Cascade);
+            link.HasOne<LinkPreview>().WithMany().HasForeignKey(row => row.PreviewId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<Reaction>(reaction =>
         {
             reaction.ToTable("reactions");
@@ -339,6 +377,7 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
             attachment.Property(row => row.State).HasConversion(Word<AttachmentState>()).HasMaxLength(MaxWordLength);
             attachment.Property(row => row.Name).HasMaxLength(Attachment.MaxNameLength);
             attachment.Property(row => row.ContentType).HasMaxLength(Attachment.MaxContentTypeLength);
+            attachment.Property(row => row.TextLanguage).HasMaxLength(Messaging.TextFiles.MaxLanguageLength);
             attachment.Property(row => row.StorageKey).HasMaxLength(Attachment.MaxStorageKeyLength);
             attachment.Property(row => row.KeyId).HasMaxLength(MaxWordLength);
             attachment.HasIndex(row => row.StorageKey).IsUnique();

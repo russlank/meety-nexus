@@ -22,7 +22,7 @@
   link by mail and a calendar file.
 - Nexus Admin for the people who run it, with audit records.
 - A documented API for other clients, which can also show the conversation themselves.
-- Everything stays on your server, unless you switch on mail, Gravatar or notifications for closed browsers.
+- Everything stays on your server, unless you switch on mail, Gravatar, link previews or notifications for closed browsers.
 
 ## The image
 

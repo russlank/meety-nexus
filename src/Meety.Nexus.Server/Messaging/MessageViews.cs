@@ -45,7 +45,8 @@ internal static class MessageViews
 
         ILookup<Guid, ReactionView> reactions = await ReactionsAsync(database, me, ids, cancellationToken).ConfigureAwait(false);
         ILookup<Guid, AttachmentView> files = await AttachmentsAsync(database, ids, cancellationToken).ConfigureAwait(false);
-        if (reactions.Count == 0 && files.Count == 0)
+        ILookup<Guid, LinkPreviewView> previews = await LinkPreviews.ForAsync(database, ids, cancellationToken).ConfigureAwait(false);
+        if (reactions.Count == 0 && files.Count == 0 && previews.Count == 0)
         {
             return messages;
         }
@@ -54,6 +55,7 @@ internal static class MessageViews
         {
             Reactions = reactions.Contains(message.Id) ? [.. reactions[message.Id]] : message.Reactions,
             Attachments = files.Contains(message.Id) ? [.. files[message.Id]] : message.Attachments,
+            Previews = previews.Contains(message.Id) ? [.. previews[message.Id]] : message.Previews,
         })];
     }
 
@@ -84,7 +86,8 @@ internal static class MessageViews
             .Select(file => new
             {
                 MessageId = file.MessageId!.Value,
-                View = new AttachmentView(file.Id, file.Name, file.ContentType, file.Size, file.Width, file.Height, file.State == AttachmentState.Ready),
+                View = new AttachmentView(
+                    file.Id, file.Name, file.ContentType, file.Size, file.Width, file.Height, file.State == AttachmentState.Ready, null, file.TextLanguage),
             })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return rows.ToLookup(row => row.MessageId, row => row.View);

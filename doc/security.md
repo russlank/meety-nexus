@@ -220,13 +220,22 @@ the user who planned it, the times and the link. Your mail server sees them.
 **Gravatar** is off until you set `NEXUS_GRAVATAR=true`. Then, when a user presses the button, this server asks gravatar.com once with
 the hash of the confirmed address of this user. Gravatar learns that hash and the address of your server, and nothing about who looks at the picture.
 
+**Link previews** are off until you set `NEXUS_LINK_PREVIEWS=true`. Then this server fetches each web address in a
+message once, up to three per message, outside code: the page for its title, description and picture, and the picture
+itself, at most 1 MB, which it keeps in the database. The linked site learns the address of your server and of the
+page, not who wrote or reads it; browsers and apps never contact it for the preview. The server only connects to public
+addresses on ports 80 and 443, also after a redirect, so a link cannot reach your own network through it. It sends no
+cookies, follows at most three redirects, gives up after a few seconds and reads at most 512 KB of a page. Previews that
+no message shows any more go after a day. Switched off again, nothing more is fetched; previews fetched before stay
+with their messages.
+
 **Addresses of callers** are used in memory to limit attempts to sign in. They are in no log
 of Nexus. The Traefik of this installation writes no access log; another proxy may do it.
 
 **Nothing is sent to others.** The pages use no foreign fonts, scripts or
 counters, and Nexus sends nothing to its makers. It talks only to your database, your
-Meety, a receiver for logs if you name one, and, with [notifications](#notifications), the push services
-of the browsers, with empty wakes. Traefik asks Let's Encrypt for certificates; their names
+Meety, a receiver for logs if you name one, with [notifications](#notifications) the push services
+of the browsers, with empty wakes, and with link previews the linked sites. Traefik asks Let's Encrypt for certificates; their names
 then appear in a public list.
 
 **Deleting a user** removes the name, devices, list and settings at once. Others keep

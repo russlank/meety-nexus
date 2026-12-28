@@ -68,6 +68,8 @@ export interface AttachmentItem {
   inline: boolean;
   /** Only in the answer to an upload: `true` if it is a photo whose location was removed, or that had none; `false` if it was kept, because the own setting is off or the file is no JPEG, PNG or WebP that the server can read. */
   locationRemoved?: null | boolean;
+  /** For a file that is text: how to show it as code, such as `json`, `python` or `html`, or `text` for plain text; `null` for other files. Found at the upload from its name and its first bytes; show it as text only, never run it. */
+  language?: null | string;
 }
 
 export interface AttachmentsAnswer {
@@ -535,6 +537,25 @@ export interface JoinRequest {
 
 export type JsonElement = unknown;
 
+export interface LinkPreviewItem {
+  /** Of the preview; the same for every message with the same address. */
+  id: string;
+  /** The address as written in the text. */
+  url: string;
+  /** The name of the site, or its host. */
+  site: null | string;
+  /** As the page names itself. */
+  title: null | string;
+  /** As the page describes itself. */
+  description: null | string;
+  /** Whether it has a picture: fetch it from `GET /conversations/{id}/previews/{preview}/image`. The server fetched the page and keeps the picture, so the client never contacts the linked site for the preview. */
+  image: boolean;
+  /** Of the picture, in pixels. */
+  imageWidth: null | number;
+  /** Of the picture, in pixels. */
+  imageHeight: null | number;
+}
+
 /** For clients that show the conversation themselves, with one of LiveKit's SDKs. */
 export interface MediaCredentialsAnswer {
   /** Where the SDK connects to. */
@@ -615,6 +636,8 @@ export interface MessageItem {
   app: null | AppItem;
   /** For the kind `huddle`: the huddle that has ended. It never counts as unread and never notifies. */
   huddle: null | HuddleEntryItem;
+  /** Of the web addresses in the text, in its order, at most 3: only those that the server fetched and that have something to show. Empty while link previews are switched off, and until a page was fetched; the message then comes again as changed. Empty once deleted. */
+  previews: LinkPreviewItem[];
 }
 
 export type MessageKind = 'text' | 'huddle';

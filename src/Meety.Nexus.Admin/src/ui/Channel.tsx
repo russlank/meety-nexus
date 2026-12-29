@@ -122,7 +122,7 @@ function Owner({ session, channel, changed }: Part) {
       }}
     >
       <h2 id="owner">Make owner</h2>
-      <div className="line">
+      <div className="line labelled">
         <Field
           label="Login name"
           hint="Joins the channel if not a member."

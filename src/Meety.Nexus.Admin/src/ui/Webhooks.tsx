@@ -201,7 +201,7 @@ export function NewWebhook({ session, channel }: { session: Session; channel: st
           </div>
         </>
       ) : (
-        <div className="line">
+        <div className="line labelled">
           <Field
             label="Webhook name"
             hint="Shown with its messages."

@@ -299,6 +299,16 @@ a.button {
   align-items: end;
 }
 
+/* Controls with a label above and maybe a hint below: aligned at the top, so the hints do not move them;
+   a button without a label goes down by one label line and its gap. */
+.line.labelled {
+  align-items: start;
+}
+
+.line.labelled > button {
+  margin-top: calc(1.5em + 0.25rem);
+}
+
 /* A form of several fields: equal columns, labels on one line, hints below. */
 .fields {
   display: grid;

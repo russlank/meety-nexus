@@ -77,7 +77,7 @@ function NewInvitation({
       }}
     >
       <h2 id="new-invitation">New invitation</h2>
-      <div className="line">
+      <div className="line labelled">
         <Field
           label="E-mail (optional)"
           hint={

@@ -69,7 +69,7 @@
       },
       "get": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "SessionEndpoints"
         ],
         "summary": "Who is signed in",
         "operationId": "AdminSession",
@@ -1198,7 +1198,7 @@
     "/admin/v1/status": {
       "get": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "OperationEndpoints"
         ],
         "summary": "How the installation is doing",
         "description": "A part that is `null` could not be determined. Contains the names of people in present calls.",
@@ -1390,7 +1390,7 @@
     "/admin/v1/recovery/revoke-all": {
       "post": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "OperationEndpoints"
         ],
         "summary": "Sign out all devices of all users and withdraw all codes",
         "description": "Also ends all calls. Administrators stay signed in. If it was interrupted, start it again. Needs a confirmation.",
@@ -1437,7 +1437,7 @@
     "/admin/v1/recovery/cleanup": {
       "get": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "OperationEndpoints"
         ],
         "summary": "What a cleanup after a restore would remove",
         "operationId": "Leftovers",
@@ -1471,7 +1471,7 @@
       },
       "post": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "OperationEndpoints"
         ],
         "summary": "Remove temporary data from before the last start",
         "description": "Users, devices, directories, the history and audit records stay, and so does everything that somebody has used since the start. The answer says what was really removed. Needs a confirmation.",
@@ -1518,7 +1518,7 @@
     "/admin/v1/jobs/{id}": {
       "get": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "JobEndpoints"
         ],
         "summary": "A job as it stands",
         "description": "`running`, `done` or `failed`. The last 20 are kept for an hour; a restart of the server ends a running job as `failed`, and forgets the others.",
@@ -1576,7 +1576,7 @@
     "/admin/v1/settings": {
       "get": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "SettingsEndpoints"
         ],
         "summary": "The defaults of the installation",
         "operationId": "InstallationSettings",
@@ -1610,7 +1610,7 @@
       },
       "put": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "SettingsEndpoints"
         ],
         "summary": "Change the defaults of the installation",
         "description": "Only what is named changes. The defaults for new users apply to accounts made from now on; existing accounts keep their own choices.",
@@ -2568,7 +2568,7 @@
     "/admin/v1/files": {
       "get": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "FileEndpoints"
         ],
         "summary": "Files in messages and their store",
         "description": "Counts and bytes by state, the room of the store, what is set aside, the last sweep, and the users with the most bytes.",
@@ -2605,7 +2605,7 @@
     "/admin/v1/files/verify": {
       "post": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "FileEndpoints"
         ],
         "summary": "Begin to check the files in the store",
         "description": "Missing bytes make a file lost; bytes that are back make a lost file ready again. Every file is also checked by itself within `VerifyDays`. The answer is the job: follow it at `Location` until it is no longer `running`; `processed` counts the files checked, `verify` is the outcome.",
@@ -2672,7 +2672,7 @@
     "/admin/v1/files/sweep": {
       "post": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "FileEndpoints"
         ],
         "summary": "Begin to set aside the objects that no file has",
         "description": "Objects older than `GraceHours` without a record are set aside, to be put back or deleted after `QuarantineDays`. If there are more than 1,000, or more than 5% of the store, nothing moves (`tripped`) without `force`. An object that got its record while the store was listed stays. A sweep that finishes lets the daily sweep run again after a restore or a tripped breaker. Needs a confirmation, unless it is a dry run. The answer is the job, as for a check; `sweep` is the outcome.",
@@ -2749,7 +2749,7 @@
     "/admin/v1/files/quarantine/restore": {
       "post": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "FileEndpoints"
         ],
         "summary": "Put back what is set aside",
         "description": "Lost files among it are ready again. Objects that still have no record are set aside again by a sweep after `GraceHours`.",
@@ -5092,9 +5092,6 @@
       "name": "SessionEndpoints"
     },
     {
-      "name": "Meety.Nexus.IntegrationTests"
-    },
-    {
       "name": "UserEndpoints"
     },
     {
@@ -5114,6 +5111,12 @@
     },
     {
       "name": "FileEndpoints"
+    },
+    {
+      "name": "JobEndpoints"
+    },
+    {
+      "name": "SettingsEndpoints"
     }
   ]
 }

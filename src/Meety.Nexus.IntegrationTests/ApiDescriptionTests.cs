@@ -35,6 +35,20 @@ public sealed class ApiDescriptionTests(PostgresServer postgres)
         Assert.Equal((await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken)).ReplaceLineEndings("\n"), description);
     }
 
+    /// <summary>Each request is in the group of the class that maps it. A request written as a lambda would otherwise be
+    /// in a group named after the application, which differs between the tests and the server.</summary>
+    [Theory]
+    [InlineData("client-openapi-v1.json")]
+    [InlineData("admin-openapi-v1.json")]
+    public async Task Groups_AreTheClassesThatMapTheRequests(string fileName)
+    {
+        using JsonDocument description = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(Root(), "doc", "api", fileName), TestContext.Current.CancellationToken));
+        IEnumerable<string?> groups = description.RootElement.GetProperty("paths").EnumerateObject()
+            .SelectMany(path => path.Value.EnumerateObject()).SelectMany(request => request.Value.GetProperty("tags").EnumerateArray()).Select(tag => tag.GetString())
+            .Concat(description.RootElement.GetProperty("tags").EnumerateArray().Select(tag => tag.GetProperty("name").GetString()));
+        Assert.All(groups, group => Assert.Matches("^[A-Z][A-Za-z]*Endpoints$", group));
+    }
+
     /// <summary>The description names each shape by its type name alone. Two types with one name would silently become
     /// one shape, and the types of the web applications would be wrong for one of them.</summary>
     [Fact]
@@ -106,7 +120,7 @@ public sealed class ApiDescriptionTests(PostgresServer postgres)
             .GetProperty("required").EnumerateArray().Select(name => name.GetString()));
     }
 
-    private static string Root()
+    internal static string Root()
     {
         DirectoryInfo? folder = new(AppContext.BaseDirectory);
         while (folder is not null && !Directory.Exists(Path.Combine(folder.FullName, "doc", "api")))

@@ -12,7 +12,7 @@ internal static class Pages
 
     /// <summary>Only own files. Camera and microphone belong to Meety, so Nexus gives them up. The manifest lets
     /// browsers install the client as an application.</summary>
-    private const string ContentSecurityPolicy =
+    internal const string ContentSecurityPolicy =
         "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
     private const string PermissionsPolicy = "camera=(), microphone=(), display-capture=(), geolocation=(), payment=(), usb=()";
@@ -22,6 +22,7 @@ internal static class Pages
 
     private static readonly object s_caching = new();
     private static readonly object s_file = new();
+    private static readonly object s_policy = new();
 
     /// <summary>For every answer, also errors.</summary>
     public static void UseResponseHeaders(this WebApplication app)
@@ -46,7 +47,7 @@ internal static class Pages
                 }
                 else
                 {
-                    headers.ContentSecurityPolicy = ContentSecurityPolicy;
+                    headers.ContentSecurityPolicy = context.Items[s_policy] as string ?? ContentSecurityPolicy;
                 }
 
                 headers["Permissions-Policy"] = PermissionsPolicy;
@@ -71,6 +72,9 @@ internal static class Pages
     /// <summary>For an answer that is the same for everyone, so caches on the way may keep it.</summary>
     public static void Share(HttpContext context, int seconds) =>
         context.Items[s_caching] = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"public, max-age={seconds}");
+
+    /// <summary>For an answer that needs more than the site-wide policy, like the reference pages.</summary>
+    public static void Policy(HttpContext context, string policy) => context.Items[s_policy] = policy;
 
     /// <summary>For an answer with a file that a user uploaded.</summary>
     public static void File(HttpContext context) => context.Items[s_file] = true;

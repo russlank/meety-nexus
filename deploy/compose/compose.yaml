@@ -33,6 +33,8 @@ services:
       Nexus__Devices__RemoveAfterUnusedDays: ${NEXUS_REMOVE_DEVICES_AFTER_DAYS:-}
       Nexus__Calls__HistoryDays: ${NEXUS_HISTORY_DAYS:-30}
       Nexus__Audit__KeepDays: ${NEXUS_AUDIT_DAYS:-365}
+      # Pages that show the APIs and can try requests: off until switched on.
+      Nexus__ApiReferencePages: ${NEXUS_API_REFERENCE_PAGES:-false}
       Nexus__Accounts__Presence: ${NEXUS_PRESENCE:-true}
       Nexus__Meetings__OnRequest: ${NEXUS_MEETINGS:-true}
       Nexus__Messages__Enabled: ${NEXUS_MESSAGES:-true}

@@ -100,6 +100,23 @@ Off until you set `NEXUS_WEB_PUSH=true`. Then a user can let the push service of
 - Every wake is signed with `NEXUS_WEB_PUSH_PRIVATE_KEY`. Whoever has the key can send wakes to your users'
   browsers, empty ones only. Keep it secret, and make a new one if it gets out.
 
+### API reference pages
+
+The descriptions of the APIs are always there, each at its own address: `/api/openapi/v1.json`, and
+`/admin/openapi/v1.json` only at the address of Nexus Admin. They describe requests, never data, and are the
+same as in the public repository.
+
+The pages that show them (`/api/reference`, `/admin/reference`) are off until you set
+`NEXUS_API_REFERENCE_PAGES=true`.
+
+- The page and its script come from this server. It loads nothing from other addresses; its telemetry, AI chat
+  and MCP features are off.
+- For that page only, the content security policy allows its start script by its hash and inline styles. No
+  other script runs; every other answer keeps the strict policy.
+- Showing a page needs no sign-in. Trying a request needs one: the token of a device on `/api/reference`, the
+  sign-in to Nexus Admin in the same browser on `/admin/reference`. The request goes to this server only, with
+  the same checks as from any client.
+
 ## What you have to do
 
 1. **Keep Nexus Admin closed.** `NEXUS_ADMIN_BIND` stays `127.0.0.1`. If it needs

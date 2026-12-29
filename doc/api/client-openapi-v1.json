@@ -257,7 +257,7 @@
     "/api/v1/sign-in": {
       "get": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "AccountEndpoints"
         ],
         "summary": "Which ways there are to sign in, besides a code from the operator",
         "operationId": "SignInWays",
@@ -1050,7 +1050,7 @@
     "/api/v1/devices/current/news": {
       "get": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "NotificationEndpoints"
         ],
         "summary": "New messages from others since this device was last connected",
         "description": "For a woken device that shows a notification: per conversation the sender of the newest message and how many, never text, file names or names of groups. Messages read on another device, deleted ones and those older than a day do not count. Also the huddles that others started meanwhile, for a quiet notification. Changes nothing.",
@@ -2731,7 +2731,7 @@
     "/api/v1/calls/{id}/ringing": {
       "post": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "CallEndpoints"
         ],
         "summary": "Say that this device has begun to present the call",
         "operationId": "ReportRinging",
@@ -2808,7 +2808,7 @@
     "/api/v1/calls/{id}/notified": {
       "post": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "CallEndpoints"
         ],
         "summary": "Say that the system of this device shows the call while the app is closed",
         "operationId": "ReportNotified",
@@ -2885,7 +2885,7 @@
     "/api/v1/calls/{id}/accept": {
       "post": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "CallEndpoints"
         ],
         "summary": "Accept on this device",
         "operationId": "Accept",
@@ -2962,7 +2962,7 @@
     "/api/v1/calls/{id}/decline": {
       "post": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "CallEndpoints"
         ],
         "summary": "Decline for all devices",
         "operationId": "Decline",
@@ -3039,7 +3039,7 @@
     "/api/v1/calls/{id}/cancel": {
       "post": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "CallEndpoints"
         ],
         "summary": "Cancel an own call",
         "operationId": "Cancel",
@@ -3116,7 +3116,7 @@
     "/api/v1/calls/{id}/hang-up": {
       "post": {
         "tags": [
-          "Meety.Nexus.IntegrationTests"
+          "CallEndpoints"
         ],
         "summary": "End the call and its meeting, for both",
         "operationId": "HangUp",
@@ -10747,9 +10747,6 @@
     },
     {
       "name": "DeviceEndpoints"
-    },
-    {
-      "name": "Meety.Nexus.IntegrationTests"
     },
     {
       "name": "HuddleEndpoints"

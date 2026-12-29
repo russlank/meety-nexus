@@ -534,6 +534,16 @@ server. Tests fail if a description differs from the code, or if a request or a
 problem is missing in the guides to the [Client API](client-api.md) and the
 [Admin API](admin-api.md). So nobody changes an API by accident.
 
+The server hands out the same documents, each only at its own entrance and
+without signing in: `/api/openapi/v1.json` for clients, `/admin/openapi/v1.json`
+at the address of Nexus Admin. With `Nexus:ApiReferencePages` each has a
+reference page beside it (`/api/reference`, `/admin/reference`, made with
+Scalar). The page and its script come from this server; its telemetry, AI chat
+and MCP features are off. For that one page the content security policy allows
+its start script by its hash and inline styles, which the page sets while it
+runs; every other answer keeps the site-wide policy. Requests tried on the page
+go to this server only.
+
 ## Web client
 
 The client has four parts. A lint rule checks that each uses only what it may:

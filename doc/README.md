@@ -46,7 +46,7 @@ flowchart TB
 | [security.md](security.md) | What is protected, what you have to do, privacy |
 | [client-api.md](client-api.md) | Guide and reference of the Client API |
 | [admin-api.md](admin-api.md) | Guide and reference of the Admin API |
-| [api/client-openapi-v1.json](api/client-openapi-v1.json), [api/admin-openapi-v1.json](api/admin-openapi-v1.json) | Descriptions for tools (OpenAPI 3.1) |
+| [api/client-openapi-v1.json](api/client-openapi-v1.json), [api/admin-openapi-v1.json](api/admin-openapi-v1.json) | Descriptions for tools (OpenAPI 3.1); each server hands out its own, with optional [reference pages](security.md#api-reference-pages) |
 | [api/example-client.py](api/example-client.py) | A small client in Python |
 | [architecture.md](architecture.md) | How Nexus works inside, and why |
 | [development.md](development.md) | Build, run, test, publish |

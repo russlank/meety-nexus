@@ -18,7 +18,7 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5184,
     strictPort: true,
-    proxy: { '/admin/v1': server },
+    proxy: { '/admin': server },
   },
   test: {
     environment: 'jsdom',

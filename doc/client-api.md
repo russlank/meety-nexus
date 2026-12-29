@@ -20,8 +20,11 @@ API and nothing else.
 - [Checklist for a client](#checklist-for-a-client)
 
 The exact description for tools and generated code is
-[client-openapi-v1.json](api/client-openapi-v1.json) (OpenAPI 3.1). Signing in
-administrators and managing users is another API: [Admin API](admin-api.md).
+[client-openapi-v1.json](api/client-openapi-v1.json) (OpenAPI 3.1). Each server
+hands out its own at `/api/openapi/v1.json`, without signing in. Where the
+operator has switched it on (`NEXUS_API_REFERENCE_PAGES`), `/api/reference`
+shows it as a page that can also try requests, with the token of a device.
+Signing in administrators and managing users is another API: [Admin API](admin-api.md).
 
 ## Overview
 

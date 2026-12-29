@@ -11,8 +11,12 @@ an administrator does.
 - [Examples](#examples)
 
 The exact description for tools is
-[admin-openapi-v1.json](api/admin-openapi-v1.json) (OpenAPI 3.1). Making calls
-is another API: [Client API](client-api.md).
+[admin-openapi-v1.json](api/admin-openapi-v1.json) (OpenAPI 3.1). The server
+hands it out at the address of Nexus Admin only, at `/admin/openapi/v1.json`,
+without signing in. Where the operator has switched it on
+(`NEXUS_API_REFERENCE_PAGES`), `/admin/reference` there shows it as a page that
+can also try requests, after signing in to Nexus Admin in the same browser.
+Making calls is another API: [Client API](client-api.md).
 
 ## Which way to use
 

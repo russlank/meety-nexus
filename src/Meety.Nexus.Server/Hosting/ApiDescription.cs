@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
@@ -6,7 +7,7 @@ using Microsoft.OpenApi;
 namespace Meety.Nexus.Server.Hosting;
 
 /// <summary>The published descriptions of the two APIs in <c>doc/api</c>. A test writes the files and notices
-/// every difference; the server does not hand them out.</summary>
+/// every difference; the server hands out the same documents (<see cref="ApiReference"/>).</summary>
 internal static class ApiDescription
 {
     /// <param name="services">The services of the server.</param>
@@ -24,9 +25,17 @@ internal static class ApiDescription
             options.ShouldInclude = description =>
                 description.ActionDescriptor.EndpointMetadata.OfType<EntranceMetadata>().LastOrDefault()?.Entrance.HasFlag(entrance) == true
                 && description.RelativePath?.StartsWith(path, StringComparison.Ordinal) == true;
-            options.AddDocumentTransformer((document, _, _) =>
+            options.AddDocumentTransformer((document, context, _) =>
             {
                 document.Info = info;
+
+                // The operations' groups, without the application's name (see the operation transformer below).
+                string application = context.ApplicationServices.GetRequiredService<IHostEnvironment>().ApplicationName;
+                List<OpenApiTag> tags = [.. (document.Tags ?? new HashSet<OpenApiTag>()).Where(tag => tag.Name != application)];
+                IEnumerable<string> used = (document.Paths ?? []).Values.SelectMany(path => path.Operations?.Values.AsEnumerable() ?? [])
+                    .SelectMany(operation => operation.Tags ?? new HashSet<OpenApiTagReference>()).Select(tag => tag.Name!);
+                tags.AddRange(used.Distinct().Where(name => tags.All(tag => tag.Name != name)).Select(name => new OpenApiTag { Name = name }));
+                document.Tags = new HashSet<OpenApiTag>(tags);
                 document.Servers = [];
                 document.Components ??= new OpenApiComponents();
                 document.Components.SecuritySchemes = new Dictionary<string, IOpenApiSecurityScheme> { [signInName] = signIn };
@@ -40,6 +49,19 @@ internal static class ApiDescription
             options.AddOperationTransformer((operation, context, _) =>
             {
                 IList<object> metadata = context.Description.ActionDescriptor.EndpointMetadata;
+
+                // A request written as a lambda is put in a group named after the application, which is another one in
+                // the tests. It belongs to the class that maps it, like the others.
+                string application = context.ApplicationServices.GetRequiredService<IHostEnvironment>().ApplicationName;
+                if (operation.Tags?.Any(tag => tag.Name == application) == true && metadata.OfType<MethodInfo>().FirstOrDefault()?.DeclaringType is { } type)
+                {
+                    while (type.Name.StartsWith('<') && type.DeclaringType is { } outer)
+                    {
+                        type = outer;
+                    }
+
+                    operation.Tags = new HashSet<OpenApiTagReference> { new(type.Name, context.Document) };
+                }
                 if (!metadata.OfType<IAllowAnonymous>().Any())
                 {
                     operation.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(signInName, context.Document)] = [] }];

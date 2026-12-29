@@ -37,6 +37,20 @@ public sealed class EntranceTests(PostgresServer postgres)
         "POST /hooks", // The same token in `Authorization`.
         "any /health/live",
         "any /health/ready",
+
+        // Descriptions of the requests, never data; the same as in the public repository.
+        "GET /api/openapi/v1.json",
+        "GET /admin/openapi/v1.json",
+
+        // The reference pages and their own files, only while they are switched on. Trying a request needs a sign-in.
+        "GET /api/reference/{documentName?}",
+        "GET /api/reference/scalar.js",
+        "GET /api/reference/scalar.aspnetcore.js",
+        "GET /api/reference/favicon.svg",
+        "GET /admin/reference/{documentName?}",
+        "GET /admin/reference/scalar.js",
+        "GET /admin/reference/scalar.aspnetcore.js",
+        "GET /admin/reference/favicon.svg",
     ];
 
     [Fact]

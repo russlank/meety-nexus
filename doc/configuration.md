@@ -48,6 +48,7 @@ flowchart LR
 | `NEXUS_REMOVE_DEVICES_AFTER_DAYS` | Empty: never. The presets for servers suggest `180` | Signs out devices that had no contact for so many days. Every contact starts the days again; a device in use stays signed in for ever |
 | `NEXUS_HISTORY_DAYS` | `30` | How long calls stay in the history |
 | `NEXUS_AUDIT_DAYS` | `365` | How long audit records stay |
+| `NEXUS_API_REFERENCE_PAGES` | `false` | Pages that show the APIs and can try requests: `/api/reference`, and `/admin/reference` at Nexus Admin. The descriptions themselves (`/api/openapi/v1.json`, `/admin/openapi/v1.json`) are always there. [What they show](security.md#api-reference-pages) |
 
 ### What users can do
 
@@ -177,6 +178,7 @@ services:
 | Setting | Default | Meaning |
 |---|---|---|
 | `Nexus:PublicBaseUrl` | Required | Address of the web client as browsers use it, without a path. HTTPS, except on this machine |
+| `Nexus:ApiReferencePages` | `false` | The reference pages of the two APIs at `/api/reference` and `/admin/reference` (`NEXUS_API_REFERENCE_PAGES`) |
 | `Nexus:Database:ConnectionString` 🔑 | Required | PostgreSQL |
 | `Nexus:Database:MigrateAtStart` | `true` | Update the tables at the start |
 | `Nexus:Meety:PublicUrl` | Required | Address of Meety as people open it, without a path. Links to meetings must have it. HTTPS, except on this machine |

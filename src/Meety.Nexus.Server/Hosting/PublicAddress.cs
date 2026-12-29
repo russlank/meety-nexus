@@ -10,6 +10,9 @@ public sealed class NexusOptions
 
     /// <summary>Address of the communication client as browsers use it, without a path.</summary>
     public string PublicBaseUrl { get; set; } = string.Empty;
+
+    /// <summary>The reference pages of the two APIs, at <c>/api/reference</c> and <c>/admin/reference</c>.</summary>
+    public bool ApiReferencePages { get; set; }
 }
 
 public sealed class NexusOptionsValidator : IValidateOptions<NexusOptions>

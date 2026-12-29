@@ -217,6 +217,7 @@ public static partial class NexusServer
         app.UseExceptionHandler();
         app.UseStatusCodePages();
         app.UseEntrances();
+        app.UseApiReference();
         app.UsePages();
         app.UseOriginCheck();
         app.UseAdminOriginCheck();
@@ -229,6 +230,7 @@ public static partial class NexusServer
         app.MapClientApi();
         app.MapMeetyNotifications();
         app.MapAdminEndpoints();
+        app.MapApiReference();
         return app;
     }
 

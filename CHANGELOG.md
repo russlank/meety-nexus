@@ -6,6 +6,18 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- API descriptions on the server: `/api/openapi/v1.json` for clients and, at the address of Nexus Admin only,
+  `/admin/openapi/v1.json`, the same documents as in `doc/api`. Reference pages that show them and can try requests
+  (`/api/reference`, `/admin/reference`, made with Scalar) are off until the operator sets
+  `NEXUS_API_REFERENCE_PAGES=true`.
+
+### Fixed
+
+- The API descriptions put every request in the group of its class; a few were in a group named after the program
+  that wrote the files.
+
 ## [0.7.1] - 2026-12-29
 
 Link previews fetched by the server, text files opened as code, help while writing, a call card that steps aside, and

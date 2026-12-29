@@ -48,6 +48,7 @@ Rider, start the project `Meety.Nexus.AppHost`. Ctrl+C stops everything.
 | `http://127.0.0.1:5183` | Nexus |
 | `http://127.0.0.1:5184` | Nexus Admin |
 | `http://127.0.0.1:8090/version` | Nexus server |
+| `http://127.0.0.1:5183/api/reference` | The client API, to read and try (Nexus Admin's: `:5184/admin/reference`) |
 | `http://127.0.0.1:8180` | Meety |
 | Printed at the start, port 17400 | Dashboard with states, logs and traces |
 

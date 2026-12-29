@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Meety.Nexus.Server.Messaging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Meety.Nexus.UnitTests;
 
@@ -122,5 +123,34 @@ public sealed class LinkPreviewTests
         byte[] bytes = Encoding.UTF8.GetBytes("ab€");
         Assert.Equal("text", TextFiles.LanguageOf(bytes.AsSpan(0, bytes.Length - 1), false, "a.txt"));
         Assert.Null(TextFiles.LanguageOf(bytes.AsSpan(0, bytes.Length - 1), true, "a.txt"));
+    }
+
+    [Fact]
+    public async Task Page_TagsAfterLargeScripts_AreRead_AndTheAgentNamesAPreviewClient()
+    {
+        string page = $"<html><head><script>{new string('x', 900 * 1024)}</script>"
+            + "<meta property=\"og:title\" content=\"A video\"></head></html>";
+        using LargePage site = new(page);
+        using LinkPreviewFetcher fetcher = new(NullLogger<LinkPreviewFetcher>.Instance, site);
+
+        FetchedPreview? preview = await fetcher.FetchAsync(new Uri("https://video.example/watch"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("A video", preview?.Title);
+        Assert.Contains("facebookexternalhit", site.Agent, StringComparison.Ordinal);
+    }
+
+    private sealed class LargePage(string html) : HttpMessageHandler
+    {
+        public string Agent { get; private set; } = "";
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Agent = request.Headers.UserAgent.ToString();
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                RequestMessage = request,
+                Content = new StringContent(html, Encoding.UTF8, "text/html"),
+            });
+        }
     }
 }

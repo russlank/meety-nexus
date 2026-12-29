@@ -25,7 +25,12 @@ public sealed record FetchedPreview(string? Site, string? Title, string? Descrip
 /// limits for the bytes read.</summary>
 public sealed partial class LinkPreviewFetcher : IDisposable
 {
-    public const int MaxPageBytes = 512 * 1024;
+    /// <summary>Large enough for pages that put their tags after big scripts in the head: YouTube's are near 830 KB.</summary>
+    public const int MaxPageBytes = 2 * 1024 * 1024;
+
+    /// <summary>Names this server and, after it, the token of a known preview client: some sites, YouTube among them,
+    /// leave the tags out of the page for clients they do not know.</summary>
+    internal const string UserAgent = "Mozilla/5.0 (compatible; MeetyNexus; link preview) facebookexternalhit/1.1";
     public const int MaxRedirects = 3;
     internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(8);
 
@@ -50,7 +55,7 @@ public sealed partial class LinkPreviewFetcher : IDisposable
     {
         _logger = logger;
         _http = new HttpClient(handler) { Timeout = Timeout };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; MeetyNexus; link preview)");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
         _http.DefaultRequestHeaders.Accept.ParseAdd("text/html,application/xhtml+xml;q=0.9,image/*;q=0.8");
         _http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en;q=0.8");
     }

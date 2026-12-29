@@ -28,7 +28,8 @@ All notable changes are recorded here. The format follows
 
 - Code follows the theme: blocks in messages a shade apart from the message, and the enlarged code in the colours of
   the theme.
-- The web client uses Meety Nexus UI 0.14.1.
+- Scroll bars in the colours of the theme; the divider of the list is wider to take hold of.
+- The web client uses Meety Nexus UI 0.14.2.
 
 Upgrading: the tables change (link previews, the language of files); back up before.
 

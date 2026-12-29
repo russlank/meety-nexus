@@ -26,8 +26,9 @@ All notable changes are recorded here. The format follows
 
 ### Changed
 
-- Code blocks in messages follow the theme: white in the light theme, black in the dark one.
-- The web client uses Meety Nexus UI 0.14.0.
+- Code follows the theme: blocks in messages a shade apart from the message, and the enlarged code in the colours of
+  the theme.
+- The web client uses Meety Nexus UI 0.14.1.
 
 Upgrading: the tables change (link previews, the language of files); back up before.
 

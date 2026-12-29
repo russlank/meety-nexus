@@ -368,6 +368,20 @@ export type HuddleState = 'starting' | 'running' | 'ended' | 'failed';
 export interface InstallationDefaultsInfo {
   /** New accounts begin with the location removed from their photos. Existing accounts keep their own choice. */
   newUsersRemovePhotoLocation: boolean;
+  /** Links in messages get previews, fetched by this server; users can switch them off for their own links. Only works while bool InstallationDefaultsInfo.LinkPreviewsAllowed. */
+  linkPreviews: boolean;
+  /** The operator allows previews (`NEXUS_LINK_PREVIEWS`). Not changed here. */
+  linkPreviewsAllowed: boolean;
+  /** Days a fetched preview is kept (`NEXUS_LINK_PREVIEW_DAYS`). Not changed here. */
+  linkPreviewDays: number;
+}
+
+/** Only what is named changes. */
+export interface InstallationSettingsChange {
+  /** New accounts begin with the location removed from their photos. */
+  newUsersRemovePhotoLocation?: null | boolean;
+  /** Links in messages get previews. Switched off, nothing more is fetched; previews fetched before stay until they are removed. */
+  linkPreviews?: null | boolean;
 }
 
 /** An invitation as administrators see it. The code is not in it: only its hash is kept. */

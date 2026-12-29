@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -9,8 +10,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Meety.Nexus.IntegrationTests;
 
-/// <summary>Link previews: the server fetches the page and its picture once, members see them, and nothing is fetched while they
-/// are switched off.</summary>
+/// <summary>Link previews: the server fetches the page and its picture once, members see them, nothing is fetched while the
+/// operator, administrators or the author have them off, and they go after the days they are kept.</summary>
 public sealed class LinkPreviewTests(PostgresServer postgres)
 {
     [Fact]
@@ -47,10 +48,63 @@ public sealed class LinkPreviewTests(PostgresServer postgres)
         Assert.Equal(0L, await scene.CountAsync("link_previews"));
     }
 
-    private async Task<Scene> SceneAsync(Site site, bool enabled) =>
+    [Fact]
+    public async Task OffForTheAuthor_OrTheInstallation_NothingIsFetched()
+    {
+        using Site site = new();
+        await using Scene scene = await SceneAsync(site, enabled: true);
+        Guid id = await DirectAsync(scene);
+        JsonElement account = (await scene.Alice.GetAsync("/api/v1/account")).Body;
+        Assert.True(account.GetProperty("linkPreviews").GetBoolean());
+        Assert.True(account.GetProperty("features").GetProperty("linkPreviews").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await scene.Alice.PatchAsync("/api/v1/account", new { linkPreviews = false })).Status);
+        Assert.False((await scene.Alice.GetAsync("/api/v1/account")).Body.GetProperty("linkPreviews").GetBoolean());
+        await SendAsync(scene.Alice, id, "https://news.example/story");
+        Assert.Equal(0L, await scene.CountAsync("link_previews"));
+
+        AdminPage page = await AdminPage.SignInAsync(scene.Server);
+        JsonElement settings = (await page.GetAsync("settings")).Body;
+        Assert.Equal((true, true, 30), (settings.GetProperty("linkPreviews").GetBoolean(), settings.GetProperty("linkPreviewsAllowed").GetBoolean(),
+            settings.GetProperty("linkPreviewDays").GetInt32()));
+        JsonElement changed = (await page.SendAsync(HttpMethod.Put, "settings", new { linkPreviews = false })).Body;
+        Assert.Equal((false, true), (changed.GetProperty("linkPreviews").GetBoolean(), changed.GetProperty("newUsersRemovePhotoLocation").GetBoolean()));
+        Assert.False((await scene.Bob.GetAsync("/api/v1/account")).Body.GetProperty("features").GetProperty("linkPreviews").GetBoolean());
+        await SendAsync(scene.Bob, id, "https://news.example/story");
+        await Task.Delay(1000, TestContext.Current.CancellationToken);
+        Assert.Equal(0L, await scene.CountAsync("link_previews"));
+        Assert.Empty(site.Asked);
+    }
+
+    [Fact]
+    public async Task AfterTheDaysTheyAreKept_PreviewsGo_AndTheMessagesStay()
+    {
+        using Site site = new();
+        await using Scene scene = await SceneAsync(site, enabled: true, days: 1);
+        Guid id = await DirectAsync(scene);
+        await SendAsync(scene.Alice, id, "https://news.example/story");
+        await SendAsync(scene.Bob, id, "Same https://news.example/story");
+        await PreviewAsync(scene.Bob, id);
+
+        scene.Clock.Forward(TimeSpan.FromDays(2));
+        await SendAsync(scene.Alice, id, "Wakes the worker: https://other.example/");
+        using CancellationTokenSource limit = new(TimeSpan.FromSeconds(20));
+        while (await PostgresServer.ReadAsync<long>(scene.Connection, "SELECT count(*) FROM link_previews WHERE url = 'https://news.example/story'") > 0)
+        {
+            await Task.Delay(100, limit.Token);
+        }
+
+        JsonElement[] messages = [.. (await scene.Bob.GetAsync($"/api/v1/conversations/{id}/messages")).Body.GetProperty("messages").EnumerateArray()];
+        Assert.Equal(3, messages.Length);
+        Assert.All(messages, message => Assert.Equal(0, message.GetProperty("previews").GetArrayLength()));
+        Assert.Equal(0L, await scene.CountAsync("link_preview_images"));
+    }
+
+    private async Task<Scene> SceneAsync(Site site, bool enabled, int days = 30) =>
         await Scene.CreateAsync(await postgres.CreateDatabaseAsync(), builder =>
         {
-            builder.Configuration.AddInMemoryCollection([new("Nexus:LinkPreviews:Enabled", enabled ? "true" : "false")]);
+            builder.Configuration.AddInMemoryCollection([
+                new("Nexus:LinkPreviews:Enabled", enabled ? "true" : "false"), new("Nexus:LinkPreviews:RetentionDays", days.ToString(CultureInfo.InvariantCulture))]);
             builder.Services.AddSingleton(_ => new LinkPreviewFetcher(NullLogger<LinkPreviewFetcher>.Instance, site));
         });
 

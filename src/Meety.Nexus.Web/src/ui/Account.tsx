@@ -5,11 +5,11 @@ import { PersonAvatar } from './PersonAvatar';
 import { smallPicture } from './smallPicture';
 import { useAction, useLatest } from './useAction';
 
-/** The own account: picture, e-mail address, the location in photos, and whether contacts see the
- * user connected. Shows
+/** The own account: picture, e-mail address, the location in photos, previews of own links, and
+ * whether contacts see the user connected. Shows
  * only what it is given. */
 function AccountView({
-  own: { user, email, emailToConfirm, showsPresence, removesPhotoLocation, features },
+  own: { user, email, emailToConfirm, showsPresence, removesPhotoLocation, linkPreviews, features },
   canChange,
   onPicture,
   onGravatar,
@@ -26,6 +26,8 @@ function AccountView({
   presenceProblem,
   onRemovePhotoLocation,
   photoProblem,
+  onPreviewLinks,
+  linksProblem,
 }: {
   own: OwnAccount;
   canChange: boolean;
@@ -46,6 +48,8 @@ function AccountView({
   presenceProblem: string;
   onRemovePhotoLocation: (remove: boolean) => void;
   photoProblem: string;
+  onPreviewLinks: (preview: boolean) => void;
+  linksProblem: string;
 }) {
   const file = useRef<HTMLInputElement>(null);
   const waiting = emailToConfirm !== null && !editingEmail;
@@ -164,6 +168,22 @@ function AccountView({
           below={photoProblem && <ErrorMessage>{photoProblem}</ErrorMessage>}
         />
       )}
+      {features.linkPreviews && linkPreviews !== undefined && (
+        <ItemRow
+          title="Link previews"
+          labelFor="link-previews"
+          meta="For links in your messages. The server fetches them."
+          trailing={
+            <Switch
+              id="link-previews"
+              checked={linkPreviews}
+              disabled={!canChange}
+              onChange={({ target }) => onPreviewLinks(target.checked)}
+            />
+          }
+          below={linksProblem && <ErrorMessage>{linksProblem}</ErrorMessage>}
+        />
+      )}
       {features.presence && (
         <ItemRow
           title="Show when I am connected"
@@ -243,6 +263,7 @@ export function Account({
   const email = useAction();
   const presence = useLatest();
   const photo = useLatest();
+  const links = useLatest();
   const [editingEmail, setEditingEmail] = useState(false);
   const send = async (file: Blob) => client.setPicture(await smallPicture(file));
 
@@ -267,6 +288,8 @@ export function Account({
       presenceProblem={presence.problem}
       onRemovePhotoLocation={(remove) => void photo.run(() => client.removePhotoLocation(remove))}
       photoProblem={photo.problem}
+      onPreviewLinks={(preview) => void links.run(() => client.previewLinks(preview))}
+      linksProblem={links.problem}
     />
   );
 }

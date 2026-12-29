@@ -117,6 +117,8 @@ export class Server {
   status: Status = status;
   user: UserInfo = alice;
   newUsersRemovePhotoLocation = true;
+  linkPreviews = true;
+  linkPreviewsAllowed = false;
   invitations: InvitationInfo[] = [];
   channels: ChannelInfo[] = [];
   webhooks: WebhookInfo[] = [];
@@ -151,6 +153,13 @@ export class Server {
       },
     });
   };
+
+  settings = () => ({
+    newUsersRemovePhotoLocation: this.newUsersRemovePhotoLocation,
+    linkPreviews: this.linkPreviews,
+    linkPreviewsAllowed: this.linkPreviewsAllowed,
+    linkPreviewDays: 30,
+  });
 
   count(method: string, path: string) {
     return this.asked.filter((asked) => asked.method === method && asked.path === path).length;
@@ -271,10 +280,15 @@ export class Server {
       case 'GET /users':
         return [200, { users: url.searchParams.get('after') ? [] : [this.user], more: false }];
       case 'GET /settings':
-        return [200, { newUsersRemovePhotoLocation: this.newUsersRemovePhotoLocation }];
+        return [200, this.settings()];
       case 'PUT /settings':
-        this.newUsersRemovePhotoLocation = String(content?.newUsersRemovePhotoLocation) === 'true';
-        return [200, { newUsersRemovePhotoLocation: this.newUsersRemovePhotoLocation }];
+        if (content?.newUsersRemovePhotoLocation !== undefined) {
+          this.newUsersRemovePhotoLocation = String(content.newUsersRemovePhotoLocation) === 'true';
+        }
+        if (content?.linkPreviews !== undefined) {
+          this.linkPreviews = String(content.linkPreviews) === 'true';
+        }
+        return [200, this.settings()];
       case `GET /users/${alice.id}`:
         return [200, this.user];
       case `PATCH /users/${alice.id}`:

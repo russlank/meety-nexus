@@ -1028,6 +1028,12 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("id");
 
+                    b.Property<bool>("LinkPreviews")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("link_previews");
+
                     b.Property<bool>("NewUsersRemovePhotoLocation")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -1045,6 +1051,7 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         new
                         {
                             Id = (short)1,
+                            LinkPreviews = true,
                             NewUsersRemovePhotoLocation = true
                         });
                 });
@@ -1595,6 +1602,12 @@ namespace Meety.Nexus.Server.Storage.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)")
                         .HasColumnName("email_key");
+
+                    b.Property<bool>("LinkPreviews")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("link_previews");
 
                     b.Property<string>("LoginKey")
                         .IsRequired()

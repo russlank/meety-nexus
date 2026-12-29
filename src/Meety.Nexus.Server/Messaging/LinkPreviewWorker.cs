@@ -3,9 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meety.Nexus.Server.Messaging;
 
-/// <summary>Fetches pending previews while previews are switched on, and has the messages that show a new one sent again.
-/// An address that cannot be reached is tried <see cref="Attempts"/> times, <see cref="RetryAfter"/> apart. Previews that
-/// no message links any more go after <see cref="UnlinkedFor"/>.</summary>
+/// <summary>Fetches pending previews while the operator allows them and administrators have them on, and has the messages
+/// that show a new one sent again. An address that cannot be reached is tried <see cref="Attempts"/> times,
+/// <see cref="RetryAfter"/> apart. Previews that no message links any more go after <see cref="UnlinkedFor"/>; all go
+/// after <see cref="LinkPreviewOptions.RetentionDays"/>, and the messages that showed them are sent again.</summary>
 public sealed partial class LinkPreviewWorker(
     LinkPreviews previews, LinkPreviewFetcher fetcher, Changes changes, ConversationAccess access, DatabaseOwner owner, TimeProvider time,
     ILogger<LinkPreviewWorker> logger) : BackgroundService
@@ -82,15 +83,20 @@ public sealed partial class LinkPreviewWorker(
 
     private async Task<int> FetchBatchAsync(Ownership ownership, CancellationToken cancellationToken)
     {
-        var due = await changes.RunAsync([], change =>
+        var due = await changes.RunAsync([], async change =>
         {
+            if (!await change.Database.LinkPreviewsAsync(CancellationToken.None).ConfigureAwait(false))
+            {
+                return [];
+            }
+
             DateTimeOffset retry = change.Now - RetryAfter;
-            return change.Database.LinkPreviews
+            return await change.Database.LinkPreviews
                 .Where(row => row.State == LinkPreviewState.Pending && (row.FetchedAt == null || row.FetchedAt <= retry))
                 .OrderBy(row => row.CreatedAt)
                 .Select(row => new { row.Id, row.Url })
                 .Take(Batch)
-                .ToListAsync(CancellationToken.None);
+                .ToListAsync(CancellationToken.None).ConfigureAwait(false);
         }, cancellationToken, ownership).ConfigureAwait(false);
 
         await Parallel.ForEachAsync(due, new ParallelOptions { MaxDegreeOfParallelism = AtOnce, CancellationToken = cancellationToken },
@@ -99,7 +105,7 @@ public sealed partial class LinkPreviewWorker(
                 FetchedPreview? found = await fetcher.FetchAsync(new Uri(row.Url), token).ConfigureAwait(false);
                 if (await SaveAsync(row.Id, found, ownership, token).ConfigureAwait(false))
                 {
-                    await ResendAsync(row.Id, ownership, token).ConfigureAwait(false);
+                    await ResendAsync(await LinkingAsync([row.Id], token).ConfigureAwait(false), ownership, token).ConfigureAwait(false);
                 }
             }).ConfigureAwait(false);
         return due.Count;
@@ -144,17 +150,20 @@ public sealed partial class LinkPreviewWorker(
             return row.State == LinkPreviewState.Ready;
         }, cancellationToken, ownership);
 
-    /// <summary>The messages that link the preview change, so that every member's client reads them again.</summary>
-    private async Task ResendAsync(Guid preview, Ownership ownership, CancellationToken cancellationToken)
-    {
-        var linking = await access.ReadAsync(database => (
+    private Task<List<(Guid Conversation, Guid Message)>> LinkingAsync(Guid[] previews, CancellationToken cancellationToken) =>
+        access.ReadAsync(async database => (await (
             from link in database.MessageLinks
             join message in database.Messages on link.MessageId equals message.Id
-            where link.PreviewId == preview && message.DeletedAt == null
-            select new { message.ConversationId, message.Id }).ToListAsync(CancellationToken.None), cancellationToken).ConfigureAwait(false);
-        foreach (var conversation in linking.GroupBy(row => row.ConversationId))
+            where previews.Contains(link.PreviewId) && message.DeletedAt == null
+            select new { message.ConversationId, message.Id }).Distinct().ToListAsync(CancellationToken.None).ConfigureAwait(false))
+            .ConvertAll(row => (row.ConversationId, row.Id)), cancellationToken);
+
+    /// <summary>The messages change, so that every member's client reads them again.</summary>
+    private async Task ResendAsync(List<(Guid Conversation, Guid Message)> linking, Ownership ownership, CancellationToken cancellationToken)
+    {
+        foreach (var conversation in linking.GroupBy(row => row.Conversation))
         {
-            Guid[] messages = [.. conversation.Select(row => row.Id)];
+            Guid[] messages = [.. conversation.Select(row => row.Message)];
             await access.AsSystemAsync(conversation.Key, async scope =>
             {
                 long version = scope.Advance();
@@ -164,15 +173,35 @@ public sealed partial class LinkPreviewWorker(
         }
     }
 
-    /// <summary>Previews that no message links any more, after <see cref="UnlinkedFor"/>; their pictures go with them.</summary>
-    private Task<int> SweepAsync(Ownership ownership, CancellationToken cancellationToken) =>
-        changes.RunAsync([], change =>
+    /// <summary>Previews that no message links any more, after <see cref="UnlinkedFor"/>, and all after the days they are
+    /// kept; their pictures and links go with them, and the messages that showed them are sent again.</summary>
+    private async Task SweepAsync(Ownership ownership, CancellationToken cancellationToken)
+    {
+        await changes.RunAsync([], change =>
         {
             DateTimeOffset before = change.Now - UnlinkedFor;
             return change.Database.LinkPreviews
                 .Where(row => row.CreatedAt < before && !change.Database.MessageLinks.Any(link => link.PreviewId == row.Id))
                 .ExecuteDeleteAsync(CancellationToken.None);
-        }, cancellationToken, ownership);
+        }, cancellationToken, ownership).ConfigureAwait(false);
+
+        DateTimeOffset expired = time.GetUtcNow() - TimeSpan.FromDays(previews.RetentionDays);
+        while (true)
+        {
+            Guid[] old = await changes.RunAsync([], async change => await change.Database.LinkPreviews
+                .Where(row => row.CreatedAt < expired).OrderBy(row => row.CreatedAt).Select(row => row.Id).Take(100)
+                .ToArrayAsync(CancellationToken.None).ConfigureAwait(false), cancellationToken, ownership).ConfigureAwait(false);
+            if (old.Length == 0)
+            {
+                return;
+            }
+
+            List<(Guid Conversation, Guid Message)> linking = await LinkingAsync(old, cancellationToken).ConfigureAwait(false);
+            await changes.RunAsync([], change => change.Database.LinkPreviews.Where(row => old.Contains(row.Id))
+                .ExecuteDeleteAsync(CancellationToken.None), cancellationToken, ownership).ConfigureAwait(false);
+            await ResendAsync(linking, ownership, cancellationToken).ConfigureAwait(false);
+        }
+    }
 
     [LoggerMessage(EventId = 4121, Level = LogLevel.Warning, Message = "Link previews cannot be fetched at the moment; trying again later")]
     private static partial void CannotFetch(ILogger logger, Exception exception);

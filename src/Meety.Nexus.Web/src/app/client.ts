@@ -407,6 +407,7 @@ export class Client {
 
   showPresence = (shows: boolean) => this.#api.showPresence(shows);
   removePhotoLocation = (remove: boolean) => this.#api.removePhotoLocation(remove);
+  previewLinks = (preview: boolean) => this.#api.previewLinks(preview);
   notifyMessages = (on: boolean) => this.#api.notifyMessages(on);
 
   requestEmail = (address: string) => this.#api.requestEmail(address);

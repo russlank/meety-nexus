@@ -32,6 +32,9 @@ public sealed class User
     /// installation (<see cref="InstallationSettings"/>).</summary>
     public bool RemovesPhotoLocation { get; set; } = true;
 
+    /// <summary>Links in this user's messages get previews, while the installation has them on.</summary>
+    public bool LinkPreviews { get; set; } = true;
+
     /// <summary>Devices with push switched on are woken for new messages from others, not only for calls.</summary>
     public bool NotifiesMessages { get; set; } = true;
 

@@ -17,10 +17,14 @@ import type {
 } from './generated';
 
 /** Servers before 0.5.0 do not say whether they remove the location from photos, and do not; nor do
- * they notify of messages. */
-export type OwnAccount = Omit<AccountAnswer, 'removesPhotoLocation' | 'notifiesMessages'> & {
+ * they notify of messages. Servers before 0.7.1 have no link previews. */
+export type OwnAccount = Omit<
+  AccountAnswer,
+  'removesPhotoLocation' | 'notifiesMessages' | 'linkPreviews'
+> & {
   removesPhotoLocation?: boolean;
   notifiesMessages?: boolean;
+  linkPreviews?: boolean;
 };
 
 export type {

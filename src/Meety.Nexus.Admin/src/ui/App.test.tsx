@@ -235,6 +235,17 @@ describe('the defaults', () => {
     fireEvent.click(box);
     await waitFor(() => expect(server.newUsersRemovePhotoLocation).toBe(false));
     await waitFor(() => expect(box).not.toBeChecked());
+    expect(screen.queryByRole('checkbox', { name: 'Fetch link previews' })).toBeNull();
+  });
+
+  it('switch link previews off where the operator allows them', async () => {
+    server.linkPreviewsAllowed = true;
+    await openSignedIn('#/users');
+    const box = await screen.findByRole('checkbox', { name: 'Fetch link previews' });
+    expect(screen.getByText(/Kept 30 days/)).toBeInTheDocument();
+    fireEvent.click(box);
+    await waitFor(() => expect(server.linkPreviews).toBe(false));
+    expect(server.newUsersRemovePhotoLocation).toBe(true);
   });
 });
 

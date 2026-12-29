@@ -225,9 +225,10 @@ message once, up to three per message, outside code: the page for its title, des
 itself, at most 1 MB, which it keeps in the database. The linked site learns the address of your server and of the
 page, not who wrote or reads it; browsers and apps never contact it for the preview. The server only connects to public
 addresses on ports 80 and 443, also after a redirect, so a link cannot reach your own network through it. It sends no
-cookies, follows at most three redirects, gives up after a few seconds and reads at most 2 MB of a page. Previews that
-no message shows any more go after a day. Switched off again, nothing more is fetched; previews fetched before stay
-with their messages.
+cookies, follows at most three redirects, gives up after a few seconds and reads at most 2 MB of a page. Administrators
+can switch previews off in Nexus Admin, and each user for the links in their own messages. A preview is kept 30 days
+(`NEXUS_LINK_PREVIEW_DAYS`), then it goes with its picture; previews that no message shows any more go after a day.
+Switched off, nothing more is fetched; previews fetched before stay until then.
 
 **Addresses of callers** are used in memory to limit attempts to sign in. They are in no log
 of Nexus. The Traefik of this installation writes no access log; another proxy may do it.

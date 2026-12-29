@@ -15,6 +15,8 @@ export interface AccountAnswer {
   removesPhotoLocation: boolean;
   /** Whether devices with notifications switched on are woken for new messages from others, not only for calls. On for new accounts. */
   notifiesMessages: boolean;
+  /** Whether links in the own user's messages get previews, while the server offers them. On for new accounts. */
+  linkPreviews: boolean;
 }
 
 export interface ActionAnswer {
@@ -134,6 +136,8 @@ export interface ChangeAccountRequest {
   removesPhotoLocation?: null | boolean;
   /** Whether devices with notifications switched on are woken for new messages from others. */
   notifiesMessages?: null | boolean;
+  /** Whether links in the own user's messages get previews: those written from now on, and those edited later. */
+  linkPreviews?: null | boolean;
 }
 
 export interface ChangeConversationRequest {
@@ -413,6 +417,8 @@ export interface FeaturesAnswer {
   createsChannels: boolean;
   /** Members in a huddle can let guests in by a link. */
   huddleGuests: boolean;
+  /** Links in messages get previews, fetched by this server. Each user can switch them off for their own links (`linkPreviews` of the account). */
+  linkPreviews: boolean;
 }
 
 export interface GuestAdmissionAnswer {

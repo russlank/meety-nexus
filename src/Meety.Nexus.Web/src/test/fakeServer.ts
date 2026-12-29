@@ -177,6 +177,7 @@ export const ownAccount = (rest: Partial<OwnAccount> = {}): OwnAccount => ({
   showsPresence: true,
   removesPhotoLocation: true,
   notifiesMessages: true,
+  linkPreviews: true,
   features: {
     email: true,
     gravatar: true,
@@ -187,6 +188,7 @@ export const ownAccount = (rest: Partial<OwnAccount> = {}): OwnAccount => ({
     attachments: null,
     createsChannels: true,
     huddleGuests: false,
+    linkPreviews: false,
   },
   ...rest,
 });

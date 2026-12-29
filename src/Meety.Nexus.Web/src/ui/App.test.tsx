@@ -656,6 +656,7 @@ test('a planned meeting: mailed to the user and others, with its times', async (
       attachments: null,
       createsChannels: true,
       huddleGuests: false,
+      linkPreviews: false,
     },
   });
   await answer(signedIn);
@@ -823,6 +824,22 @@ test('the location in photos is removed where the server can send files', async 
   });
 });
 
+test('previews of own links are switched off where the server fetches them', async () => {
+  open();
+  const account = ownAccount();
+  server.account = ownAccount({ features: { ...account.features, linkPreviews: true } });
+  await answer(signedIn);
+  await act(() => server.event('sync'));
+  await answer({ revision: 1, current: null });
+  await goTo('Settings');
+  server.requests = [];
+  fireEvent.click(screen.getByLabelText('Link previews'));
+  expect(server.requests.at(-1)).toMatchObject({
+    path: '/account',
+    content: { linkPreviews: false },
+  });
+});
+
 test('a code to sign in by e-mail, where the server offers it', async () => {
   open();
   server.byEmail = true;
@@ -857,6 +874,7 @@ const withChats = async (unread = 0, files = false, createsChannels = true) => {
       attachments: files ? { maxFileBytes: 1000, maxPerMessage: 3, quotaBytes: 10_000 } : null,
       createsChannels,
       huddleGuests: false,
+      linkPreviews: false,
     },
   });
   server.contacts = [{ ...carol, canCall: true }];

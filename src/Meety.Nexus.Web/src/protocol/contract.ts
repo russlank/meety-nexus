@@ -112,6 +112,7 @@ export function isAccount(value: unknown): value is AccountAnswer {
     showsPresence,
     removesPhotoLocation,
     notifiesMessages,
+    linkPreviews,
     features,
   } = value;
   return (
@@ -122,12 +123,14 @@ export function isAccount(value: unknown): value is AccountAnswer {
     // Servers before 0.5.0 do not know it.
     (removesPhotoLocation === undefined || typeof removesPhotoLocation === 'boolean') &&
     (notifiesMessages === undefined || typeof notifiesMessages === 'boolean') &&
+    (linkPreviews === undefined || typeof linkPreviews === 'boolean') &&
     isObject(features) &&
     ['email', 'gravatar', 'presence', 'meetings'].every(
       (name) => typeof features[name] === 'boolean',
     ) &&
-    // Servers before 0.4.5 do not know it, nor `messages` before 0.4.8, nor the last two before 0.6.0.
-    ['invitations', 'messages', 'createsChannels', 'huddleGuests'].every(
+    // Servers before 0.4.5 do not know it, nor `messages` before 0.4.8, nor the next two before 0.6.0,
+    // nor `linkPreviews` before 0.7.1.
+    ['invitations', 'messages', 'createsChannels', 'huddleGuests', 'linkPreviews'].every(
       (name) => features[name] === undefined || typeof features[name] === 'boolean',
     ) &&
     (features.attachments === undefined ||

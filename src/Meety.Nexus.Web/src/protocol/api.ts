@@ -343,6 +343,12 @@ export class Api {
     await this.#json('PATCH', '/account', { content });
   }
 
+  /** For the links in messages written from now on, and edited later. */
+  async previewLinks(linkPreviews: boolean): Promise<void> {
+    const content: ChangeAccountRequest = { linkPreviews };
+    await this.#json('PATCH', '/account', { content });
+  }
+
   /** For the photos sent from now on. */
   async removePhotoLocation(removesPhotoLocation: boolean): Promise<void> {
     const content: ChangeAccountRequest = { removesPhotoLocation };

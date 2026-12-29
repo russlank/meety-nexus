@@ -1278,8 +1278,8 @@ are possible in many places and not repeated here; see [Problems](#problems).
 
 | Request | Body → answer | Problems |
 |---|---|---|
-| `GET /account` | → `user`, `email`, `emailToConfirm`, `showsPresence`, `features`, `removesPhotoLocation`, `notifiesMessages` | |
-| `PATCH /account` | `showsPresence`, `removesPhotoLocation`, `notifiesMessages` (each optional) → `204` | |
+| `GET /account` | → `user`, `email`, `emailToConfirm`, `showsPresence`, `features`, `removesPhotoLocation`, `notifiesMessages`, `linkPreviews` | |
+| `PATCH /account` | `showsPresence`, `removesPhotoLocation`, `notifiesMessages`, `linkPreviews` (each optional) → `204` | |
 | `POST /account/email` | `address` → `202`. Sends a code to it | `invalid-email`, `switched-off`, `too-many-requests` |
 | `POST /account/email/confirmation` | `code` from the mail → `204`. The address counts from now on | `code-not-valid`, `email-taken` |
 | `DELETE /account/email/confirmation` | → `204`. Withdraws a new address that waits for its code. The present one stays | |
@@ -1699,7 +1699,12 @@ Messages may have `previews`: of the web addresses in the text, in its order, at
 page, and only when its operator switched previews on, so clients never contact the linked site for a preview; it
 keeps the picture. Show a preview under the text, with a link to `url`. A new address has no preview yet: when the
 server has fetched it, the message comes again as changed. Addresses that cannot be fetched, or have nothing to show,
-never get one.
+never get one. The server keeps a preview for a number of days that its operator sets (30 by default); then the message
+comes again as changed, without it.
+
+`features.linkPreviews` says whether the server fetches previews now. Each user decides for the links in their own
+messages with `linkPreviews` on `/account` (on for new accounts): switched off, the messages written from now on and
+those edited later get none. Offer the switch only while `features.linkPreviews` is `true`.
 
 ### History
 

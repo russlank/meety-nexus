@@ -1,5 +1,10 @@
 import { useCallback, useState } from 'react';
-import type { InstallationDefaultsInfo, Session, UserInfo } from '../api';
+import type {
+  InstallationDefaultsInfo,
+  InstallationSettingsChange,
+  Session,
+  UserInfo,
+} from '../api';
 import { useAction, useLoaded } from './hooks';
 import { Field, PageTitle, ProblemLine } from './parts';
 
@@ -162,25 +167,43 @@ function Defaults({ session }: { session: Session }) {
   const [changed, setChanged] = useState<InstallationDefaultsInfo>();
   const { busy, problem, run } = useAction(session);
   const shown = changed ?? value;
+  const change = (wanted: InstallationSettingsChange) =>
+    void run(async () => setChanged(await session.requests.changeSettings(wanted)));
   return (
-    <section className="card" aria-labelledby="defaults">
-      <h2 id="defaults">New users</h2>
-      {shown && (
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={shown.newUsersRemovePhotoLocation}
-            disabled={busy}
-            onChange={(event) => {
-              const wanted = { newUsersRemovePhotoLocation: event.target.checked };
-              void run(async () => setChanged(await session.requests.changeSettings(wanted)));
-            }}
-          />
-          Remove location from photos
-        </label>
+    <>
+      <section className="card" aria-labelledby="defaults">
+        <h2 id="defaults">New users</h2>
+        {shown && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={shown.newUsersRemovePhotoLocation}
+              disabled={busy}
+              onChange={(event) => change({ newUsersRemovePhotoLocation: event.target.checked })}
+            />
+            Remove location from photos
+          </label>
+        )}
+        <p className="hint">Users can change it in their settings.</p>
+        <ProblemLine text={problem ?? loadProblem} />
+      </section>
+      {shown?.linkPreviewsAllowed && (
+        <section className="card" aria-labelledby="link-previews">
+          <h2 id="link-previews">Link previews</h2>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={shown.linkPreviews}
+              disabled={busy}
+              onChange={(event) => change({ linkPreviews: event.target.checked })}
+            />
+            Fetch link previews
+          </label>
+          <p className="hint">
+            Users can turn them off for their own links. Kept {shown.linkPreviewDays} days.
+          </p>
+        </section>
       )}
-      <p className="hint">Users can change it in their settings.</p>
-      <ProblemLine text={problem ?? loadProblem} />
-    </section>
+    </>
   );
 }

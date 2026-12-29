@@ -98,6 +98,7 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
             settings.ToTable("installation_settings", table => table.HasCheckConstraint("ck_installation_settings_one_row", "id = 1"));
             settings.Property(row => row.Id).ValueGeneratedNever();
             settings.Property(row => row.NewUsersRemovePhotoLocation).HasDefaultValue(true);
+            settings.Property(row => row.LinkPreviews).HasDefaultValue(true);
             settings.HasData(new InstallationSettings());
         });
 
@@ -112,6 +113,7 @@ public sealed partial class NexusDbContext(DbContextOptions<NexusDbContext> opti
             user.Property(row => row.EmailKey).HasMaxLength(User.MaxEmailLength);
             user.Property(row => row.ShowsPresence).HasDefaultValue(true);
             user.Property(row => row.RemovesPhotoLocation).HasDefaultValue(true);
+            user.Property(row => row.LinkPreviews).HasDefaultValue(true);
             user.Property(row => row.NotifiesMessages).HasDefaultValue(true);
             user.Property(row => row.Picture).HasMaxLength(Picture.MaxVersionLength);
 

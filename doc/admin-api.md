@@ -319,8 +319,8 @@ How they work together: [Files](operations.md#files-in-messages).
 
 | Request | Answer | Problems |
 |---|---|---|
-| `GET /settings` | `newUsersRemovePhotoLocation` | |
-| `PUT /settings` | `newUsersRemovePhotoLocation` → the same. For accounts made from now on; recorded as `changeSettings` when it changes | |
+| `GET /settings` | `newUsersRemovePhotoLocation`, `linkPreviews`, `linkPreviewsAllowed` (the operator's `NEXUS_LINK_PREVIEWS`), `linkPreviewDays` | |
+| `PUT /settings` | `newUsersRemovePhotoLocation`, `linkPreviews`, each optional → as `GET`. The default for new users applies to accounts made from now on; `linkPreviews` works only while `linkPreviewsAllowed`. Recorded as `changeSettings` when something changes | |
 
 Creating, resetting and removing administrators, and new encryption keys, exist
 only on the command line. They are not part of this API.

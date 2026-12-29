@@ -1613,13 +1613,13 @@
           "Meety.Nexus.IntegrationTests"
         ],
         "summary": "Change the defaults of the installation",
-        "description": "They apply to accounts made from now on. Existing accounts keep their own choices.",
+        "description": "Only what is named changes. The defaults for new users apply to accounts made from now on; existing accounts keep their own choices.",
         "operationId": "ChangeInstallationSettings",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InstallationDefaultsInfo"
+                "$ref": "#/components/schemas/InstallationSettingsChange"
               }
             }
           },
@@ -3831,15 +3831,51 @@
       },
       "InstallationDefaultsInfo": {
         "required": [
-          "newUsersRemovePhotoLocation"
+          "newUsersRemovePhotoLocation",
+          "linkPreviews",
+          "linkPreviewsAllowed",
+          "linkPreviewDays"
         ],
         "type": "object",
         "properties": {
           "newUsersRemovePhotoLocation": {
             "type": "boolean",
             "description": "New accounts begin with the location removed from their photos. Existing accounts keep their own choice."
+          },
+          "linkPreviews": {
+            "type": "boolean",
+            "description": "Links in messages get previews, fetched by this server; users can switch them off for their own links. Only works while bool InstallationDefaultsInfo.LinkPreviewsAllowed."
+          },
+          "linkPreviewsAllowed": {
+            "type": "boolean",
+            "description": "The operator allows previews (`NEXUS_LINK_PREVIEWS`). Not changed here."
+          },
+          "linkPreviewDays": {
+            "type": "integer",
+            "description": "Days a fetched preview is kept (`NEXUS_LINK_PREVIEW_DAYS`). Not changed here.",
+            "format": "int32"
           }
         }
+      },
+      "InstallationSettingsChange": {
+        "type": "object",
+        "properties": {
+          "newUsersRemovePhotoLocation": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "New accounts begin with the location removed from their photos."
+          },
+          "linkPreviews": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Links in messages get previews. Switched off, nothing more is fetched; previews fetched before stay until they are removed."
+          }
+        },
+        "description": "Only what is named changes."
       },
       "InvitationInfo": {
         "required": [

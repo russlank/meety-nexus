@@ -12,11 +12,45 @@ public sealed record LinkPreviewView(Guid Id, string Url, string? Site, string? 
 
 /// <summary>Which previews the messages show. Writing links costs nothing while previews are switched off; the fetching
 /// is done by <see cref="LinkPreviewWorker"/>, woken here.</summary>
-public sealed class LinkPreviews(IOptions<LinkPreviewOptions> options, ConversationAccess access) : IDisposable
+public sealed class LinkPreviews(IOptions<LinkPreviewOptions> options, ConversationAccess access, Changes changes) : IDisposable
 {
     private readonly SemaphoreSlim _wake = new(0, 1);
 
+    /// <summary>The operator allows previews. Administrators can still switch them off, and users for their own links.</summary>
     public bool Enabled => options.Value.Enabled;
+
+    public int RetentionDays => options.Value.RetentionDays;
+
+    /// <summary>The operator allows previews and administrators have them on.</summary>
+    public async Task<bool> IsOnAsync(CancellationToken cancellationToken) =>
+        Enabled && await access.ReadAsync(database => database.LinkPreviewsAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Whether links in the own user's messages get previews.</summary>
+    public async Task<bool> OwnLinksAsync(SignedInDevice device, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        return await access.ReadAsync(async database => await database.Users.Where(user => user.Id == device.User.Id)
+            .Select(user => (bool?)user.LinkPreviews).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false), cancellationToken)
+            .ConfigureAwait(false) ?? throw new SignedOutException();
+    }
+
+    /// <summary>For the messages written from now on, and those edited later. The own devices learn of it with a new revision.</summary>
+    public Task SetOwnLinksAsync(SignedInDevice device, bool preview, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        Guid me = device.User.Id;
+        return changes.RunAsync([me], async change =>
+        {
+            await change.RequireSignedInAsync(device).ConfigureAwait(false);
+            if (await change.Database.Users.Where(user => user.Id == me && user.LinkPreviews != preview)
+                .ExecuteUpdateAsync(set => set.SetProperty(user => user.LinkPreviews, preview), CancellationToken.None).ConfigureAwait(false) > 0)
+            {
+                await change.RaiseRevisionsAsync(me).ConfigureAwait(false);
+            }
+
+            return true;
+        }, cancellationToken);
+    }
 
     /// <summary>The links of the message, as its text is now; earlier ones are replaced. A deleted message has none.
     /// Addresses not seen before become pending previews.</summary>
@@ -31,7 +65,10 @@ public sealed class LinkPreviews(IOptions<LinkPreviewOptions> options, Conversat
 
         await scope.Database.MessageLinks.Where(row => row.MessageId == message.Id).ExecuteDeleteAsync(CancellationToken.None).ConfigureAwait(false);
         IReadOnlyList<string> addresses = message.DeletedAt is null ? LinkAddresses.Find(message.Text, MessageLink.MaxPerMessage) : [];
-        if (addresses.Count == 0)
+        if (addresses.Count == 0
+            || !await scope.Database.LinkPreviewsAsync(CancellationToken.None).ConfigureAwait(false)
+            || (message.AuthorId is { } author && !await scope.Database.Users.Where(user => user.Id == author)
+                .Select(user => user.LinkPreviews).SingleOrDefaultAsync(CancellationToken.None).ConfigureAwait(false)))
         {
             return;
         }

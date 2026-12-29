@@ -22,9 +22,11 @@ public static class OwnAccountEndpoints
     /// <param name="Attachments">What users may send as files in messages; `null` if they cannot.</param>
     /// <param name="CreatesChannels">Users can create channels. `false`: only administrators create them.</param>
     /// <param name="HuddleGuests">Members in a huddle can let guests in by a link.</param>
+    /// <param name="LinkPreviews">Links in messages get previews, fetched by this server. Each user can switch them off for
+    /// their own links (<c>linkPreviews</c> of the account).</param>
     public sealed record FeaturesAnswer(
         bool Email, bool Gravatar, bool Presence, bool Meetings, bool Invitations, bool Messages, AttachmentsAnswer? Attachments,
-        bool CreatesChannels, bool HuddleGuests);
+        bool CreatesChannels, bool HuddleGuests, bool LinkPreviews);
 
     /// <param name="MaxFileBytes">The largest file.</param>
     /// <param name="MaxPerMessage">Files in one message.</param>
@@ -40,14 +42,20 @@ public static class OwnAccountEndpoints
     /// WebP; other files are sent as they are). New accounts get the default of the installation.</param>
     /// <param name="NotifiesMessages">Whether devices with notifications switched on are woken for new messages from others,
     /// not only for calls. On for new accounts.</param>
+    /// <param name="LinkPreviews">Whether links in the own user's messages get previews, while the server offers them. On for
+    /// new accounts.</param>
     public sealed record AccountAnswer(
-        Person User, string? Email, string? EmailToConfirm, bool ShowsPresence, FeaturesAnswer Features, bool RemovesPhotoLocation, bool NotifiesMessages);
+        Person User, string? Email, string? EmailToConfirm, bool ShowsPresence, FeaturesAnswer Features, bool RemovesPhotoLocation, bool NotifiesMessages,
+        bool LinkPreviews);
 
     /// <summary>Only what is named changes.</summary>
     /// <param name="ShowsPresence">Whether people who saved each other may see this user connected.</param>
     /// <param name="RemovesPhotoLocation">Whether the server removes the location from photos that the own user sends from now on.</param>
     /// <param name="NotifiesMessages">Whether devices with notifications switched on are woken for new messages from others.</param>
-    public sealed record ChangeAccountRequest(bool? ShowsPresence = null, bool? RemovesPhotoLocation = null, bool? NotifiesMessages = null);
+    /// <param name="LinkPreviews">Whether links in the own user's messages get previews: those written from now on, and those
+    /// edited later.</param>
+    public sealed record ChangeAccountRequest(
+        bool? ShowsPresence = null, bool? RemovesPhotoLocation = null, bool? NotifiesMessages = null, bool? LinkPreviews = null);
 
     /// <param name="Address">Where the code is sent.</param>
     public sealed record EmailRequest(string? Address);
@@ -104,7 +112,8 @@ public static class OwnAccountEndpoints
 
     private static async Task<AccountAnswer> GetAsync(
         EmailService emails, PresenceService presence, GravatarClient gravatar, IOptions<MeetingOptions> meetings, Conversations conversations,
-        Attachments attachments, Channels channels, HuddleService huddles, HuddleGuests guests, NotificationService notifications, HttpContext context)
+        Attachments attachments, Channels channels, HuddleService huddles, HuddleGuests guests, NotificationService notifications, LinkPreviews previews,
+        HttpContext context)
     {
         SignedInDevice me = context.Device();
         OwnEmail email = await emails.GetAsync(me, context.RequestAborted).ConfigureAwait(false);
@@ -116,13 +125,16 @@ public static class OwnAccountEndpoints
                     ? new AttachmentsAnswer(attachments.Limits.MaxFileBytes, attachments.Limits.MaxPerMessage, attachments.Limits.QuotaBytes)
                     : null,
                 conversations.IsOn && channels.UsersCreate,
-                conversations.IsOn && huddles.IsOn && guests.IsOn),
+                conversations.IsOn && huddles.IsOn && guests.IsOn,
+                conversations.IsOn && await previews.IsOnAsync(context.RequestAborted).ConfigureAwait(false)),
             await attachments.RemovesPhotoLocationAsync(me, context.RequestAborted).ConfigureAwait(false),
-            await notifications.NotifiesMessagesAsync(me, context.RequestAborted).ConfigureAwait(false));
+            await notifications.NotifiesMessagesAsync(me, context.RequestAborted).ConfigureAwait(false),
+            await previews.OwnLinksAsync(me, context.RequestAborted).ConfigureAwait(false));
     }
 
     private static async Task<IResult> ChangeAsync(
-        ChangeAccountRequest request, PresenceService presence, Attachments attachments, NotificationService notifications, HttpContext context)
+        ChangeAccountRequest request, PresenceService presence, Attachments attachments, NotificationService notifications, LinkPreviews previews,
+        HttpContext context)
     {
         if (request.ShowsPresence is { } show)
         {
@@ -137,6 +149,11 @@ public static class OwnAccountEndpoints
         if (request.NotifiesMessages is { } notify)
         {
             await notifications.SetNotifiesMessagesAsync(context.Device(), notify, context.RequestAborted).ConfigureAwait(false);
+        }
+
+        if (request.LinkPreviews is { } preview)
+        {
+            await previews.SetOwnLinksAsync(context.Device(), preview, context.RequestAborted).ConfigureAwait(false);
         }
 
         return TypedResults.NoContent();

@@ -7,6 +7,7 @@ import type {
   FileStatus,
   HuddleListAnswer,
   InstallationDefaultsInfo,
+  InstallationSettingsChange,
   InvitationsAnswer,
   JobInfo,
   Leftovers,
@@ -176,7 +177,7 @@ export class Requests {
 
   settings = (signal?: AbortSignal) =>
     this.#send<InstallationDefaultsInfo>('GET', 'settings', undefined, signal);
-  changeSettings = (wanted: InstallationDefaultsInfo) =>
+  changeSettings = (wanted: InstallationSettingsChange) =>
     this.#send<InstallationDefaultsInfo>('PUT', 'settings', wanted);
 
   revokeAll = () => this.#send<RevokedSignIns>('POST', 'recovery/revoke-all');

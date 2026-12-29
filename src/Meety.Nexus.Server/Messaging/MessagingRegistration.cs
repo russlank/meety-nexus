@@ -12,7 +12,7 @@ public static class MessagingRegistration
         services.AddOptions<MessagingOptions>().Bind(configuration.GetSection(MessagingOptions.SectionName)).ValidateDataAnnotations()
             .Validate(messaging => messaging.Channels.WebhookMessagesPerMinute is >= 1 and <= 10_000,
                 "Nexus:Messages:Channels:WebhookMessagesPerMinute is between 1 and 10000.");
-        services.AddOptions<LinkPreviewOptions>().Bind(configuration.GetSection(LinkPreviewOptions.SectionName));
+        services.AddOptions<LinkPreviewOptions>().Bind(configuration.GetSection(LinkPreviewOptions.SectionName)).ValidateDataAnnotations();
         services.AddSingleton<LinkPreviews>();
         services.AddSingleton<LinkPreviewFetcher>();
         services.AddHostedService<LinkPreviewWorker>();

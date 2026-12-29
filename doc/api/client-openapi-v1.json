@@ -7852,7 +7852,8 @@
           "showsPresence",
           "features",
           "removesPhotoLocation",
-          "notifiesMessages"
+          "notifiesMessages",
+          "linkPreviews"
         ],
         "type": "object",
         "properties": {
@@ -7889,6 +7890,10 @@
           "notifiesMessages": {
             "type": "boolean",
             "description": "Whether devices with notifications switched on are woken for new messages from others, not only for calls. On for new accounts."
+          },
+          "linkPreviews": {
+            "type": "boolean",
+            "description": "Whether links in the own user's messages get previews, while the server offers them. On for new accounts."
           }
         }
       },
@@ -8238,6 +8243,13 @@
               "boolean"
             ],
             "description": "Whether devices with notifications switched on are woken for new messages from others."
+          },
+          "linkPreviews": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether links in the own user's messages get previews: those written from now on, and those edited later."
           }
         },
         "description": "Only what is named changes."
@@ -9037,7 +9049,8 @@
           "messages",
           "attachments",
           "createsChannels",
-          "huddleGuests"
+          "huddleGuests",
+          "linkPreviews"
         ],
         "type": "object",
         "properties": {
@@ -9083,6 +9096,10 @@
           "huddleGuests": {
             "type": "boolean",
             "description": "Members in a huddle can let guests in by a link."
+          },
+          "linkPreviews": {
+            "type": "boolean",
+            "description": "Links in messages get previews, fetched by this server. Each user can switch them off for their own links (`linkPreviews` of the account)."
           }
         },
         "description": "What this server offers. A client hides the rest."

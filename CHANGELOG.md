@@ -11,7 +11,9 @@ All notable changes are recorded here. The format follows
 - Link previews: messages show the title, description and picture of the pages they link to, up to three, outside
   code. Off until the operator sets `NEXUS_LINK_PREVIEWS=true`. This server fetches each page once, only from public
   addresses, and keeps the picture, so browsers and apps never contact the linked site (client API: `previews` of a
-  message, `GET /conversations/{id}/previews/{preview}/image`).
+  message, `GET /conversations/{id}/previews/{preview}/image`). Administrators can switch them off in Nexus Admin,
+  users for the links in their own messages (`linkPreviews` on `/account`, `features.linkPreviews`); a preview is kept
+  30 days (`NEXUS_LINK_PREVIEW_DAYS`).
 - Text files: an uploaded file that is text gets `language` (such as `json`, `python` or `text`), found from its name
   and first bytes; small ones open as code, and keep their download. Files get symbols by their kind: text, code, PDF,
   spreadsheet, presentation.

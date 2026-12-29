@@ -6,6 +6,16 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-29
+
+Link previews fetched by the server, text files opened as code, help while writing, a call card that steps aside, and
+code and scroll bars in the colours of the theme. Tested with Meety 0.7.0 and PostgreSQL 18.
+
+Upgrading: set `NEXUS_VERSION=0.7.1` (Kubernetes: `newTag` in the overlay). Back up before: the tables change (link
+previews and their switches, the language of files), and an older Nexus refuses them. Link previews stay off until
+`NEXUS_LINK_PREVIEWS=true`. Nexus 0.7 needs Meety 0.5.1 or later. The client contract stays 0.7; the discovery document
+recommends Desktop 0.4.1.
+
 ### Added
 
 - Link previews: messages show the title, description and picture of the pages they link to, up to three, outside
@@ -31,7 +41,10 @@ All notable changes are recorded here. The format follows
 - Scroll bars in the colours of the theme; the divider of the list is wider to take hold of.
 - The web client uses Meety Nexus UI 0.14.2.
 
-Upgrading: the tables change (link previews, the language of files); back up before.
+### Fixed
+
+- Nexus Admin: in the forms for invitations, apps and channel owners the fields, the choice and the button are on one
+  line again when a field has a hint.
 
 ## [0.7.0] - 2026-12-27
 
@@ -823,7 +836,8 @@ Tested with Meety 0.3.2 and PostgreSQL 18. How to begin:
 - The `arm64` image has not been tried on such a machine yet. It has the same
   application files as the one for `amd64`.
 
-[Unreleased]: https://github.com/russlank/meety-nexus/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/russlank/meety-nexus/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/russlank/meety-nexus/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/russlank/meety-nexus/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/russlank/meety-nexus/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/russlank/meety-nexus/compare/v0.5.0...v0.5.1

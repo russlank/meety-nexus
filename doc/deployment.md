@@ -496,7 +496,7 @@ docker compose up -d --wait
 
 | `NEXUS_VERSION` | Follows |
 |---|---|
-| `0.7.0` | Nothing. Recommended |
+| `0.7.1` | Nothing. Recommended |
 | `0.7` | Every release of 0.7. They can change the tables. Only with backups that you have tried |
 | `latest` | Every release. Only with backups that you have tried |
 
@@ -513,6 +513,7 @@ Other pairs that were tried:
 
 | Nexus | Meety | Result |
 |---|---|---|
+| 0.7.1 | 0.7.0 | Works (the tests against Meety) |
 | 0.7.0 | 0.7.0 | Works (the tests against Meety) |
 | 0.7.0 | 0.5.1 | Works (the tests against Meety until the release) |
 | 0.6.0 | 0.5.1 | Works (the tests against Meety) |

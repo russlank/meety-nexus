@@ -156,7 +156,11 @@ test('Pictures', async ({ browser }) => {
   await expect(computer.getByLabel('Notify me about calls on this device')).toBeVisible();
   await computer.getByText('How calls reach you').click();
   await expect(computer.getByText(/only from the Home Screen/)).toBeVisible();
-  await computer.setViewportSize({ width: 900, height: 1480 }); // All of it, also the apps.
+  // All of it, from the picture to the apps: the window grows by what its scrolled part hides.
+  const hidden = await computer.evaluate(() =>
+    Math.max(0, ...[...document.querySelectorAll('*')].map((element) => element.scrollHeight - element.clientHeight)),
+  );
+  await computer.setViewportSize({ width: 900, height: 640 + hidden });
   await take(computer, 'settings');
   await computer.setViewportSize({ width: 900, height: 640 });
   await computer.getByRole('navigation').getByRole('button', { name: 'Contacts' }).click();

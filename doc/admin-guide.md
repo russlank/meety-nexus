@@ -119,6 +119,10 @@ Click on the login name of a user:
 Under **New users** on **Users**, **Remove location from photos** sets what new accounts begin with. Users can change
 it in their own settings; existing accounts keep their choice.
 
+Where the operator has switched link previews on (`NEXUS_LINK_PREVIEWS`), **Link previews** at the end of **Users**
+switches them off and on for everyone: **Fetch link previews**. Users can also switch them off for the links in their
+own messages. Previews are kept as many days as it says, then they go.
+
 Signing out a device, disabling and deleting are asked for twice. For deleting,
 Nexus also wants your password, as for changing the e-mail address, if you have not entered it in the last 10 minutes.
 

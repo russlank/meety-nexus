@@ -33,7 +33,7 @@ that it uses only what it may.
 | `Meetings` | Getting a meeting from Meety and letting the devices of a call in |
 | `Huddles` | Meetings of groups and channels: starting, joining, watching who is in them, ending; guest links |
 | `Mail` | Giving mails to the mail server |
-| `Messaging` | Conversations and channels, their members and messages, what each member may read and has read, mentions and notification levels, incoming webhooks; files of messages, their checks and the sweep of the store |
+| `Messaging` | Conversations and channels, their members and messages, what each member may read and has read, mentions and notification levels, incoming webhooks; files of messages, their checks and the sweep of the store; link previews |
 | `Files` | Stores of bytes (a folder now), their marker of the installation, and setting objects aside |
 | `Notifications` | Waking devices that do not listen, through providers such as Web Push |
 | `Events` | Open event streams of the devices |
@@ -284,6 +284,10 @@ for everybody else it is not found, just like one that does not exist.
 - **Incoming webhooks** let other programs post into a channel with a signed token, in the address or in a header;
   only a hash is stored. Their messages have an app instead of an author.
 - **Formatting.** The text is a small Markdown subset; the server stores it as written and clients render it.
+- **Link previews**, where the installation has them and the author did not switch them off: storing a message links
+  its web addresses to previews in the same change, and a worker fetches the missing ones afterwards, only from public
+  addresses, and sends the conversation's event when one is ready. One preview serves every message with that address;
+  the worker removes those that no message shows and those older than the days they are kept.
 
 ## Huddles
 

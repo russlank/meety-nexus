@@ -161,19 +161,19 @@ It says nothing about users.
 {
   "format": 1,
   "product": "meety-nexus",
-  "server": { "version": "0.7.0", "commit": "6c7f2b4501" },
+  "server": { "version": "0.7.1", "commit": "6c7f2b4501" },
   "installation": { "name": "Example" },
   "apis": { "client": { "base": "/api/v1", "contract": "0.7", "oldest": "0.6" } },
   "clients": {
     "web": { "url": "https://nexus.example.com/" },
     "desktop": {
       "minimum": "0.3.0",
-      "recommended": "0.4.0",
+      "recommended": "0.4.1",
       "releases": "https://github.com/russlank/meety-nexus-desktop/releases",
-      "downloads": [{ "platform": "windows-x64", "kind": "installer", "url": "https://…/meety-nexus-desktop-setup-0.4.0-x64.exe" }]
+      "downloads": [{ "platform": "windows-x64", "kind": "installer", "url": "https://…/meety-nexus-desktop-setup-0.4.1-x64.exe" }]
     }
   },
-  "links": { "guide": "https://github.com/russlank/meety-nexus/blob/v0.7.0/doc/client-api.md" }
+  "links": { "guide": "https://github.com/russlank/meety-nexus/blob/v0.7.1/doc/client-api.md" }
 }
 ```
 
@@ -202,7 +202,7 @@ as a [JSON Schema](api/discovery-v1.schema.json).
 `If-None-Match`, which answers `304` when nothing changed.
 
 **Who is asking.** Send `Nexus-Client: <kind>/<version> contract=<major.minor>` with every request of the API, such
-as `Nexus-Client: desktop/0.4.0 contract=0.7`. The server only counts requests by kind and contract, and logs it when
+as `Nexus-Client: desktop/0.4.1 contract=0.7`. The server only counts requests by kind and contract, and logs it when
 an event stream begins; it refuses nothing because of it.
 
 ### Signing in
@@ -294,7 +294,7 @@ React Native. The JavaScript shares one helper that follows [Repeating requests]
 
 ```js
 const CONTRACT = '0.7'; // The contract of the Client API this client was written for.
-const CLIENT = { kind: 'desktop', version: '0.4.0' }; // This client, as the discovery document names clients.
+const CLIENT = { kind: 'desktop', version: '0.4.1' }; // This client, as the discovery document names clients.
 const urn = 'urn:meety-nexus:';
 
 /** -1, 0 or 1 for versions like 0.5 or 0.2.3, by their numbers. */

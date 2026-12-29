@@ -342,7 +342,7 @@ runs the server.
 
 ## Your account
 
-<img src="images/settings.png" width="640" alt="Settings: picture, e-mail address, showing when you are connected, theme, ringing, notifications, notifications while Nexus is closed, and apps">
+<img src="images/settings.png" width="640" alt="Settings: picture, e-mail address, removing location from photos, link previews, showing when you are connected, theme and sizes, ringing, notifications, notifications while Nexus is closed, and apps">
 
 Under **Settings**, **Account**. Some of it is there only if the person who runs the server has
 switched it on.
@@ -372,6 +372,11 @@ mails can perhaps sign in as you, so protect the mailbox well.
 On by default: the server removes where a photo was taken, and similar details, from the JPEG, PNG and WebP pictures
 you send. The picture itself stays as it was. Other files, such as HEIC photos and videos, are sent as they are; switch
 your phone's camera off from saving the location if that matters. Switched off, photos are sent as they are.
+
+### Link previews
+
+Shown where the server fetches link previews. On by default: the addresses in your messages get a preview. Switched
+off, messages that you send or edit from then on get none; the server then fetches nothing for them.
 
 ### Show when I am connected
 
